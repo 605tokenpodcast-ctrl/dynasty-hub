@@ -41,6 +41,7 @@ from datetime import date, datetime, timedelta, timezone
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import league_config  # noqa: E402
 import pick_lineage  # noqa: E402
+import pick_slots  # noqa: E402
 
 # From leagues.json. A league with merge_into ran on Fleaflicker and then moved to Sleeper: its
 # history is spliced into that existing block instead of getting its own.
@@ -1710,13 +1711,19 @@ def merge_into_existing(rows, data, first_season, last_season):
     return kept
 
 
-def fill_open_picks(rows):
-    """Traded picks the draft boards couldn't place, settled from the block's own draft history where
-    only one answer fits (pick_lineage.fill_from_draft_history); logs each one."""
+def fill_open_picks(rows, league_name=""):
+    """Traded picks the draft boards couldn't place, settled from the block's own draft history where only
+    one answer fits (pick_lineage.fill_from_draft_history), then from the board's slots
+    (pick_slots.infer_from_slots, listed in pick_inferences.json as inferred); logs each one."""
     aliases = league_config.manager_aliases()
-    filled = pick_lineage.fill_from_draft_history(rows, lambda label: league_config.master_owner(label, aliases).lower())
-    for when, pick, player in filled:
+    owner = lambda label: league_config.master_owner(label, aliases).lower()  # noqa: E731
+    for when, pick, player in pick_lineage.fill_from_draft_history(rows, owner):
         print(f"  pick from draft history: {when} {pick} -> {player}")
+    found = pick_slots.infer_from_slots(rows, owner)
+    for f in found:
+        print(f"  pick inferred ({f['confidence']}, {f['method']}): {', '.join(f['dates'])} {f['year']} Round {f['round']} -> {f['player']}")
+    if found:
+        pick_slots.merge_inferences(pick_slots.INFERENCES_FILE, league_name, found)
 
 
 def sync_fleaflicker():
@@ -1752,7 +1759,7 @@ def sync_fleaflicker():
         else:
             key = league["name"]
             master[key] = build_standalone_block(league, data)
-        fill_open_picks(master[key])
+        fill_open_picks(master[key], key)
         ok = True
 
     if ok:

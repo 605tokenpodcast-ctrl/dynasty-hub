@@ -66,6 +66,36 @@ check('percentile', run('percentileOf([10, 0, 30, 20, 40], 0.25)'), 10);
 check('percentile between ranks', run('percentileOf([0, 10], 0.25)'), 2.5);
 check('percentile empty', run('percentileOf([], 0.25)'), 0);
 
+// Headline pick, verdict text, notes line, and Wrapped best/worst
+const sides18 = '[{ owner: "A", margin: 0.18, letter: "B+" }, { owner: "B", margin: -0.18, letter: "B-" }]';
+const sidesEven = '[{ owner: "A", margin: 0.03, letter: "B" }, { owner: "B", margin: -0.03, letter: "B" }]';
+const sidesFleece = '[{ owner: "A", margin: 0.76, letter: "A+" }, { owner: "B", margin: -0.76, letter: "F" }]';
+check('verdict win', run(`gradeVerdictText(${sides18})`), '✅ A won by 18%');
+check('verdict even', run(`gradeVerdictText(${sidesEven})`), '⚖️ Even (±3%)');
+check('verdict fleece', run(`gradeVerdictText(${sidesFleece})`), '🦈 A fleeced (won by 76%)');
+
+check('headline prefers a started outcome', run(`tradeHeadlineGrade({ deal: { status: "graded", sides: ${sidesEven} }, outcome: { status: "progress", empty: false, sides: ${sides18} } })`).kind, 'outcome');
+check('headline falls back to the deal', run(`tradeHeadlineGrade({ deal: { status: "graded", sides: ${sides18} }, outcome: { status: "na", reason: "Redraft league: dynasty values don't apply", sides: [] } })`).kind, 'deal');
+check('headline empty when neither has letters', run(`tradeHeadlineGrade({ deal: { status: "na", reason: "Before the value history starts (April 2019)" }, outcome: { status: "na", reason: "Not a two-sided trade", sides: [] } })`), null);
+check('kind label so far', run('headlineKindLabel({ kind: "outcome", progress: true })'), 'Outcome so far');
+check('kind label deal', run('headlineKindLabel({ kind: "deal", progress: false })'), 'Deal grade');
+check('kind label final', run('headlineKindLabel({ kind: "outcome", progress: false })'), 'Outcome grade');
+
+const textWin = run(`tradeGradeText({ deal: { status: "graded", sides: ${sides18} }, outcome: { status: "graded", sides: ${sidesFleece} } })`);
+check('grade text both graded', textWin, 'Deal: ✅ A won by 18% (A: B+, B: B-) · Outcome: 🦈 A fleeced (won by 76%) (A: A+, B: F)');
+const textNa = run('tradeGradeText({ deal: { status: "na", reason: "Before the value history starts (April 2019)" }, outcome: { status: "na", reason: "Redraft league: dynasty values don\'t apply", sides: [] } })');
+check('grade text n/a', textNa, "Deal: n/a (Before the value history starts (April 2019)) · Outcome: n/a (Redraft league: dynasty values don't apply)");
+check('grade text pending', run(`tradeGradeText({ deal: { status: "graded", sides: ${sides18} }, outcome: { status: "pending", reason: "Waiting for the rookie draft" } })`),
+  'Deal: ✅ A won by 18% (A: B+, B: B-) · Outcome: waiting for the rookie draft');
+
+check('highlights empty', run('pickTradeHighlights([])'), { best: null, worst: null });
+check('highlights one win is best', run('pickTradeHighlights([{ id: "w", margin: 0.18 }])').best.id, 'w');
+check('highlights one win has no worst', run('pickTradeHighlights([{ id: "w", margin: 0.18 }])').worst, null);
+check('highlights one loss is worst, not best', run('(() => { const h = pickTradeHighlights([{ id: "l", margin: -0.3 }]); return [h.best, h.worst && h.worst.id]; })()'), [null, 'l']);
+check('highlights even is not a worst', run('pickTradeHighlights([{ id: "a", margin: 0.18 }, { id: "b", margin: -0.05 }]).worst'), null);
+check('highlights clear loss is worst', run('pickTradeHighlights([{ id: "a", margin: 0.18 }, { id: "b", margin: -0.1 }]).worst.id'), 'b');
+check('highlights keeps the bigger win as best', run('pickTradeHighlights([{ id: "a", margin: 0.12 }, { id: "b", margin: 0.4 }]).best.id'), 'b');
+
 if (failures.length) {
   console.error('trade grade math FAILED:\n - ' + failures.join('\n - '));
   process.exit(1);

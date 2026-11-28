@@ -89,6 +89,23 @@ function tradeGradeText(grades) {
     return parts.join(' · ');
 }
 
+// "Deal grade" / "Outcome so far" / "Outcome grade" for a tradeHeadlineGrade result
+function headlineKindLabel(h) {
+    return !h ? '' : h.kind === 'deal' ? 'Deal grade' : h.progress ? 'Outcome so far' : 'Outcome grade';
+}
+
+// Best and worst of already-scored trades for one owner (each item has a headline margin).
+// Worst only when they clearly lost (B- or worse, a 10%+ deficit — the old "under 45% of the value" cut).
+// A lone losing trade is the worst, not the best.
+function pickTradeHighlights(scored) {
+    const sorted = [...scored].sort((a, b) => b.margin - a.margin);
+    if (!sorted.length) return { best: null, worst: null };
+    const last = sorted[sorted.length - 1];
+    const lost = last.margin <= -0.1 + 1e-9;
+    if (sorted.length === 1) return lost ? { best: null, worst: last } : { best: sorted[0], worst: null };
+    return { best: sorted[0], worst: lost ? last : null };
+}
+
 // Value at a percentile (0..1) of a list of numbers, linear between ranks; 0 for an empty list
 function percentileOf(nums, p) {
     if (!nums.length) return 0;

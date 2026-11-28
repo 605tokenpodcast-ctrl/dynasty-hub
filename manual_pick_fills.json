@@ -1,0 +1,703 @@
+{
+  "_about": "User-provided drafted-player fills for traded picks that automatic inference couldn't place. Applied by scripts/pick_manual.py during Auto-Sync, after fill_from_draft_history and infer_from_slots. If an automatic fill already named a different player, the automatic fill is kept and the conflict is logged. Sourced from the Missing Traded Picks Google Sheet (Filled tab after Nov 28, 2026).",
+  "fills": [
+    {
+      "pick_id": "branden-s-league|2017|R1|smokers-haven",
+      "league": "Branden's League",
+      "year": 2017,
+      "round": 1,
+      "orig": "Smokers Haven",
+      "holder": "JayLeno",
+      "player": "Christian McCaffrey (RB)",
+      "sleeper_id": "4034",
+      "sheet_name": "Christian McCaffrey",
+      "dates": [
+        "10/5/2016"
+      ],
+      "anchor_date": "10/5/2016",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "branden-s-league|2017|R2|insideinsightt",
+      "league": "Branden's League",
+      "year": 2017,
+      "round": 2,
+      "orig": "InsideInsightt",
+      "holder": "joester526",
+      "player": "Alvin Kamara (RB)",
+      "sleeper_id": "4035",
+      "sheet_name": "Alvin Kamara",
+      "dates": [
+        "3/26/2017"
+      ],
+      "anchor_date": "3/26/2017",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "branden-s-league|2017|R2|jayleno",
+      "league": "Branden's League",
+      "year": 2017,
+      "round": 2,
+      "orig": "JayLeno",
+      "holder": "Smokers Haven",
+      "player": "JuJu Smith-Schuster (WR)",
+      "sleeper_id": "4040",
+      "sheet_name": "JuJu Smith-Schuster",
+      "dates": [
+        "10/5/2016"
+      ],
+      "anchor_date": "10/5/2016",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "branden-s-league|2017|R2|killercards",
+      "league": "Branden's League",
+      "year": 2017,
+      "round": 2,
+      "orig": "KillerCards",
+      "holder": "Smokers Haven",
+      "player": "Cooper Kupp (WR)",
+      "sleeper_id": "4039",
+      "sheet_name": "Cooper Kupp",
+      "dates": [
+        "12/24/2015"
+      ],
+      "anchor_date": "12/24/2015",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "branden-s-league|2017|R2|kronik",
+      "league": "Branden's League",
+      "year": 2017,
+      "round": 2,
+      "orig": "Kronik",
+      "holder": "InsideInsightt",
+      "player": "Kareem Hunt (RB)",
+      "sleeper_id": "4098",
+      "sheet_name": "Kareem Hunt",
+      "dates": [
+        "5/16/2016"
+      ],
+      "anchor_date": "5/16/2016",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "branden-s-league|2017|R3|derrickfish",
+      "league": "Branden's League",
+      "year": 2017,
+      "round": 3,
+      "orig": "DerrickFish",
+      "holder": "InsideInsightt",
+      "player": "Curtis Samuel (WR)",
+      "sleeper_id": "4082",
+      "sheet_name": "Curtis Samuel",
+      "dates": [
+        "5/16/2016"
+      ],
+      "anchor_date": "5/16/2016",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "branden-s-league|2017|R3|jayleno",
+      "league": "Branden's League",
+      "year": 2017,
+      "round": 3,
+      "orig": "JayLeno",
+      "holder": "jarvisevans",
+      "player": "Zay Jones (WR)",
+      "sleeper_id": "4080",
+      "sheet_name": "Zay Jones",
+      "dates": [
+        "5/16/2016"
+      ],
+      "anchor_date": "5/16/2016",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "branden-s-league|2017|R3|joester526",
+      "league": "Branden's League",
+      "year": 2017,
+      "round": 3,
+      "orig": "joester526",
+      "holder": "InsideInsightt",
+      "player": "Gerald Everett (TE)",
+      "sleeper_id": "4089",
+      "sheet_name": "Gerald Everett",
+      "dates": [
+        "5/16/2016"
+      ],
+      "anchor_date": "5/16/2016",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "branden-s-league|2017|R3|killercards",
+      "league": "Branden's League",
+      "year": 2017,
+      "round": 3,
+      "orig": "KillerCards",
+      "holder": "JayLeno",
+      "player": "Dede Westbrook (WR)",
+      "sleeper_id": "4146",
+      "sheet_name": "Dede Westbrook",
+      "dates": [
+        "11/12/2015"
+      ],
+      "anchor_date": "11/12/2015",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "branden-s-league|2017|R3|kronik",
+      "league": "Branden's League",
+      "year": 2017,
+      "round": 3,
+      "orig": "Kronik",
+      "holder": "InsideInsightt",
+      "player": "Kenny Golladay (WR)",
+      "sleeper_id": "4131",
+      "sheet_name": "Kenny Golladay",
+      "dates": [
+        "5/16/2016"
+      ],
+      "anchor_date": "5/16/2016",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "branden-s-league|2017|R4|killercards",
+      "league": "Branden's League",
+      "year": 2017,
+      "round": 4,
+      "orig": "KillerCards",
+      "holder": "InsideInsightt",
+      "player": "Josh Reynolds (WR)",
+      "sleeper_id": "4171",
+      "sheet_name": "Josh Reynolds",
+      "dates": [
+        "5/16/2016"
+      ],
+      "anchor_date": "5/16/2016",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "branden-s-league|2018|R1|jarvisevans",
+      "league": "Branden's League",
+      "year": 2018,
+      "round": 1,
+      "orig": "jarvisevans",
+      "holder": "Smokers Haven",
+      "player": "Baker Mayfield (QB)",
+      "sleeper_id": "4892",
+      "sheet_name": "Baker Mayfield",
+      "dates": [
+        "7/17/2017"
+      ],
+      "anchor_date": "7/17/2017",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "branden-s-league|2018|R1|jayleno",
+      "league": "Branden's League",
+      "year": 2018,
+      "round": 1,
+      "orig": "JayLeno",
+      "holder": "Smokers Haven",
+      "player": "Saquon Barkley (RB)",
+      "sleeper_id": "4866",
+      "sheet_name": "Saquon Barkley",
+      "dates": [
+        "7/29/2018"
+      ],
+      "anchor_date": "7/29/2018",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "branden-s-league|2018|R1|joester526",
+      "league": "Branden's League",
+      "year": 2018,
+      "round": 1,
+      "orig": "joester526",
+      "holder": "Branden2",
+      "player": "Nick Chubb (RB)",
+      "sleeper_id": "4988",
+      "sheet_name": "Nick Chubb",
+      "dates": [
+        "5/16/2016"
+      ],
+      "anchor_date": "5/16/2016",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "branden-s-league|2018|R1|kronik",
+      "league": "Branden's League",
+      "year": 2018,
+      "round": 1,
+      "orig": "Kronik",
+      "holder": "Branden2",
+      "player": "Derrius Guice (RB)",
+      "sleeper_id": "4949",
+      "sheet_name": "Derrius Guice",
+      "dates": [
+        "5/16/2016"
+      ],
+      "anchor_date": "5/16/2016",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "branden-s-league|2018|R1|smokers-haven",
+      "league": "Branden's League",
+      "year": 2018,
+      "round": 1,
+      "orig": "Smokers Haven",
+      "holder": "JayLeno",
+      "player": "Kerryon Johnson (RB)",
+      "sleeper_id": "5068",
+      "sheet_name": "Kerryon Johnson",
+      "dates": [
+        "10/5/2017"
+      ],
+      "anchor_date": "10/5/2017",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "branden-s-league|2018|R1|smokers-haven|2",
+      "league": "Branden's League",
+      "year": 2018,
+      "round": 1,
+      "orig": "Smokers Haven",
+      "holder": "JayLeno",
+      "player": "DJ Moore (WR)",
+      "sleeper_id": "4983",
+      "sheet_name": "D.J. Moore",
+      "dates": [
+        "7/29/2018"
+      ],
+      "anchor_date": "7/29/2018",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "branden-s-league|2018|R2|derrickfish",
+      "league": "Branden's League",
+      "year": 2018,
+      "round": 2,
+      "orig": "DerrickFish",
+      "holder": "Branden2",
+      "player": "Josh Rosen (QB)",
+      "sleeper_id": "4863",
+      "sheet_name": "Josh Rosen",
+      "dates": [
+        "5/16/2016"
+      ],
+      "anchor_date": "5/16/2016",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "branden-s-league|2018|R2|jarvisevans",
+      "league": "Branden's League",
+      "year": 2018,
+      "round": 2,
+      "orig": "jarvisevans",
+      "holder": "KurtisHansen",
+      "player": "Josh Allen (QB)",
+      "sleeper_id": "4984",
+      "sheet_name": "Josh Allen",
+      "dates": [
+        "11/12/2017"
+      ],
+      "anchor_date": "11/12/2017",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "branden-s-league|2018|R3|derrickfish",
+      "league": "Branden's League",
+      "year": 2018,
+      "round": 3,
+      "orig": "DerrickFish",
+      "holder": "Branden2",
+      "player": "Michael Gallup (WR)",
+      "sleeper_id": "5038",
+      "sheet_name": "Michael Gallup",
+      "dates": [
+        "5/16/2016"
+      ],
+      "anchor_date": "5/16/2016",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "branden-s-league|2018|R3|insideinsightt",
+      "league": "Branden's League",
+      "year": 2018,
+      "round": 3,
+      "orig": "InsideInsightt",
+      "holder": "Smokers Haven",
+      "player": "Courtland Sutton (WR)",
+      "sleeper_id": "5045",
+      "sheet_name": "Courtland Sutton",
+      "dates": [
+        "11/30/2017"
+      ],
+      "anchor_date": "11/30/2017",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "branden-s-league|2018|R3|jarvisevans",
+      "league": "Branden's League",
+      "year": 2018,
+      "round": 3,
+      "orig": "jarvisevans",
+      "holder": "Smokers Haven",
+      "player": "Lamar Jackson (QB)",
+      "sleeper_id": "4881",
+      "sheet_name": "Lamar Jackson",
+      "dates": [
+        "2/1/2018"
+      ],
+      "anchor_date": "2/1/2018",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "branden-s-league|2018|R3|jarvisevans|2",
+      "league": "Branden's League",
+      "year": 2018,
+      "round": 3,
+      "orig": "jarvisevans",
+      "holder": "Smokers Haven",
+      "player": "Sam Darnold (QB)",
+      "sleeper_id": "4943",
+      "sheet_name": "Sam Darnold",
+      "dates": [
+        "2/8/2018",
+        "6/14/2018"
+      ],
+      "anchor_date": "2/8/2018",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "branden-s-league|2018|R3|jayleno",
+      "league": "Branden's League",
+      "year": 2018,
+      "round": 3,
+      "orig": "JayLeno",
+      "holder": "jarvisevans",
+      "player": "Chase Edmonds (RB)",
+      "sleeper_id": "5000",
+      "sheet_name": "Chase Edmonds",
+      "dates": [
+        "9/9/2017"
+      ],
+      "anchor_date": "9/9/2017",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "branden-s-league|2018|R3|joester526",
+      "league": "Branden's League",
+      "year": 2018,
+      "round": 3,
+      "orig": "joester526",
+      "holder": "Branden2",
+      "player": "Kalen Ballage (RB)",
+      "sleeper_id": "4994",
+      "sheet_name": "Kalen Ballage",
+      "dates": [
+        "5/16/2016"
+      ],
+      "anchor_date": "5/16/2016",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "branden-s-league|2018|R3|killercards",
+      "league": "Branden's League",
+      "year": 2018,
+      "round": 3,
+      "orig": "KillerCards",
+      "holder": "joester526",
+      "player": "Anthony Miller (WR)",
+      "sleeper_id": "5013",
+      "sheet_name": "Anthony Miller",
+      "dates": [
+        "7/21/2017"
+      ],
+      "anchor_date": "7/21/2017",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "branden-s-league|2018|R3|smokers-haven",
+      "league": "Branden's League",
+      "year": 2018,
+      "round": 3,
+      "orig": "Smokers Haven",
+      "holder": "jarvisevans",
+      "player": "Trenton Cannon (RB)",
+      "sleeper_id": "5123",
+      "sheet_name": "Trenton Cannon",
+      "dates": [
+        "7/17/2017"
+      ],
+      "anchor_date": "7/17/2017",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "branden-s-league|2018|R4|smokers-haven",
+      "league": "Branden's League",
+      "year": 2018,
+      "round": 4,
+      "orig": "Smokers Haven",
+      "holder": "joester526",
+      "player": "DJ Chark (WR)",
+      "sleeper_id": "4951",
+      "sheet_name": "DJ Chark",
+      "dates": [
+        "6/14/2018"
+      ],
+      "anchor_date": "6/14/2018",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "branden-s-league|2018|R6|joester526",
+      "league": "Branden's League",
+      "year": 2018,
+      "round": 6,
+      "orig": "joester526",
+      "holder": "KillerCards",
+      "player": "Hayden Hurst (TE)",
+      "sleeper_id": "4973",
+      "sheet_name": "Hayden Hurst",
+      "dates": [
+        "7/21/2017"
+      ],
+      "anchor_date": "7/21/2017",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "branden-s-league|2021|R1|jayleno",
+      "league": "Branden's League",
+      "year": 2021,
+      "round": 1,
+      "orig": "JayLeno",
+      "holder": "tokenwhiteguy",
+      "player": "Travis Etienne Jr. (RB)",
+      "sleeper_id": "7543",
+      "sheet_name": "Travis Etienne",
+      "dates": [
+        "3/14/2020"
+      ],
+      "anchor_date": "3/14/2020",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "branden-s-league|2021|R2|jarvisevans",
+      "league": "Branden's League",
+      "year": 2021,
+      "round": 2,
+      "orig": "jarvisevans",
+      "holder": "Smokers Haven",
+      "player": "Rashod Bateman (WR)",
+      "sleeper_id": "7571",
+      "sheet_name": "Rashod Bateman",
+      "dates": [
+        "7/7/2020"
+      ],
+      "anchor_date": "7/7/2020",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2018|R1|earthwake",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2018,
+      "round": 1,
+      "orig": "EarthWake",
+      "holder": "DerrickFish",
+      "player": "Nick Chubb (RB)",
+      "sleeper_id": "4988",
+      "sheet_name": "Nick Chubb",
+      "dates": [
+        "5/9/2018"
+      ],
+      "anchor_date": "5/9/2018",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2018|R1|earthwake|2",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2018,
+      "round": 1,
+      "orig": "EarthWake",
+      "holder": "Smokers Haven",
+      "player": "Rashaad Penny (RB)",
+      "sleeper_id": "4985",
+      "sheet_name": "Rashaad Penny",
+      "dates": [
+        "5/9/2018"
+      ],
+      "anchor_date": "5/9/2018",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2018|R1|jarvisevans",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2018,
+      "round": 1,
+      "orig": "jarvisevans",
+      "holder": "EarthWake",
+      "player": "DJ Moore (WR)",
+      "sleeper_id": "4983",
+      "sheet_name": "D.J. Moore",
+      "dates": [
+        "9/16/2017"
+      ],
+      "anchor_date": "9/16/2017",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2018|R1|killercards",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2018,
+      "round": 1,
+      "orig": "KillerCards",
+      "holder": "Smokers Haven",
+      "player": "Sam Darnold (QB)",
+      "sleeper_id": "4943",
+      "sheet_name": "Sam Darnold",
+      "dates": [
+        "7/27/2017"
+      ],
+      "anchor_date": "7/27/2017",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2018|R1|kronik",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2018,
+      "round": 1,
+      "orig": "Kronik",
+      "holder": "EarthWake",
+      "player": "Mike Gesicki (TE)",
+      "sleeper_id": "4993",
+      "sheet_name": "Mike Gesicki",
+      "dates": [
+        "11/27/2017"
+      ],
+      "anchor_date": "11/27/2017",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2018|R1|lilfishy",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2018,
+      "round": 1,
+      "orig": "lilfishy",
+      "holder": "Smokers Haven",
+      "player": "Saquon Barkley (RB)",
+      "sleeper_id": "4866",
+      "sheet_name": "Saquon Barkley",
+      "dates": [
+        "12/6/2017"
+      ],
+      "anchor_date": "12/6/2017",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2018|R1|smokers-haven",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2018,
+      "round": 1,
+      "orig": "Smokers Haven",
+      "holder": "JayLeno",
+      "player": "Sony Michel (RB)",
+      "sleeper_id": "4962",
+      "sheet_name": "Sony Michel",
+      "dates": [
+        "10/5/2017"
+      ],
+      "anchor_date": "10/5/2017",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2018|R1|smokers-haven|2",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2018,
+      "round": 1,
+      "orig": "Smokers Haven",
+      "holder": "lilfishy",
+      "player": "Calvin Ridley (WR)",
+      "sleeper_id": "4981",
+      "sheet_name": "Calvin Ridley",
+      "dates": [
+        "12/6/2017"
+      ],
+      "anchor_date": "12/6/2017",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2018|R2|earthwake",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2018,
+      "round": 2,
+      "orig": "EarthWake",
+      "holder": "michaelpacheco",
+      "player": "Michael Gallup (WR)",
+      "sleeper_id": "5038",
+      "sheet_name": "Mchael Gallup",
+      "dates": [
+        "7/18/2017"
+      ],
+      "anchor_date": "7/18/2017",
+      "notes": "Sheet typo: Mchael Gallup; imported as Michael Gallup (WR).",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2018|R2|lilfishy",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2018,
+      "round": 2,
+      "orig": "lilfishy",
+      "holder": "KillerCards",
+      "player": "Christian Kirk (WR)",
+      "sleeper_id": "4950",
+      "sheet_name": "Christian Kirk",
+      "dates": [
+        "4/17/2018"
+      ],
+      "anchor_date": "4/17/2018",
+      "notes": "",
+      "method": "manual"
+    }
+  ]
+}

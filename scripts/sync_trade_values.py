@@ -254,21 +254,27 @@ def item_value(label, snapshot, as_of):
     return snapshot.player(m[1] if m else s)
 
 
-def deal_item_value(label, snapshot, as_of, tier=None, at_trade=True):
+def deal_item_value(label, snapshot, as_of, tier=None, at_trade=True, cfg=None):
     """Value of one traded item by the newer rules (deal, final and now values). Like item_value, plus:
     - a pick is valued at its projected tier (Early/Mid/Late) when one is known;
     - on the trade date (at_trade) a pick is always a pick: a pick shows up in a trade only before it is used,
       and the "Resulted in drafting" note is hindsight added later;
     - otherwise a pick with no recorded player is still a pick until Sept 1 of its year (rookie drafts can run
       into August; item_value gives it 0 from June 1), and a used pick counts as the player it became;
-    - a player DynastyProcess lists under another name is found through his Sleeper id (player_any)."""
+    - a player DynastyProcess lists under another name is found through his Sleeper id (player_any);
+    - a pick past a league's max_rookie_rounds is 0 for the outcome (it was never drafted). For the deal
+      grade it is 0 only if the cap was already in effect on the trade date; earlier trades keep the
+      pick value, which is what was believed then."""
     s = label.strip()
     pick = re.match(r'^(\d{4})\s+Round\s+(\d+)', s, re.I)
-    drafted = re.search(r'Resulted in drafting:\s*(.+?)\s*(?:\([A-Z/]+\))?\s*$', s)
+    drafted = re.search(r'Resulted in drafting:\s*(.+?)\s*(?:\(([A-Z/]+)\))?\s*$', s)
     if pick:
-        year = int(pick[1])
+        year, rnd = int(pick[1]), int(pick[2])
+        if league_config.pick_is_removed(cfg, year, rnd):
+            if not at_trade or league_config.pick_removed_as_of(cfg, year, rnd, as_of):
+                return 0
         if at_trade or as_of < dt.date(year, 6, 1) or (not drafted and as_of < dt.date(year, 9, 1)):
-            return snapshot.pick_tier(year, int(pick[2]), tier)
+            return snapshot.pick_tier(year, rnd, tier)
     if drafted:
         return snapshot.player_any(drafted[1])
     if pick:
@@ -526,7 +532,7 @@ def main(today=None):
                     tier = tier_at(games[league], cfgs.get(league), owner, int(pick[1]), date) if owner else None
                     if tier:
                         tiers[keys[(i, lbl)]] = tier
-                values[keys[(i, lbl)]] = round(deal_item_value(lbl, snap, raw[0], tier, at_trade))
+                values[keys[(i, lbl)]] = round(deal_item_value(lbl, snap, raw[0], tier, at_trade, cfgs.get(league)))
         return {'as_of': raw[0].isoformat(), 'values': values, 'tiers': tiers}
 
     out, counts = {}, {'trade_day': 0, 'grade': 0, 'deal': 0, 'final': 0, 'now': 0}

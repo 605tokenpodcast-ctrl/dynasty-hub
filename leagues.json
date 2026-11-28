@@ -11,6 +11,7 @@
     "median_game: true (or the first season it applied) for a league that also plays the league median every regular-season week, so records, seeds and playoff odds count that second result.",
     "Fleaflicker-only fields: start_season, end_season (league moved away), merge_into (splice history into that league).",
     "ungraded_drafts: season -> reason, for a draft the Draft History tab shows but doesn't grade (e.g. a roster re-entry).",
+    "max_rookie_rounds: first season it applies to -> that year's rookie-draft length (the latest key <= the pick year wins). A traded pick past that round is void, not missing: valued at 0 once the cap is in effect, and labeled 'pick removed (league moved to N rounds)'.",
     "rookie_draft_order (dynasty leagues, for the projected draft order on the Draft Picks tab): playoff_finish (default) = reverse regular-season standings, then the 3rd place team, runner-up and champion pick last; finals = only the runner-up and champion move to the end; standings = reverse standings for everyone."
   ],
   "leagues": [
@@ -31,6 +32,9 @@
       "platform": "sleeper",
       "id": "1388685966092296192",
       "type": "dynasty",
+      "max_rookie_rounds": {
+        "2025": 3
+      },
       "playoff_start_week": {
         "2015": 14,
         "2021": 15

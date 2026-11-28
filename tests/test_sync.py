@@ -376,6 +376,18 @@ class SleeperDraftLineage(unittest.TestCase):
         self.assertEqual(sync_leagues.add_draft_lineage(trades, drafted), 0)   # never added twice
 
 
+    def test_voided_picks_are_not_waiting_on_a_draft(self):
+        trades = [["2025", "7/23/2025", "Week 1", "A & B",
+                   "A received: [Nothing] <---> B received: [2025 Round 4th Pick (originally from B)]", "t1", ""]]
+        cfg = {"max_rookie_rounds": {"2025": 3}}
+        self.assertEqual(sync_leagues.open_pick_years(trades, "2025"), {"2025"})
+        self.assertEqual(sync_leagues.open_pick_years(trades, "2025", cfg), set())
+        # After the annotation, the regex itself no longer treats the pick as open
+        self.assertEqual(sync_leagues.league_config.mark_removed_picks(trades, cfg), 1)
+        self.assertEqual(sync_leagues.open_pick_years(trades, "2025"), set())
+        self.assertIn("pick removed (league moved to 3 rounds)", trades[0][4])
+
+
 class SleeperDraftHistory(unittest.TestCase):
     S = "https://api.sleeper.app/v1"
 
@@ -797,7 +809,71 @@ class DealValues(unittest.TestCase):
         self.assertEqual(sync_trade_values.pick_original_owner("2027 Round 2nd Pick (originally from Team C (c))", "Team B (b)", sides, al), "c")
 
 
+    def test_removed_picks_use_the_league_cap(self):
+        d = sync_trade_values.dt.date
+        v = sync_trade_values.deal_item_value
+        cfg = {'max_rookie_rounds': {'2025': 3}}
+        snap = sync_trade_values.Snapshot(TradeValuesAtGrade.PLAYERS, self.PICKS +
+                                         '"2025 3rd","PICK",100,100\n"2025 4th","PICK",200,200\n')
+        late = "2025 Round 4th Pick (originally from Kickass (rprichards1973))"
+        fourth = snap.pick_tier(2025, 4, None)
+        third = snap.pick_tier(2025, 3, None)
+        self.assertGreater(fourth, 0)
+        self.assertGreater(third, 0)
+        # Before the cap: a 2022 trade still values the 2025 4th as a pick
+        self.assertEqual(v(late, snap, d(2022, 10, 4), None, True, cfg), fourth)
+        # After the cap takes effect (January 1 of the first capped season): deal value is 0
+        self.assertEqual(v(late, snap, d(2025, 7, 23), None, True, cfg), 0)
+        # Outcome value is always 0, even in the summer when an unused pick would otherwise stay a pick
+        self.assertEqual(v(late, snap, d(2025, 5, 1), None, False, cfg), 0)
+        # A 3rd in the same year is unaffected
+        self.assertEqual(v("2025 Round 3rd Pick", snap, d(2025, 7, 23), None, True, cfg), third)
+
+
+class MaxRookieRounds(unittest.TestCase):
+    def setUp(self):
+        import league_config
+        self.lc = league_config
+        self.cfg = {'max_rookie_rounds': {'2025': 3}}
+
+    def test_latest_key_on_or_before_the_year_wins(self):
+        d = __import__('datetime').date
+        self.assertIsNone(self.lc.max_rookie_rounds(self.cfg, 2024))
+        self.assertEqual(self.lc.max_rookie_rounds(self.cfg, 2025), 3)
+        self.assertEqual(self.lc.max_rookie_rounds(self.cfg, 2029), 3)
+        self.assertEqual(self.lc.max_rookie_rounds({'max_rookie_rounds': {'2025': 3, '2030': 2}}, 2029), 3)
+        self.assertEqual(self.lc.max_rookie_rounds({'max_rookie_rounds': {'2025': 3, '2030': 2}}, 2030), 2)
+        self.assertFalse(self.lc.pick_is_removed(self.cfg, 2024, 5))
+        self.assertFalse(self.lc.pick_is_removed(self.cfg, 2025, 3))
+        self.assertTrue(self.lc.pick_is_removed(self.cfg, 2025, 4))
+        self.assertTrue(self.lc.pick_is_removed(self.cfg, 2027, 5))
+        self.assertFalse(self.lc.pick_removed_as_of(self.cfg, 2025, 4, d(2024, 12, 31)))
+        self.assertTrue(self.lc.pick_removed_as_of(self.cfg, 2025, 4, d(2025, 1, 1)))
+        self.assertEqual(self.lc.removed_pick_note(self.cfg, 2025), 'pick removed (league moved to 3 rounds)')
+
+    def test_mark_removed_picks_is_idempotent_and_skips_used_picks(self):
+        rows = [
+            ['2025', '7/23/2025', 'Week 1', 'A & B',
+             'A received: [Nothing] <---> B received: [2025 Round 4th Pick (originally from B), 2025 Round 5th Pick (originally from B)]', '', ''],
+            ['2022', '10/4/2022', 'Week 4', 'A & B',
+             'A received: [2025 Round 1st Pick (originally from B) -> Resulted in drafting: RJ Harvey (RB), 2025 Round 4th Pick (originally from B)] <---> B received: [Chris Godwin Jr. (WR)]', '', ''],
+            ['2022', '10/18/2022', 'Week 6', 'A & B',
+             'A received: [Mark Ingram (RB)] <---> B received: [2024 Round 4th Pick (originally from A) -> Resulted in drafting: Jalen McMillan (WR), 2025 Round 5th Pick (originally from A)]', '', ''],
+        ]
+        self.assertEqual(self.lc.mark_removed_picks(rows, self.cfg), 4)
+        self.assertIn('2025 Round 4th Pick (originally from B) -> pick removed (league moved to 3 rounds)', rows[0][4])
+        self.assertIn('2025 Round 5th Pick (originally from B) -> pick removed (league moved to 3 rounds)', rows[0][4])
+        # The 2025 1st that was used, and the 2024 4th (before the cap), stay as they were
+        self.assertIn('2025 Round 1st Pick (originally from B) -> Resulted in drafting: RJ Harvey (RB)', rows[1][4])
+        self.assertIn('2024 Round 4th Pick (originally from A) -> Resulted in drafting: Jalen McMillan (WR)', rows[2][4])
+        self.assertIn('2025 Round 4th Pick (originally from B) -> pick removed (league moved to 3 rounds)', rows[1][4])
+        self.assertIn('2025 Round 5th Pick (originally from A) -> pick removed (league moved to 3 rounds)', rows[2][4])
+        self.assertEqual(self.lc.mark_removed_picks(rows, self.cfg), 0)
+        self.assertEqual(self.lc.mark_removed_picks(rows, {}), 0)
+
+
 class CentralDatesAndTies(unittest.TestCase):
+
     def test_evening_trade_keeps_its_central_date(self):
         import league_config
         # 2025-11-10 02:30 UTC is 8:30pm on 11/9 in Chicago

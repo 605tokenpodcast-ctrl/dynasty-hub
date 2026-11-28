@@ -2,7 +2,7 @@
 import json
 import os
 import re
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from zoneinfo import ZoneInfo
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -79,3 +79,86 @@ def master_owner(label, aliases=None):
     m = re.search(r'\(([^)]+)\)\s*$', text)
     user = (m.group(1) if m else text).strip()
     return overrides.get(user.lower()) or exact.get(user.lower()) or user
+
+
+def _max_rookie_rounds_table(cfg):
+    """{int season: int rounds} from cfg['max_rookie_rounds'], skipping unreadable keys."""
+    out = {}
+    for k, v in ((cfg or {}).get('max_rookie_rounds') or {}).items():
+        try:
+            out[int(k)] = int(v)
+        except (TypeError, ValueError):
+            continue
+    return out
+
+
+def max_rookie_rounds(cfg, year):
+    """Rookie-draft length in `year` from cfg['max_rookie_rounds'] {season: rounds}, or None if the
+    league has no cap that year. The latest key <= year wins, the same way playoff_start_week works."""
+    table = _max_rookie_rounds_table(cfg)
+    try:
+        year = int(year)
+    except (TypeError, ValueError):
+        return None
+    keys = [k for k in table if k <= year]
+    return table[max(keys)] if keys else None
+
+
+def pick_is_removed(cfg, year, rnd):
+    """True when this pick's year/round is past the league's rookie-draft length (void, not missing)."""
+    cap = max_rookie_rounds(cfg, year)
+    try:
+        return cap is not None and int(rnd) > cap
+    except (TypeError, ValueError):
+        return False
+
+
+def pick_removed_as_of(cfg, year, rnd, as_of):
+    """True when this pick was already void on `as_of`. The cap takes effect on January 1 of the
+    first configured season that makes this pick over the limit (so a 2022 trade of a 2025 4th
+    still has its pick value: the league was still drafting five rounds then)."""
+    if not pick_is_removed(cfg, year, rnd) or as_of is None:
+        return False
+    table = _max_rookie_rounds_table(cfg)
+    year, rnd = int(year), int(rnd)
+    starts = [k for k, cap in table.items() if k <= year and rnd > cap]
+    if not starts:
+        return False
+    if hasattr(as_of, 'date') and not isinstance(as_of, date):
+        as_of = as_of.date()
+    return as_of >= date(min(starts), 1, 1)
+
+
+def removed_pick_note(cfg, year=None):
+    """Label appended to a voided traded pick, e.g. 'pick removed (league moved to 3 rounds)'."""
+    cap = max_rookie_rounds(cfg, year) if year is not None else None
+    if cap is None:
+        caps = list(_max_rookie_rounds_table(cfg).values())
+        cap = caps[-1] if caps else None
+    return f"pick removed (league moved to {cap} rounds)" if cap else "pick removed"
+
+
+# A traded pick that does not already carry a draft result or a removed note
+_OPEN_PICK_RE = re.compile(
+    r'(?<![\w-])(\d{4}) Round (\d+)\w* Pick(?: \(originally from (?:[^()]|\([^()]*\))*\))?(?=,|\])'
+)
+
+
+def mark_removed_picks(rows, cfg):
+    """Append '-> pick removed (league moved to N rounds)' to voided traded picks in `rows`
+    (a trade list or a full league block). Already-annotated items are left alone. Returns how many were marked."""
+    if not _max_rookie_rounds_table(cfg):
+        return 0
+    added = 0
+
+    def repl(m):
+        nonlocal added
+        if not pick_is_removed(cfg, m.group(1), m.group(2)):
+            return m.group(0)
+        added += 1
+        return f"{m.group(0)} -> {removed_pick_note(cfg, m.group(1))}"
+
+    for r in rows or []:
+        if r and len(r) > 4 and ' received: [' in str(r[4]):
+            r[4] = _OPEN_PICK_RE.sub(repl, str(r[4]))
+    return added

@@ -1,6 +1,6 @@
 // Script load-order check (no browser needed): the site is plain classic scripts, so order matters.
 //  - config.js is the first local script (constants every other script may use)
-//  - utils.js comes next, then league-rules.js, hub-data.js (shared stats layer), awards.js (award builders), matchups.js (matchups, live scores, playoff sim), then every tabs/*.js file, chat.js (league chatbot), then app.js last
+//  - utils.js comes next, then values.js (trade values + manager aliases; runs loadValueData at load), then league-rules.js, hub-data.js (shared stats layer), awards.js (award builders), matchups.js (matchups, live scores, playoff sim), then every tabs/*.js file, chat.js (league chatbot), then app.js last
 //  - every tabs/*.js file on disk is referenced in index.html (and every reference exists)
 //  - no top-level name (const, let, class, function, var) is declared in more than one script.
 //    Classic scripts share one global scope: a repeated const/let throws and stops that script loading,
@@ -27,6 +27,12 @@ const tabFiles = readdirSync(join(ROOT, 'tabs')).filter(f => f.endsWith('.js')).
 if (scripts[0] !== 'config.js') failures.push(`config.js must be the first local script (found: ${scripts[0]})`);
 if (idx('utils.js') !== 1) failures.push('utils.js must be the second local script, right after config.js');
 if (scripts[scripts.length - 1] !== 'app.js') failures.push(`app.js must be the last local script (found: ${scripts[scripts.length - 1]})`);
+if (existsSync(join(ROOT, 'values.js'))) {
+  // Player/pick values and getMasterOwner: right after utils.js (its load-time loadValueData call needs config.js and utils.js),
+  // before every other script, since they all look values and owners up
+  if (idx('values.js') === -1) failures.push('values.js exists but is not loaded by index.html');
+  else if (idx('values.js') !== 2) failures.push('values.js must be the third local script, right after config.js and utils.js');
+}
 if (existsSync(join(ROOT, 'league-rules.js'))) {
   // League rules: after utils.js, before hub-data.js, awards.js, every tab file and app.js
   const lr = idx('league-rules.js');

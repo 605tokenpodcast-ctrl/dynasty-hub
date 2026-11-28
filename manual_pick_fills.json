@@ -885,6 +885,382 @@
       "anchor_date": "6/29/2020",
       "notes": "Draft-board slot #41 is Matt Corral (QB), made by JayLeno; only named option for this pick.",
       "method": "auto-single-option"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2017|R1|earthwake",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2017,
+      "round": 1,
+      "orig": "EarthWake",
+      "holder": "michaelpacheco",
+      "player": "Dede Westbrook (WR)",
+      "sleeper_id": "4146",
+      "sheet_name": "Dede Westbrook",
+      "dates": [
+        "4/29/2017"
+      ],
+      "anchor_date": "4/29/2017",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2017|R1|michaelpacheco",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2017,
+      "round": 1,
+      "orig": "michaelpacheco",
+      "holder": "lilfishy",
+      "player": "John Ross (WR)",
+      "sleeper_id": "4038",
+      "sheet_name": "John Ross",
+      "dates": [
+        "4/29/2017",
+        "7/10/2017"
+      ],
+      "anchor_date": "4/29/2017",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2017|R1|smokers-haven",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2017,
+      "round": 1,
+      "orig": "Smokers Haven",
+      "holder": "KillerCards",
+      "player": "Chad Williams (WR)",
+      "sleeper_id": "4128",
+      "sheet_name": "CHad Williams",
+      "dates": [
+        "7/19/2016"
+      ],
+      "anchor_date": "7/19/2016",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2017|R2|earthwake",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2017,
+      "round": 2,
+      "orig": "EarthWake",
+      "holder": "JayLeno",
+      "player": "Chris Godwin Jr. (WR)",
+      "sleeper_id": "4037",
+      "sheet_name": "Chris Godwin",
+      "dates": [
+        "9/24/2016"
+      ],
+      "anchor_date": "9/24/2016",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2017|R2|jayleno",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2017,
+      "round": 2,
+      "orig": "JayLeno",
+      "holder": "KillerCards",
+      "player": "T.J. Logan (RB)",
+      "sleeper_id": "4186",
+      "sheet_name": "TJ Logan",
+      "dates": [
+        "8/16/2016"
+      ],
+      "anchor_date": "8/16/2016",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2017|R2|killercards",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2017,
+      "round": 2,
+      "orig": "KillerCards",
+      "holder": "JayLeno",
+      "player": "Gerald Everett (TE)",
+      "sleeper_id": "4089",
+      "sheet_name": "Gerald Everett",
+      "dates": [
+        "8/30/2016"
+      ],
+      "anchor_date": "8/30/2016",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2017|R2|michaelpacheco",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2017,
+      "round": 2,
+      "orig": "michaelpacheco",
+      "holder": "JayLeno",
+      "player": "Samaje Perine (RB)",
+      "sleeper_id": "4147",
+      "sheet_name": "samaje perine",
+      "dates": [
+        "8/30/2016",
+        "11/11/2016"
+      ],
+      "anchor_date": "8/30/2016",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2017|R3|killercards",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2017,
+      "round": 3,
+      "orig": "KillerCards",
+      "holder": "Smokers Haven",
+      "player": "Josh Reynolds (WR)",
+      "sleeper_id": "4171",
+      "sheet_name": "Josh Reynolds",
+      "dates": [
+        "7/19/2016"
+      ],
+      "anchor_date": "7/19/2016",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2017|R3|michaelpacheco",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2017,
+      "round": 3,
+      "orig": "michaelpacheco",
+      "holder": "Miksimus80",
+      "player": "Cooper Kupp (WR)",
+      "sleeper_id": "4039",
+      "sheet_name": "Cooper Kupp",
+      "dates": [
+        "4/10/2017"
+      ],
+      "anchor_date": "4/10/2017",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2017|R4|kronik",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2017,
+      "round": 4,
+      "orig": "Kronik",
+      "holder": "lilfishy",
+      "player": "Taywan Taylor (WR)",
+      "sleeper_id": "4125",
+      "sheet_name": "Taywan Taylor",
+      "dates": [
+        "5/14/2017"
+      ],
+      "anchor_date": "5/14/2017",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2017|R4|michaelpacheco",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2017,
+      "round": 4,
+      "orig": "michaelpacheco",
+      "holder": "EarthWake",
+      "player": "Donnel Pumphrey (RB)",
+      "sleeper_id": "4178",
+      "sheet_name": "Donnel Pumphrey",
+      "dates": [
+        "8/30/2016"
+      ],
+      "anchor_date": "8/30/2016",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2017|R5|earthwake",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2017,
+      "round": 5,
+      "orig": "EarthWake",
+      "holder": "michaelpacheco",
+      "player": "Jeremy Sprinkle (TE)",
+      "sleeper_id": "4221",
+      "sheet_name": "Jeremy Sprinkle",
+      "dates": [
+        "8/30/2016"
+      ],
+      "anchor_date": "8/30/2016",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2018|R2|michaelpacheco",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2018,
+      "round": 2,
+      "orig": "michaelpacheco",
+      "holder": "Miksimus80",
+      "player": "Courtland Sutton (WR)",
+      "sleeper_id": "5045",
+      "sheet_name": "Courtland Sutton",
+      "dates": [
+        "4/10/2017"
+      ],
+      "anchor_date": "4/10/2017",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2018|R2|smokers-haven",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2018,
+      "round": 2,
+      "orig": "Smokers Haven",
+      "holder": "lilfishy",
+      "player": "Ian Thomas (TE)",
+      "sleeper_id": "4995",
+      "sheet_name": "Ian Thomas",
+      "dates": [
+        "12/6/2017"
+      ],
+      "anchor_date": "12/6/2017",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2018|R2|tokenwhiteguy",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2018,
+      "round": 2,
+      "orig": "tokenwhiteguy",
+      "holder": "InsideInsightt",
+      "player": "Josh Allen (QB)",
+      "sleeper_id": "4984",
+      "sheet_name": "Josh Allen",
+      "dates": [
+        "11/29/2017"
+      ],
+      "anchor_date": "11/29/2017",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2018|R3|michaelpacheco",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2018,
+      "round": 3,
+      "orig": "michaelpacheco",
+      "holder": "tokenwhiteguy",
+      "player": "Dallas Goedert (TE)",
+      "sleeper_id": "5022",
+      "sheet_name": "Dallas Goedert",
+      "dates": [
+        "7/19/2017"
+      ],
+      "anchor_date": "7/19/2017",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2018|R3|smokers-haven",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2018,
+      "round": 3,
+      "orig": "Smokers Haven",
+      "holder": "lilfishy",
+      "player": "Tre'Quan Smith (WR)",
+      "sleeper_id": "5026",
+      "sheet_name": "TreQuan Smith",
+      "dates": [
+        "12/6/2017"
+      ],
+      "anchor_date": "12/6/2017",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2018|R3|tokenwhiteguy",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2018,
+      "round": 3,
+      "orig": "tokenwhiteguy",
+      "holder": "InsideInsightt",
+      "player": "Ronald Jones (RB)",
+      "sleeper_id": "4955",
+      "sheet_name": "Ronald Jones",
+      "dates": [
+        "11/29/2017"
+      ],
+      "anchor_date": "11/29/2017",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2018|R4|earthwake",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2018,
+      "round": 4,
+      "orig": "EarthWake",
+      "holder": "jarvisevans",
+      "player": "Jordan Akins (TE)",
+      "sleeper_id": "5032",
+      "sheet_name": "Jordan Akins",
+      "dates": [
+        "8/6/2017"
+      ],
+      "anchor_date": "8/6/2017",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2018|R4|smokers-haven",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2018,
+      "round": 4,
+      "orig": "Smokers Haven",
+      "holder": "lilfishy",
+      "player": "Deon Cain (WR)",
+      "sleeper_id": "5101",
+      "sheet_name": "Deon Cain",
+      "dates": [
+        "12/6/2017"
+      ],
+      "anchor_date": "12/6/2017",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2018|R5|earthwake",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2018,
+      "round": 5,
+      "orig": "EarthWake",
+      "holder": "michaelpacheco",
+      "player": "Auden Tate (WR)",
+      "sleeper_id": "5130",
+      "sheet_name": "Auden Tate",
+      "dates": [
+        "8/30/2016"
+      ],
+      "anchor_date": "8/30/2016",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2018|R5|smokers-haven",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2018,
+      "round": 5,
+      "orig": "Smokers Haven",
+      "holder": "lilfishy",
+      "player": "Trenton Cannon (RB)",
+      "sleeper_id": "5123",
+      "sheet_name": "Trenton Cannon",
+      "dates": [
+        "12/6/2017"
+      ],
+      "anchor_date": "12/6/2017",
+      "notes": "",
+      "method": "manual"
     }
   ]
 }

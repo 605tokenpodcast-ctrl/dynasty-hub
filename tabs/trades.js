@@ -63,7 +63,7 @@ function tradeRowHtml(t) {
                     <td class="p-4 text-accent font-semibold">${escHtml(leagueName)}</td>
                     <td class="p-4 font-medium text-white">${escHtml(r[3])}</td>
                     <td class="p-4 text-slate-300 text-xs leading-relaxed">${formatTradeBreakdown(r[4])}</td>
-                    <td class="p-4 text-xs leading-relaxed" style="min-width:17rem">${tradeGradeCell(r, leagueName, ts)}</td>
+                    <td class="p-4 text-xs leading-relaxed min-w-[17rem]">${tradeGradeCell(r, leagueName, ts)}</td>
                 </tr>`);
 }
 
@@ -152,9 +152,9 @@ function rookieWindow(year) {
 }
 
 function gradeBadge(letter, title = '') {
-    // Inline colors: styles.css is built from index.html's classes only, so JS-only Tailwind classes would be missing
-    const color = letter.startsWith('A') ? '#6ee7b7' : letter.startsWith('B') ? '#7dd3fc' : letter === 'C' ? '#cbd5e1' : letter === 'D' ? '#fcd34d' : '#fda4af';
-    return `<span class="text-center border rounded font-bold" style="display:inline-block;min-width:1.9rem;margin-right:.35rem;color:${color};border-color:${color}55"${title ? ` title="${escHtml(title)}"` : ''}>${letter}</span>`;
+    const color = letter.startsWith('A') ? 'text-emerald-300 border-emerald-500/30' : letter.startsWith('B') ? 'text-sky-300 border-sky-500/30'
+        : letter === 'C' ? 'text-slate-300 border-slate-600' : letter === 'D' ? 'text-amber-300 border-amber-500/30' : 'text-rose-300 border-rose-500/30';
+    return `<span class="inline-block min-w-[2rem] text-center border rounded font-bold mr-1 ${color}"${title ? ` title="${escHtml(title)}"` : ''}>${letter}</span>`;
 }
 
 // "🦈 X fleeced (won by 76%)", "✅ X won by 18%", "⚖️ Even (±3%)": fleeced = an A+, even = a B for both
@@ -169,7 +169,7 @@ const shortDate = t => new Date(t).toLocaleDateString('en-US', { month: 'short',
 const shortItem = label => String(label).replace(/\s*\(originally from (?:[^()]|\([^()]*\))*\)/, '').replace(/\s*->\s*Resulted in drafting:\s*/, ' → ');
 
 function dealGradeHtml(d) {
-    const head = `<p class="text-slate-500 uppercase tracking-wide" style="font-size:11px" title="Was it fair on the day? Each side's items valued on the trade date (DynastyProcess; picks at the tier their original owner's record pointed to then), with a stud premium so one great player beats a pile of depth, and a small cushion so tiny trades read close to even. Letters come from the margin (share minus the other side's share): within 10% = B for both, A+/F need about an 85/15 split.">🤝 Deal grade${d.asOf ? ` · values ${escHtml(d.asOf)}` : ''}</p>`;
+    const head = `<p class="text-slate-500 text-[11px] uppercase tracking-wide" title="Was it fair on the day? Each side's items valued on the trade date (DynastyProcess; picks at the tier their original owner's record pointed to then), with a stud premium so one great player beats a pile of depth, and a small cushion so tiny trades read close to even. Letters come from the margin (share minus the other side's share): within 10% = B for both, A+/F need about an 85/15 split.">🤝 Deal grade${d.asOf ? ` · values ${escHtml(d.asOf)}` : ''}</p>`;
     if (d.status !== 'graded') return head + `<p class="text-slate-500">n/a: ${escHtml(d.reason)}</p>`;
     const tip = sd => sd.items.map(i => `${shortItem(i.label)}: ${Math.round(i.value).toLocaleString()}${i.tier ? ` (${i.tier})` : ''}`).join('\n')
         + `\nShare after the stud premium: ${Math.round(sd.share * 100)}%`;
@@ -181,7 +181,7 @@ function outcomeGradeHtml(o) {
     const how = o.redraft ? 'points over replacement in started weeks this season, plus playoff and title credit'
         : `points over replacement in weeks the new players started (${o.pickOnly ? "the rookies' first " + TRADE_GRADE_YEARS + ' seasons' : TRADE_GRADE_YEARS + ' years'}), dynasty value still on the team, and playoff/title credit in seasons they started`;
     const label = o.status === 'graded' ? `graded ${shortDate(o.end)}` : o.status === 'progress' ? `in progress · final ${shortDate(o.end)}` : o.status === 'pending' ? `final ${shortDate(o.end)}` : '';
-    const head = `<p class="text-slate-500 uppercase tracking-wide mt-2" style="font-size:11px" title="How did it play out? Blend of ${escHtml(how)}. Points over replacement = a start's points above a typical low-end starter at that position in that league-season. Same letter scale as the deal grade.">📈 Outcome${label ? ` · ${label}` : ''}</p>`;
+    const head = `<p class="text-slate-500 text-[11px] uppercase tracking-wide mt-2" title="How did it play out? Blend of ${escHtml(how)}. Points over replacement = a start's points above a typical low-end starter at that position in that league-season. Same letter scale as the deal grade.">📈 Outcome${label ? ` · ${label}` : ''}</p>`;
     if (o.status === 'pending') return head + `<p class="text-amber-300">⏳ ${escHtml(o.reason)}</p>`;
     if (o.status === 'nodata' || o.status === 'na') return head + `<p class="text-slate-500">n/a: ${escHtml(o.reason)}</p>`;
     if (o.empty) return head + `<p class="text-slate-500">${o.status === 'progress' ? 'Nothing earned yet on either side' : '⚖️ Nothing earned on either side'}</p>`;

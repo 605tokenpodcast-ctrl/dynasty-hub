@@ -57,7 +57,9 @@ function renderSelectedLeague() {
                 parts.push(`<tr${activeSection === 'profile' ? '' : isSubHeader ? ' data-pc-head="1"' : ''} class="${activeSection === 'profile' ? 'pc-kv ' : ''}border-b border-slate-800 hover:bg-slate-800/40 transition ${isSubHeader ? 'bg-slate-900/60 font-semibold text-slate-300' : 'text-slate-200'}">`);
                 row.forEach(cell => {
                     const cellVal = cell !== undefined && cell !== null ? cell : '';
-                    parts.push(`<td class="p-3 text-xs leading-relaxed max-w-sm break-words">${escHtml(cellVal)}</td>`);
+                    // very long values (scoring settings JSON, big trades) scroll inside the cell instead of stretching the row
+                    const text = escHtml(cellVal);
+                    parts.push(`<td class="p-3 text-xs leading-relaxed max-w-sm break-words">${String(cellVal).length > 300 ? `<div class="max-h-32 overflow-y-auto pr-1">${text}</div>` : text}</td>`);
                 });
                 parts.push(`</tr>`);
             }

@@ -42,6 +42,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import league_config  # noqa: E402
 import pick_lineage  # noqa: E402
 import pick_slots  # noqa: E402
+import pick_manual  # noqa: E402
 
 # From leagues.json. A league with merge_into ran on Fleaflicker and then moved to Sleeper: its
 # history is spliced into that existing block instead of getting its own.
@@ -1714,7 +1715,8 @@ def merge_into_existing(rows, data, first_season, last_season):
 def fill_open_picks(rows, league_name=""):
     """Traded picks the draft boards couldn't place, settled from the block's own draft history where only
     one answer fits (pick_lineage.fill_from_draft_history), then from the board's slots
-    (pick_slots.infer_from_slots, listed in pick_inferences.json as inferred); logs each one.
+    (pick_slots.infer_from_slots, listed in pick_inferences.json as inferred), then from
+    manual_pick_fills.json (method 'manual'). Logs each one.
     Voided picks past a league's max_rookie_rounds are labeled 'pick removed' and not treated as missing."""
     aliases = league_config.manager_aliases()
     owner = lambda label: league_config.master_owner(label, aliases).lower()  # noqa: E731
@@ -1729,6 +1731,15 @@ def fill_open_picks(rows, league_name=""):
         print(f"  pick inferred ({f['confidence']}, {f['method']}): {', '.join(f['dates'])} {f['year']} Round {f['round']} -> {f['player']}")
     if found:
         pick_slots.merge_inferences(pick_slots.INFERENCES_FILE, league_name, found)
+    manual, conflicts, unmatched = pick_manual.apply_manual_fills(rows, owner, league_name=league_name)
+    for f in manual:
+        print(f"  pick filled (manual): {', '.join(f['dates'])} {f['year']} Round {f['round']} -> {f['player']}")
+    for c in conflicts:
+        print(f"  !! manual fill skipped (already filled as {c['existing']}): {c.get('pick_id')} wanted {c['player']}")
+    for u in unmatched:
+        print(f"  !! manual fill unmatched: {u.get('pick_id')} {u.get('player')}")
+    if manual:
+        pick_manual.merge_manual(pick_slots.INFERENCES_FILE, league_name, manual)
 
 
 def sync_fleaflicker():

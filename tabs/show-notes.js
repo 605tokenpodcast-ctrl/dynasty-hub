@@ -145,12 +145,7 @@ function leagueShowNotes(league, season, week, ctx) {
 
     // Trades made since the week's games (or during it)
     hub.trades.filter(t => t.league === league && t.season === season && (t.weekNum === week || t.weekNum === week + 1))
-        .sort((a, b) => b.ts - a.ts).slice(0, 3).forEach(t => {
-            const sides = t.sides.map(sd => `${sd.owner} gets ${sd.items.length ? sd.items.map(i => shortTradeItem(i.label)).join(', ') : 'nothing'}`);
-            const byValue = [...t.sides].sort((a, b) => b.value - a.value);
-            const edge = byValue.length > 1 && byValue[0].value > 0 ? ` On today's values ${byValue[0].owner} comes out ahead (${Math.round(byValue[0].value)} to ${Math.round(byValue[1].value)}).` : '';
-            lines.push(`🔁 Trade${t.date ? ` (${t.date})` : ''}: ${sides.join('; ')}.${edge}`);
-        });
+        .sort((a, b) => b.ts - a.ts).slice(0, 3).forEach(t => lines.push(showNotesTradeLine(t)));
 
     // Next week's game to watch (best combined power score) and a rivalry game
     const next = matchupGames.filter(g => g.league === league && g.season === String(season) && g.week === week + 1 && !isFinal(g) && g.o1 && g.o2);
@@ -220,6 +215,12 @@ function hubShowNotes(leagues, season, week) {
     return lines;
 }
 
+// One trade line with its deal and outcome grades (n/a when the deal has no history or is redraft)
+function showNotesTradeLine(t) {
+    const sides = t.sides.map(sd => `${sd.owner} gets ${sd.items.length ? sd.items.map(i => shortTradeItem(i.label)).join(', ') : 'nothing'}`);
+    return `🔁 Trade${t.date ? ` (${t.date})` : ''}: ${sides.join('; ')}. ${tradeGradeText(hubTradeGrades(t))}`;
+}
+
 // No games yet this season: last season's finish and recent trades
 function offseasonShowNotes(league) {
     const hub = buildHubData();
@@ -228,7 +229,7 @@ function offseasonShowNotes(league) {
     if (done) lines.push(`🏆 ${done.season}: ${done.champ} won it${done.runner ? ` over ${done.runner}` : ''}.${done.sacko ? ` ${done.sacko} took the Sacko.` : ''}`);
     const monthAgo = Date.now() - 30 * 86400000;
     hub.trades.filter(t => t.league === league && t.ts >= monthAgo).sort((a, b) => b.ts - a.ts).slice(0, 3).forEach(t => {
-        lines.push(`🔁 Trade${t.date ? ` (${t.date})` : ''}: ${t.sides.map(sd => `${sd.owner} gets ${sd.items.map(i => shortTradeItem(i.label)).join(', ') || 'nothing'}`).join('; ')}.`);
+        lines.push(showNotesTradeLine(t));
     });
     return lines;
 }

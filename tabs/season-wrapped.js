@@ -78,12 +78,14 @@ function wrappedData(owner, season) {
     const trades = hub.trades.filter(t => t.season === season && t.sides.some(s => s.owner === owner));
     out.trades = trades.length;
     const scored = trades.map(t => {
-        const me = t.sides.find(s => s.owner === owner);
-        const total = t.sides.reduce((a, s) => a + s.value, 0);
-        return { t, me, share: total ? me.value / total : 0.5, others: t.sides.filter(s => s !== me).map(s => s.owner).join(' & ') };
-    }).filter(x => x.t.sides.some(s => s.value));
-    out.bestTrade = scored.sort((a, b) => b.share - a.share)[0] || null;
-    out.worstTrade = scored.length > 1 ? scored[scored.length - 1] : null;
+        const h = tradeHeadlineGrade(hubTradeGrades(t));
+        const side = h && h.g.sides.find(s => s.owner === owner);
+        if (!side || typeof side.margin !== 'number') return null;
+        return { t, h, margin: side.margin, letter: side.letter, others: t.sides.filter(s => s.owner !== owner).map(s => s.owner).join(' & ') };
+    }).filter(Boolean);
+    const highlights = pickTradeHighlights(scored);
+    out.bestTrade = highlights.best;
+    out.worstTrade = highlights.worst;
     return out;
 }
 
@@ -112,8 +114,8 @@ function renderWrapped() {
         d.iq !== null && tile('🧠', 'Lineup IQ', `${Math.round(d.iq * 100)}%`, `${d.benchLeft.toFixed(0)} pts left on the bench all season`),
         d.blunder && d.blunder.optimal - d.blunder.score > 0.5 && tile('🤦', 'Worst lineup call', `${(d.blunder.optimal - d.blunder.score).toFixed(1)} pts on the bench`, `${escHtml(d.blunder.league)} · ${escHtml(d.blunder.week)}`),
         d.pickup && d.pickup.pts > 0 && tile('🛒', 'Best pickup', escHtml(d.pickup.player.name), `${d.pickup.pts.toFixed(1)} pts in ${d.pickup.starts} starts · ${escHtml(d.pickup.league)}`),
-        d.bestTrade && tile('🤝', `Best trade (${d.trades} total)`, `${Math.round(d.bestTrade.share * 100)}% of the value`, `With ${escHtml(d.bestTrade.others)} · ${escHtml(d.bestTrade.t.league)} · today's values`),
-        d.worstTrade && d.worstTrade.share < 0.45 && tile('🧯', 'Worst trade', `${Math.round(d.worstTrade.share * 100)}% of the value`, `With ${escHtml(d.worstTrade.others)} · ${escHtml(d.worstTrade.t.league)}`),
+        d.bestTrade && tile('🤝', `Best trade (${d.trades} total)`, `${gradeBadge(d.bestTrade.letter)}${escHtml(marginText(d.bestTrade.margin))}`, `With ${escHtml(d.bestTrade.others)} · ${escHtml(d.bestTrade.t.league)} · ${escHtml(headlineKindLabel(d.bestTrade.h))}`),
+        d.worstTrade && tile('🧯', 'Worst trade', `${gradeBadge(d.worstTrade.letter)}${escHtml(marginText(d.worstTrade.margin))}`, `With ${escHtml(d.worstTrade.others)} · ${escHtml(d.worstTrade.t.league)} · ${escHtml(headlineKindLabel(d.worstTrade.h))}`),
         d.nemesis && tile('😈', 'Nemesis', escHtml(d.nemesis.opp), `Beat ${escHtml(owner)} ${d.nemesis.l} time${d.nemesis.l === 1 ? '' : 's'}${d.nemesis.w ? `, lost ${d.nemesis.w}` : ''}`),
         d.victim && tile('🎯', 'Favorite victim', escHtml(d.victim.opp), `Beat ${d.victim.w} time${d.victim.w === 1 ? '' : 's'}${d.victim.l ? `, lost ${d.victim.l}` : ''}`),
     ].filter(Boolean);
@@ -128,6 +130,8 @@ function renderWrapped() {
     lines.push(`Luck: ${luckTxt}`);
     if (d.iq !== null) lines.push(`Lineup IQ: ${Math.round(d.iq * 100)}%, ${d.benchLeft.toFixed(0)} pts left on the bench`);
     if (d.pickup && d.pickup.pts > 0) lines.push(`Best pickup: ${d.pickup.player.name} (${d.pickup.pts.toFixed(1)} pts)`);
+    if (d.bestTrade) lines.push(`Best trade: ${marginText(d.bestTrade.margin)} (${d.bestTrade.letter}) with ${d.bestTrade.others} in ${d.bestTrade.t.league} — ${headlineKindLabel(d.bestTrade.h)}`);
+    if (d.worstTrade) lines.push(`Worst trade: ${marginText(d.worstTrade.margin)} (${d.worstTrade.letter}) with ${d.worstTrade.others} in ${d.worstTrade.t.league} — ${headlineKindLabel(d.worstTrade.h)}`);
     if (d.nemesis) lines.push(`Nemesis: ${d.nemesis.opp}`);
     lines.push(`${location.origin}${location.pathname}?tab=wrapped`);
     const shareUrl = AWARD_CARD_ENDPOINT ? awardShareUrl('🎁', `${season} Wrapped`, {

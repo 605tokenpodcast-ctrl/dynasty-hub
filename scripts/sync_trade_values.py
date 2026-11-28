@@ -17,17 +17,19 @@ It also keeps every dynasty trade's values on the day of the trade, so the grade
 side's value moved.
 
 Deal values (for the Trade Log's deal grade, "was it fair on the day?"): every dynasty trade since the
-history starts also gets "deal": {"v", "as_of", "values", "tiers"}, valued on the trade date with the
-newer item rules (DEAL_VERSION): picks get an Early/Mid/Late tier projected from the original owner's
-record at the time (tier_at), a pick with no recorded player stays a pick until Sept 1 (rookie drafts run
-into the summer), and players DynastyProcess lists under another name are found through Sleeper ids.
-Kept once set, recomputed only when DEAL_VERSION changes. Pending trades (grading date still ahead) also
-get "now": {"as_of", "values", "tiers"}, today's values by the same rules, refreshed every run, for the
-in-progress outcome grade.
+history starts also gets "deal": {"v", "as_of", "values", "tiers"}, valued from the snapshot on or before
+the trade date with the newer item rules (DEAL_VERSION): every traded pick is valued as a pick (it was
+traded before it was used), at an Early/Mid/Late tier projected from the original owner's record at the
+time (tier_at), and players DynastyProcess lists under another name are found through Sleeper ids.
+Kept once set, recomputed only when DEAL_VERSION changes. For the outcome grade's "value still held":
+finished trades get "final": {"v", "mark", "as_of", "values", "tiers"} on the grading date, and pending
+trades get "now": {"as_of", "values", "tiers"}, today's values, refreshed every run. Both use the same rules
+except that a used pick counts as the player it became (an unused one stays a pick until Sept 1).
 
 Output: {"source", "trades": {key: {"trade_day": {"as_of", "values"}, "grade": {"mark", "as_of", "values"},
-"deal": {"v", "as_of", "values", "tiers"}, "now": {"as_of", "values", "tiers"}}}}
-with values = {item label: value}, as_of = the snapshot date and mark = the grading date.
+"deal": {...}, "final": {...}, "now": {...}}}} with values = {item key: value}, as_of = the snapshot date and
+mark = the grading date. The item key is the label, or "side index|label" when the same label is on more
+than one side (a same-round swap of own picks).
 where key = "league||season||date||breakdown" (see tradeValueKey in index.html).
 """
 import csv
@@ -54,7 +56,7 @@ CURRENT_WINDOW_DAYS = 21  # a mark this recent is valued from the current snapsh
 EARLIEST_SNAPSHOT = dt.date(2019, 4, 6)  # first DynastyProcess snapshot
 REFERENCE_SNAPSHOT = dt.date(2020, 6, 1)  # an early snapshot with both rankings and values
 ROUND_SUFFIX = {1: '1st', 2: '2nd', 3: '3rd'}
-DEAL_VERSION = 1  # bump to recompute every saved deal value after changing the deal item rules
+DEAL_VERSION = 2  # bump to recompute every saved deal value after changing the deal item rules
 DP_IDS = DP_RAW + 'db_playerids.csv'
 META = 'player_meta.json'
 LEAGUES_FILE = 'leagues.json'
@@ -252,18 +254,20 @@ def item_value(label, snapshot, as_of):
     return snapshot.player(m[1] if m else s)
 
 
-def deal_item_value(label, snapshot, as_of, tier=None):
-    """Value of one traded item on the trade date, for the deal grade. Like item_value, plus:
+def deal_item_value(label, snapshot, as_of, tier=None, at_trade=True):
+    """Value of one traded item by the newer rules (deal, final and now values). Like item_value, plus:
     - a pick is valued at its projected tier (Early/Mid/Late) when one is known;
-    - a pick with no recorded player is still a pick until Sept 1 of its year (rookie drafts can run into
-      August; item_value gives it 0 from June 1);
+    - on the trade date (at_trade) a pick is always a pick: a pick shows up in a trade only before it is used,
+      and the "Resulted in drafting" note is hindsight added later;
+    - otherwise a pick with no recorded player is still a pick until Sept 1 of its year (rookie drafts can run
+      into August; item_value gives it 0 from June 1), and a used pick counts as the player it became;
     - a player DynastyProcess lists under another name is found through his Sleeper id (player_any)."""
     s = label.strip()
     pick = re.match(r'^(\d{4})\s+Round\s+(\d+)', s, re.I)
     drafted = re.search(r'Resulted in drafting:\s*(.+?)\s*(?:\([A-Z/]+\))?\s*$', s)
     if pick:
         year = int(pick[1])
-        if as_of < dt.date(year, 6, 1) or (not drafted and as_of < dt.date(year, 9, 1)):
+        if at_trade or as_of < dt.date(year, 6, 1) or (not drafted and as_of < dt.date(year, 9, 1)):
             return snapshot.pick_tier(year, int(pick[2]), tier)
     if drafted:
         return snapshot.player_any(drafted[1])
@@ -271,6 +275,16 @@ def deal_item_value(label, snapshot, as_of, tier=None):
         return 0
     m = re.match(r'^(.*?)\s*\(([A-Z/]+)(?:\s*-\s*[A-Z]+)?\)$', s)
     return snapshot.player_any(m[1] if m else s)
+
+
+def side_item_keys(sides):
+    """Key per (side index, label): the label, or 'i|label' when the same label is on more than one side
+    (e.g. a same-round swap of own picks, '2025 Round 1st Pick' both ways), so their values can differ."""
+    seen = {}
+    for i, (_, items) in enumerate(sides):
+        for lbl in items:
+            seen.setdefault(lbl, set()).add(i)
+    return {(i, lbl): (f'{i}|{lbl}' if len(seen[lbl]) > 1 else lbl) for i, (_, items) in enumerate(sides) for lbl in items}
 
 
 def trade_sides(breakdown):
@@ -392,9 +406,10 @@ class History:
         log = self._git('log', '--format=%H %cs', '--', 'files/values-players.csv').split('\n')
         self.commits = sorted((dt.date.fromisoformat(d), h) for h, d in (l.split() for l in log if l.strip()))
 
-    def raw(self, date, today):
-        """(as_of date, players csv, picks csv) for the latest snapshot on or before `date`."""
-        if (today - date).days <= CURRENT_WINDOW_DAYS:
+    def raw(self, date, today, exact=False):
+        """(as_of date, players csv, picks csv) for the latest snapshot on or before `date`. A date in the last
+        CURRENT_WINDOW_DAYS uses today's files unless `exact` (deal values must not see later values)."""
+        if date >= today or (not exact and (today - date).days <= CURRENT_WINDOW_DAYS):
             return today, fetch_text(DP_RAW + 'values-players.csv'), fetch_text(DP_RAW + 'values-picks.csv')
         self._ensure_repo()
         before = [c for c in self.commits if c[0] <= date]
@@ -484,9 +499,10 @@ def main(today=None):
     aliases, games, cfgs = load_aliases(today), {}, {lg['name']: lg for lg in league_config.leagues()}
     owner_aliases = league_config.manager_aliases()
 
-    def deal_values_on(date, league, r):
-        """{'as_of', 'values', 'tiers'} by the deal rules (tiers projected as of `date`), or None."""
-        raw = history.raw(date, today) if date >= EARLIEST_SNAPSHOT else None
+    def deal_values_on(date, league, r, at_trade):
+        """{'as_of', 'values', 'tiers'} by the newer item rules (tiers projected as of `date`), or None.
+        at_trade: values on the trade date (picks stay picks; snapshot strictly on or before the date)."""
+        raw = history.raw(date, today, exact=at_trade) if date >= EARLIEST_SNAPSHOT else None
         if not raw:
             return None
         superflex = '_sf_' in formats.get(league, '')
@@ -499,8 +515,9 @@ def main(today=None):
         if league not in games:
             games[league] = league_games(master.get(league) or [], owner_aliases)
         sides = trade_sides(r[4])
+        keys = side_item_keys(sides)
         values, tiers = {}, {}
-        for team, items in sides:
+        for i, (team, items) in enumerate(sides):
             for lbl in items:
                 pick = re.match(r'^(\d{4})\s+Round', lbl, re.I)
                 tier = None
@@ -508,11 +525,11 @@ def main(today=None):
                     owner = pick_original_owner(lbl, team, sides, owner_aliases)
                     tier = tier_at(games[league], cfgs.get(league), owner, int(pick[1]), date) if owner else None
                     if tier:
-                        tiers[lbl] = tier
-                values[lbl] = round(deal_item_value(lbl, snap, raw[0], tier))
+                        tiers[keys[(i, lbl)]] = tier
+                values[keys[(i, lbl)]] = round(deal_item_value(lbl, snap, raw[0], tier, at_trade))
         return {'as_of': raw[0].isoformat(), 'values': values, 'tiers': tiers}
 
-    out, counts = {}, {'trade_day': 0, 'grade': 0, 'deal': 0, 'now': 0}
+    out, counts = {}, {'trade_day': 0, 'grade': 0, 'deal': 0, 'final': 0, 'now': 0}
     by_trade = frozen_by_trade(frozen)
     for key, league, r, traded, mark in dynasty_trades(master):
         old, entry = frozen.get(key) or moved_entry(by_trade, league, r, traded, mark), {}
@@ -530,12 +547,21 @@ def main(today=None):
         # Deal values: on the trade date by the deal rules; kept unless DEAL_VERSION changed
         entry['deal'] = old.get('deal') if (old.get('deal') or {}).get('v') == DEAL_VERSION else None
         if not entry['deal']:
-            got = deal_values_on(traded, league, r)
+            got = deal_values_on(traded, league, r, True)
             entry['deal'] = {'v': DEAL_VERSION, **got} if got else None
             counts['deal'] += bool(got)
+        # Final values: on the grading date by the same rules as "now", for the finished outcome grade
+        # (grade above keeps the older rules for the old grade). Kept unless the mark or DEAL_VERSION changed
+        if mark <= today:
+            fin = old.get('final') or {}
+            entry['final'] = fin if fin.get('v') == DEAL_VERSION and fin.get('mark') == mark.isoformat() else None
+            if not entry['final']:
+                got = deal_values_on(mark, league, r, False)
+                entry['final'] = {'v': DEAL_VERSION, 'mark': mark.isoformat(), **got} if got else None
+                counts['final'] += bool(got)
         # Today's values while the trade is still pending, for the in-progress outcome grade
         if mark > today:
-            entry['now'] = deal_values_on(today, league, r)
+            entry['now'] = deal_values_on(today, league, r, False)
             counts['now'] += bool(entry['now'])
         entry = {k: v for k, v in entry.items() if v}
         if entry:
@@ -543,8 +569,8 @@ def main(today=None):
 
     with open(OUTPUT, 'w', encoding='utf-8') as f:
         json.dump({'source': 'DynastyProcess', 'trades': dict(sorted(out.items()))}, f, indent=1, ensure_ascii=False)
-    print(f"{OUTPUT}: {len(out)} trades ({counts['trade_day']} trade-day, {counts['grade']} grade and {counts['deal']} deal values "
-          f"newly frozen; {counts['now']} pending trades valued today)")
+    print(f"{OUTPUT}: {len(out)} trades ({counts['trade_day']} trade-day, {counts['grade']} grade and {counts['deal']} deal and "
+          f"{counts['final']} final values newly frozen; {counts['now']} pending trades valued today)")
 
 
 if __name__ == '__main__':

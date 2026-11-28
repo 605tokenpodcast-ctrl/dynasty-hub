@@ -706,7 +706,7 @@ class TradeValuesAtGrade(unittest.TestCase):
         bd = "A received: [Star Guy (WR)] <---> B received: [2027 Round 1st Pick]"
         master = {"L": [SEC("TRADE HISTORY"), ["Season"], ["2023", "10/1/2023", "Week 5", "A & B", bd, "", ""],
                         ["2026", "10/20/2026", "Week 7", "A & B", bd, "", ""]]}
-        raw = lambda self, date, today: (date, TradeValuesAtGrade.PLAYERS, TradeValuesAtGrade.PICKS)  # noqa: E731
+        raw = lambda self, date, today, exact=False: (date, TradeValuesAtGrade.PLAYERS, TradeValuesAtGrade.PICKS)  # noqa: E731
         with tempfile.TemporaryDirectory() as d, mock.patch.object(sync_trade_values.History, 'raw', raw), \
                 mock.patch.object(sync_trade_values.league_config, 'leagues', return_value=[]), \
                 mock.patch.object(sync_trade_values, 'load_aliases', return_value={}), \
@@ -727,6 +727,10 @@ class TradeValuesAtGrade(unittest.TestCase):
         self.assertEqual(new['deal']['values']["2027 Round 1st Pick"], 2250)  # no standings -> round average
         self.assertNotIn('now', old)
         self.assertEqual(new['now']['as_of'], "2026-10-26")
+        # Final values (outcome grade's value held) only once the grading date has passed
+        self.assertEqual(old['final']['mark'], "2026-10-01")
+        self.assertEqual(old['final']['values']["Star Guy (WR)"], 10000)
+        self.assertNotIn('final', new)
 
 
 class DealValues(unittest.TestCase):
@@ -745,17 +749,30 @@ class DealValues(unittest.TestCase):
 
     def test_deal_item_rules(self):
         d = sync_trade_values.dt.date
-        # A pick with no recorded player stays a pick through the summer (item_value says 0 from June 1)
-        self.assertEqual(sync_trade_values.deal_item_value("2027 Round 1st Pick", self.snap, d(2027, 7, 15), 'Early'), 4000)
+        v = sync_trade_values.deal_item_value
+        drafted = "2027 Round 1st Pick -> Resulted in drafting: Mid Guy (RB)"
+        # On the trade date a pick is always a pick, even if the draft (and who it became) came later
+        self.assertEqual(v(drafted, self.snap, d(2027, 3, 1), 'Late'), 500)
+        self.assertEqual(v(drafted, self.snap, d(2027, 7, 1), 'Late'), 500)
+        self.assertEqual(v("2027 Round 1st Pick", self.snap, d(2027, 9, 15), 'Early'), 4000)
+        # Later (final/now values): an unused pick stays a pick through the summer (item_value says 0 from June 1)
+        self.assertEqual(v("2027 Round 1st Pick", self.snap, d(2027, 7, 15), 'Early', at_trade=False), 4000)
         self.assertEqual(sync_trade_values.item_value("2027 Round 1st Pick", self.snap, d(2027, 7, 15)), 0)
-        self.assertEqual(sync_trade_values.deal_item_value("2027 Round 1st Pick", self.snap, d(2027, 9, 15)), 0)
-        # Before June 1 a pick is a pick even when its player is known
-        self.assertEqual(sync_trade_values.deal_item_value("2027 Round 1st Pick -> Resulted in drafting: Mid Guy (RB)", self.snap, d(2027, 3, 1), 'Late'), 500)
-        self.assertEqual(sync_trade_values.deal_item_value("2027 Round 1st Pick -> Resulted in drafting: Mid Guy (RB)", self.snap, d(2027, 7, 1)), 4000)
+        self.assertEqual(v("2027 Round 1st Pick", self.snap, d(2027, 9, 15), at_trade=False), 0)
+        # ...a pick is a pick before June 1 even when its player is known, and the player after
+        self.assertEqual(v(drafted, self.snap, d(2027, 3, 1), 'Late', at_trade=False), 500)
+        self.assertEqual(v(drafted, self.snap, d(2027, 7, 1), at_trade=False), 4000)
         # A name DynastyProcess lists differently is found through the Sleeper-id aliases
-        self.assertEqual(sync_trade_values.deal_item_value("William Mid (RB)", self.snap, d(2026, 1, 1)), 0)
+        self.assertEqual(v("William Mid (RB)", self.snap, d(2026, 1, 1)), 0)
         self.snap.aliases = {"william mid": ["mid guy"]}
-        self.assertEqual(sync_trade_values.deal_item_value("William Mid (RB)", self.snap, d(2026, 1, 1)), 4000)
+        self.assertEqual(v("William Mid (RB)", self.snap, d(2026, 1, 1)), 4000)
+
+    def test_side_item_keys_split_a_same_label_swap(self):
+        sides = [('A', ['2025 Round 1st Pick', 'Mid Guy (RB)']), ('B', ['2025 Round 1st Pick'])]
+        keys = sync_trade_values.side_item_keys(sides)
+        self.assertEqual(keys[(0, '2025 Round 1st Pick')], '0|2025 Round 1st Pick')
+        self.assertEqual(keys[(1, '2025 Round 1st Pick')], '1|2025 Round 1st Pick')
+        self.assertEqual(keys[(0, 'Mid Guy (RB)')], 'Mid Guy (RB)')
 
     def test_tier_from_record_at_the_time(self):
         d = sync_trade_values.dt.date

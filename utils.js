@@ -403,3 +403,7 @@ function ordinalSuffix(n) {
     const s = ['th', 'st', 'nd', 'rd'], v = n % 100;
     return n + (s[(v - 20) % 10] || s[v] || s[0]);
 }
+
+// Small formatting/sort helpers (moved from app.js)
+const pct1 = x => `${(x * 100).toFixed(1)}%`;
+const seasonSort = (a, b) => b - a;

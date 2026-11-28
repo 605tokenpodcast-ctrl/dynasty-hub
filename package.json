@@ -4,8 +4,9 @@
   "description": "Builds styles.css and runs the tests. The site itself needs no build step.",
   "scripts": {
     "build:css": "tailwindcss -i styles/tailwind.css -o styles.css --minify",
-    "test:page": "node tests/scripts.mjs && node tests/smoke.mjs",
-    "test:scripts": "node tests/scripts.mjs"
+    "test:page": "node tests/scripts.mjs && node tests/headers.mjs && node tests/smoke.mjs",
+    "test:scripts": "node tests/scripts.mjs",
+    "test:headers": "node tests/headers.mjs"
   },
   "devDependencies": {
     "playwright": "1.63.0",

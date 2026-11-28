@@ -25,9 +25,14 @@ function getSectionType(col0) {
     return 'other';
 }
 
+// True for the column-header row at the top of each section of the master JSON, so parsers skip it.
+// Current sync headers start with "Season" (standings, trades, matchups, lineups, moves, drafts),
+// "Week" (box scores) or "Team / Manager" (rosters); exact matches only, so "Week 1" or "Current Season" stay data.
+// tests/headers.mjs checks this against every section of sleeper_leagues_master.json.
 function isColumnHeaderRow(col0) {
     const c = String(col0 || '').trim().toLowerCase();
-    return c === 'team' || c === 'owner' || c === 'manager' || c.includes('player') || c === 'position';
+    return c === 'team' || c === 'owner' || c === 'manager' || c.includes('player') || c === 'position' ||
+        c === 'season' || c === 'week' || c === 'team / manager';
 }
 
 // ---- Moved from app.js (pure helpers: no DOM, no app.js state) ----

@@ -116,13 +116,13 @@ const DRAFT_RULE_TEXT = {
 // Trades are built into rows only a page at a time: grading every trade at once took seconds on phones
 const TRADES_PAGE_SIZE = 25;
 
-// Dynasty trades are graded 3 years after the trade on a blend of the fantasy points each side's players
-// (and the players its picks became) scored for the new team in that window and their dynasty value today.
-// Redraft trades are graded at the end of that season on points alone.
+// Outcome grade window: dynasty trades are final this many years after the trade (picks-only trades after the
+// rookies' first this-many seasons); redraft trades at the end of that season. See the trade grade settings below.
 const TRADE_GRADE_YEARS = 3;
 
-// Points are what the trade actually delivered, so they carry more weight; value covers the years still to come
+// Old trade grade (points 60% / value 40%); unused once trade-grades.js is live, removed right after
 const TRADE_GRADE_POINTS_WEIGHT = 0.6;
+
 
 // Rows come from each league's DRAFT HISTORY section (the syncs save every pick of every draft):
 // Season, Draft (Rookie / Startup / Redraft), Round, Pick, Team / Manager (who made the pick), Player,
@@ -177,3 +177,30 @@ const PLAYOFF_SIMS = 10000;
 
 // Weekly lineups and waiver moves run to thousands of rows, so they stay folded until asked for
 const FOLDED_LEAGUE_SECTIONS = ['lineups', 'moves'];
+
+// --- Trade grades (trade-grades.js): a deal grade (fair on the day?) and an outcome grade (how it played out) ---
+// Deal grade: each side's items valued on the trade date (DynastyProcess, trade_values.json "deal"), then
+// curved so quality beats quantity: side score = sum of (value / 1000) ^ DEAL_STUD_POWER. With 1.25, one
+// 8,000 player outscores two 4,000 players about 54/46 instead of an even 50/50.
+const DEAL_STUD_POWER = 1.25;
+// Small-stakes cushion: before splitting shares, each side gets this much on top (only when someone got
+// something), so a trade of two throw-ins can't read as a fleece. Deal: one 250-value item's curved score.
+const DEAL_PRIOR_VALUE = 250;
+// Outcome cushions per measure: 30 points over replacement, 0.5 curved value (about a 575-value player),
+// a quarter of a playoff point
+const OUTCOME_PRIORS = { por: 30, value: 0.5, success: 0.25 };
+// Outcome grade: blend of each side's share of three things (a part nobody earned on either side drops out
+// and the rest is re-weighted): points over replacement in started weeks, dynasty value still on the team at
+// the grading date (or today while pending, same curve as the deal grade), and team success.
+const OUTCOME_WEIGHTS = { por: 0.5, value: 0.35, success: 0.15 };
+// Replacement level per position per league-season: this percentile of every starter's weekly score at that
+// position (0.25 = roughly the worst regular starter). A start only earns the points above it.
+const REPLACEMENT_PERCENTILE = 0.25;
+// Team success counts a season for a side only when the players it got started at least this many weeks for it
+const SUCCESS_MIN_STARTS = 4;
+const SUCCESS_PLAYOFFS = 1;   // made the playoffs that season
+const SUCCESS_TITLE = 2;      // won the title (on top of the playoff point)
+// Letters from the margin: a side's share of the trade minus the other side's (two teams; scaled the same way
+// for more), so +0.18 = "won by 18%". Near-even trades are a B for both sides; A+ and F need about an 85/15 split.
+// Thresholds on the size of the margin: [size, winner's letter, loser's letter]; under the smallest = B (even).
+const GRADE_LETTER_STEPS = [[0.7, 'A+', 'F'], [0.45, 'A', 'D'], [0.25, 'A-', 'C'], [0.1, 'B+', 'B-']];

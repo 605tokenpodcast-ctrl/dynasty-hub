@@ -1,0 +1,281 @@
+// trade-grades.js: the Trade Log's two grades per side (shared by tabs/trades.js and tabs/trade-synergy.js).
+//  - Deal grade, "was it fair on the day?": every item valued on the trade date by one source (DynastyProcess,
+//    precomputed into trade_values.json "deal" by scripts/sync_trade_values.py, picks at their projected tier),
+//    curved with DEAL_STUD_POWER so one star beats a pile of depth (DEAL_PRIOR_VALUE cushions tiny trades). Available right away; n/a before April 2019.
+//  - Outcome grade, "how did it play out?": over the existing grading window (3 years; a picks-only trade's
+//    rookies' first 3 seasons; a redraft trade's season), each side's share of points over replacement in weeks
+//    its new players STARTED, dynasty value still on the team at the end (or today), and team success
+//    (playoffs/title in seasons they started), blended by OUTCOME_WEIGHTS (OUTCOME_PRIORS cushion small stakes). Pending trades show it in progress.
+// Both read as a margin ("won by 18%") and a letter from GRADE_LETTER_STEPS. Settings live in config.js.
+// Classic script, loaded after hub-data.js and before tabs/*.js. Top-level code only declares functions/state;
+// the data functions run at render time (they use tabs/trades.js and hub-data.js helpers).
+
+// --- Pure math (tests/grades.mjs) ---
+
+// Curved score of a side's item values: sum of (value / 1000) ^ power
+function studScore(values, power = DEAL_STUD_POWER) {
+    return values.reduce((a, v) => a + Math.pow(Math.max(0, Number(v) || 0) / 1000, power), 0);
+}
+
+// Each side's share of a total, with an optional cushion added to every side first (null when nobody has anything)
+function sharesOf(scores, prior = 0) {
+    const raw = scores.reduce((a, b) => a + Math.max(0, b), 0);
+    if (!(raw > 0)) return null;
+    const total = raw + prior * scores.length;
+    return scores.map(s => (Math.max(0, s) + prior) / total);
+}
+
+// Blend of several measures' shares: [{ weight, scores: [per side], prior }]. A measure with nothing on any side
+// drops out and the others are re-weighted; null when every measure is empty.
+function blendShares(parts, sides) {
+    const live = parts.map(p => ({ w: p.weight, sh: sharesOf(p.scores, p.prior || 0) })).filter(p => p.w > 0 && p.sh);
+    const wsum = live.reduce((a, p) => a + p.w, 0);
+    if (!wsum) return null;
+    return Array.from({ length: sides }, (_, i) => live.reduce((a, p) => a + p.w * p.sh[i], 0) / wsum);
+}
+
+// Margin of one side: its share minus the average other side's, scaled so two teams read as
+// share - other share (0.59 vs 0.41 = +0.18), clamped to [-1, 1]
+function tradeMargin(share, sides) {
+    if (sides < 2) return 0;
+    const others = (1 - share) / (sides - 1);
+    return Math.max(-1, Math.min(1, share - others));
+}
+
+// Letter from a margin, symmetric: +0.3 = A-, -0.3 = C; within ±0.1 = B for both sides
+function marginLetter(m) {
+    const step = GRADE_LETTER_STEPS.find(([t]) => Math.abs(m) >= t - 1e-9);
+    return !step ? 'B' : m > 0 ? step[1] : step[2];
+}
+
+// "won by 18%" / "lost by 18%" / "even"
+function marginText(m) {
+    const pct = Math.round(Math.abs(m) * 100);
+    return pct < 5 ? (pct ? `even (±${pct}%)` : 'even') : `${m > 0 ? 'won' : 'lost'} by ${pct}%`;
+}
+
+// Value at a percentile (0..1) of a list of numbers, linear between ranks; 0 for an empty list
+function percentileOf(nums, p) {
+    if (!nums.length) return 0;
+    const s = [...nums].sort((a, b) => a - b);
+    const x = (s.length - 1) * p, lo = Math.floor(x), hi = Math.ceil(x);
+    return s[lo] + (s[hi] - s[lo]) * (x - lo);
+}
+
+// Shares, margins and letters for a list of per-side scores (or ready-made shares)
+function gradeSides(shares) {
+    return shares.map(sh => {
+        const margin = tradeMargin(sh, shares.length);
+        return { share: sh, margin, letter: marginLetter(margin) };
+    });
+}
+
+// --- Data ---
+
+// Player key: Sleeper id when the name (and position) is known in player_meta.json, else the normalized name
+let tradePlayerIdIndex = null;
+function tradePlayerKey(name, pos) {
+    if (!tradePlayerIdIndex) {
+        tradePlayerIdIndex = {};
+        Object.entries(playerMetaIds || {}).forEach(([id, label]) => {
+            const m = String(label).match(/^(.*?)\s*\(([^()]+)\)$/);
+            const n = normalizePlayerName(m ? m[1] : label), p = m ? m[2] : '';
+            [n, `${n}|${p}`].forEach(k => { tradePlayerIdIndex[k] = tradePlayerIdIndex[k] === undefined ? id : (tradePlayerIdIndex[k] === id ? id : null); });
+        });
+    }
+    const n = normalizePlayerName(name);
+    const id = (pos && tradePlayerIdIndex[`${n}|${pos}`]) || tradePlayerIdIndex[n];
+    return id ? 'id:' + id : 'n:' + n;
+}
+
+// Per league: replacement levels and every started week, keyed "owner||player key":
+// { starts: { key: [{ ts, season, pts, por }] }, seen: { key: [ts] } (any week on the roster), weeks: [ts],
+//   ownerWeeks: { owner: [ts] } (weeks with a lineup row), seasons }. Each player is also filed under his plain
+// name ("n:..."), for a trade label whose name is shared by two players and has no position to tell them apart.
+const tradeStartsCache = {};
+function tradeStartsIndex(leagueName) {
+    if (tradeStartsCache[leagueName]) return tradeStartsCache[leagueName];
+    const rows = [];
+    sectionRows(leagueName, 'lineups').forEach(r => {
+        const season = parseInt(r[0], 10), wk = weekNumber(r[1]);
+        if (!season || !wk) return;
+        rows.push({ season, ts: nflWeekSunday(season, wk), owner: getMasterOwner(r[2]), starters: parseLineupList(r[5]), bench: parseLineupList(r[6]) });
+    });
+    const byPos = {};
+    rows.forEach(w => w.starters.forEach(p => { (byPos[`${w.season}|${p.pos}`] = byPos[`${w.season}|${p.pos}`] || []).push(p.pts); }));
+    const repl = {};
+    Object.entries(byPos).forEach(([k, pts]) => { repl[k] = percentileOf(pts, REPLACEMENT_PERCENTILE); });
+    const starts = {}, seen = {}, weeks = new Set(), seasons = new Set(), ownerWeeks = {};
+    const keysOf = (owner, p) => {
+        const key = tradePlayerKey(p.name, p.pos), plain = 'n:' + normalizePlayerName(p.name);
+        return key === plain ? [`${owner}||${key}`] : [`${owner}||${key}`, `${owner}||${plain}`];
+    };
+    rows.forEach(w => {
+        weeks.add(w.ts); seasons.add(w.season);
+        (ownerWeeks[w.owner] = ownerWeeks[w.owner] || new Set()).add(w.ts);
+        w.starters.forEach(p => {
+            const wk = { ts: w.ts, season: w.season, pts: p.pts, por: Math.max(0, p.pts - (repl[`${w.season}|${p.pos}`] || 0)) };
+            keysOf(w.owner, p).forEach(k => (starts[k] = starts[k] || []).push(wk));
+        });
+        [...w.starters, ...w.bench].forEach(p => keysOf(w.owner, p).forEach(k => (seen[k] = seen[k] || []).push(w.ts)));
+    });
+    Object.keys(ownerWeeks).forEach(o => { ownerWeeks[o] = [...ownerWeeks[o]].sort((a, b) => a - b); });
+    return (tradeStartsCache[leagueName] = { repl, starts, seen, weeks: [...weeks].sort((a, b) => a - b), ownerWeeks, seasons });
+}
+
+// Current rosters: "owner||player key" for every rostered player (for value still held while pending)
+const tradeRosterCache = {};
+function tradeRosterSet(leagueName) {
+    if (tradeRosterCache[leagueName]) return tradeRosterCache[leagueName];
+    const out = new Set();
+    sectionRows(leagueName, 'rosters').forEach(r => {
+        const owner = getMasterOwner(r[0]);
+        String(r[3] || '').split(/,\s*(?![^()]*\))/).forEach(s => {
+            const m = s.trim().match(/^(.*?)\s*\(([A-Z/]+)(?:\s*-\s*[A-Z]+)?\)$/);
+            if (m) out.add(`${owner}||${tradePlayerKey(m[1], m[2])}`);
+        });
+    });
+    return (tradeRosterCache[leagueName] = out);
+}
+
+// Current picks per owner, from the rosters section: { owner: { any: Set("2027|2"), from: Set("2027|2|orig owner") } }.
+// null when the league has no rosters rows (then unused picks count as still held).
+const tradePickCache = {};
+function tradePickOwners(leagueName) {
+    if (leagueName in tradePickCache) return tradePickCache[leagueName];
+    const out = {};
+    sectionRows(leagueName, 'rosters').forEach(r => {
+        const o = out[getMasterOwner(r[0])] = { any: new Set(), from: new Set() };
+        String(r[4] || '').split(',').forEach(s => { const m = s.match(/(\d{4}).*?Round\s+(\d+)/i); if (m) o.any.add(`${m[1]}|${+m[2]}`); });
+        String(r[5] || '').split('|').forEach(s => {
+            const m = s.match(/(\d{4})\s+Round\s+(\d+)\s+from\s+(.+)/i);
+            if (m) o.from.add(`${m[1]}|${+m[2]}|${getMasterOwner(m[3].trim())}`);
+        });
+    });
+    return (tradePickCache[leagueName] = Object.keys(out).length ? out : null);
+}
+
+// Does `owner` still hold this unused traded pick? Its original owner is the "originally from" team, else (two-team
+// trade) the side that gave it. True when the rosters data can't tell.
+function tradePickHeld(label, owner, sides, picks) {
+    const m = String(label).match(/^(\d{4})\s+Round\s+(\d+)/i);
+    if (!m || !picks || !picks[owner]) return true;
+    const from = String(label).match(/\(originally from ((?:[^()]|\([^()]*\))*)\)/);
+    const others = sides.filter(sd => sd.owner !== owner);
+    const orig = from ? getMasterOwner(from[1].trim()) : others.length === 1 ? others[0].owner : null;
+    if (!orig) return true;
+    return orig === owner ? picks[owner].any.has(`${m[1]}|${+m[2]}`) : picks[owner].from.has(`${m[1]}|${+m[2]}|${orig}`);
+}
+
+// Saved value of one item: keyed "side index|label" when the same label is on both sides (a swap of own picks)
+const tradeItemValue = (vals, i, label) => (vals ? vals[`${i}|${label}`] ?? vals[label] ?? 0 : 0);
+
+// "A received: [x, y] <---> B received: [z]" -> [{ team, owner, items: [labels] }]
+function tradeSidesOf(breakdown) {
+    return String(breakdown || '').split(' <---> ').map(side => {
+        const m = side.match(/^(.*?) received: \[(.*)\]$/);
+        if (!m) return null;
+        return { team: m[1].trim(), owner: getMasterOwner(m[1].trim()), items: m[2] === 'Nothing' ? [] : m[2].split(/,\s*(?![^()]*\))/).map(s => s.trim()) };
+    }).filter(Boolean);
+}
+
+// Player an item stands for, with position: the player, or who a pick became (null for an unused pick)
+function tradeItemPlayer(label) {
+    const name = tradeItemPlayerName(label);
+    if (!name) return null;
+    const pos = (String(label).match(/Resulted in drafting:.*\(([A-Z/]+)\)\s*$/) || String(label).match(/^[^(]*\(([A-Z/]+)/) || [])[1] || '';
+    return { name, pos };
+}
+
+const DEAL_HISTORY_START = new Date(2019, 3, 6).getTime(); // first DynastyProcess snapshot
+
+// { status: 'graded' | 'na', reason, asOf, sides: [{ owner, value, score, share, margin, letter,
+//   items: [{ label, value, tier }] }] }
+function dealGrade(r, leagueName, ts) {
+    const entry = tradeValuesAtGrade[tradeValueKey(leagueName, r)] || {};
+    const sides = tradeSidesOf(r[4]);
+    if (sides.length < 2) return { status: 'na', reason: 'Not a two-sided trade' };
+    if (leagueRules(leagueName).type === 'redraft') return { status: 'na', reason: 'Redraft league: dynasty values don\'t apply' };
+    const deal = entry.deal;
+    if (!deal) return { status: 'na', reason: ts && ts < DEAL_HISTORY_START ? 'Before the value history starts (April 2019)' : 'No trade-date values saved yet (next data sync)' };
+    const out = sides.map((sd, i) => {
+        const items = sd.items.map(label => ({ label, value: tradeItemValue(deal.values, i, label), tier: tradeItemValue(deal.tiers, i, label) || null }));
+        return { owner: sd.owner, items, value: items.reduce((a, i) => a + i.value, 0), score: studScore(items.map(i => i.value)) };
+    });
+    const shares = sharesOf(out.map(s => s.score), studScore([DEAL_PRIOR_VALUE]));
+    if (!shares) return { status: 'na', reason: 'No values for any item on the trade date' };
+    gradeSides(shares).forEach((g, i) => Object.assign(out[i], g));
+    return { status: 'graded', asOf: deal.as_of, sides: out };
+}
+
+// { status: 'graded' | 'progress' | 'pending' | 'nodata' | 'na', end, through, redraft, pickOnly, valueAsOf,
+//   sides: [{ owner, por, starts, valueHeld, valueScore, success, seasons: [..], share, margin, letter, items }] }
+function outcomeGrade(r, leagueName, ts, now = Date.now()) {
+    const sides = tradeSidesOf(r[4]);
+    if (sides.length < 2) return { status: 'na', reason: 'Not a two-sided trade' };
+    const season = parseInt(r[0], 10) || 0;
+    const redraft = leagueRules(leagueName).type === 'redraft';
+    const pickYears = redraft ? null : pickOnlyYears(r[4]);
+    const endDate = new Date(ts);
+    endDate.setFullYear(endDate.getFullYear() + TRADE_GRADE_YEARS);
+    const end = redraft ? nflWeekSunday(season, 18) + 2 * 86400000
+        : pickYears ? new Date(Math.max(...pickYears) + TRADE_GRADE_YEARS, 5, 1).getTime() : endDate.getTime();
+    const final = now >= end || (redraft && seasonOf(leagueName, season)?.complete);
+    const through = final ? end : now;
+    const out = { status: final ? 'graded' : 'progress', end, through, redraft, pickOnly: !!pickYears, sides: [] };
+    if (pickYears && now < new Date(Math.min(...pickYears), 8, 1).getTime()) return { ...out, status: 'pending', reason: 'Waiting for the rookie draft' };
+
+    const idx = tradeStartsIndex(leagueName);
+    const first = pickYears ? Math.min(...pickYears) : new Date(ts).getFullYear() - 1;
+    for (let s = first; s <= new Date(through).getFullYear(); s++) {
+        if (nflWeekSunday(s, 1) <= through && nflWeekSunday(s, 18) > ts && nflWeekSunday(s, 1) < now && !idx.seasons.has(s)) return { ...out, status: 'nodata', reason: 'No lineup history for part of the window' };
+    }
+
+    // Value still held: values on the grading date ("final"; older saves only have "grade"), today's while pending
+    // ("now"), all DynastyProcess
+    const entry = tradeValuesAtGrade[tradeValueKey(leagueName, r)] || {};
+    const vals = redraft ? null : final ? (entry.final || entry.grade || null) : (entry.now || null);
+    const roster = final ? null : tradeRosterSet(leagueName);
+    const picks = final ? null : tradePickOwners(leagueName);
+
+    const graded = sides.map((sd, si) => {
+        // Grading date in the past: still on the team = on its lineup (start or bench) in the team's last 4 weeks
+        // with a lineup row before it
+        const lastWeeks = final ? (idx.ownerWeeks[sd.owner] || []).filter(w => w <= through).slice(-4) : [];
+        const bySeason = {};
+        const items = sd.items.map(label => {
+            const pl = tradeItemPlayer(label);
+            const key = pl ? `${sd.owner}||${tradePlayerKey(pl.name, pl.pos)}` : null;
+            const [from, to] = pickYears ? rookieWindow(parseInt(label, 10)) : [ts, end];
+            const weeks = key ? (idx.starts[key] || []).filter(w => w.ts >= from && w.ts <= Math.min(to, through)) : [];
+            weeks.forEach(w => { bySeason[w.season] = (bySeason[w.season] || 0) + 1; });
+            const unusedPick = !pl && /^\d{4}\s+Round/i.test(label);
+            const held = unusedPick ? (final || tradePickHeld(label, sd.owner, sides, picks)) : !key ? false
+                : final ? (idx.seen[key] || []).some(t => lastWeeks.includes(t)) : roster.has(key);
+            const value = vals ? tradeItemValue(vals.values, si, label) : 0;
+            return { label, starts: weeks.length, pts: weeks.reduce((a, w) => a + w.pts, 0), por: weeks.reduce((a, w) => a + w.por, 0), held, value: held ? value : 0, valueIfHeld: value };
+        });
+        const seasons = [];
+        let success = 0;
+        Object.entries(bySeason).forEach(([s, n]) => {
+            if (n < SUCCESS_MIN_STARTS) return;
+            const st = seasonOf(leagueName, +s), t = st && st.teams[sd.owner];
+            if (!t) return;
+            const champ = st.champ === sd.owner, po = !!t.madePlayoffs || champ;
+            if (po) { success += SUCCESS_PLAYOFFS + (champ ? SUCCESS_TITLE : 0); seasons.push(`${s}${champ ? ' 🏆' : ' playoffs'}`); }
+        });
+        return {
+            owner: sd.owner, items, success, seasons,
+            por: items.reduce((a, i) => a + i.por, 0), starts: items.reduce((a, i) => a + i.starts, 0),
+            valueHeld: items.reduce((a, i) => a + i.value, 0), valueScore: studScore(items.map(i => i.value))
+        };
+    });
+    const shares = blendShares([
+        { weight: OUTCOME_WEIGHTS.por, scores: graded.map(s => s.por), prior: OUTCOME_PRIORS.por },
+        { weight: vals ? OUTCOME_WEIGHTS.value : 0, scores: graded.map(s => s.valueScore), prior: OUTCOME_PRIORS.value },
+        { weight: OUTCOME_WEIGHTS.success, scores: graded.map(s => s.success), prior: OUTCOME_PRIORS.success }
+    ], graded.length);
+    if (!shares) return { ...out, status: final ? 'graded' : 'progress', empty: true, sides: graded };
+    gradeSides(shares).forEach((g, i) => Object.assign(graded[i], g));
+    return { ...out, sides: graded, valueAsOf: vals ? vals.as_of : null, hasValue: !!vals };
+}

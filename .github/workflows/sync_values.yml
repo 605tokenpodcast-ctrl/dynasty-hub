@@ -117,6 +117,8 @@ jobs:
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
           git add ktc_values.json sleeper_leagues_master.json player_meta.json leagues.json trade_values.json value_history.json fleaflicker_drafts.json
+          # written by the Fleaflicker pick inference; absent until it has run once
+          [ -f pick_inferences.json ] && git add pick_inferences.json || true
           # leagues.json only changes when a Sleeper league renewed for a new season
           leagues_changed=$(git diff --staged --quiet -- leagues.json || echo yes)
           git diff --quiet && git diff --staged --quiet || (git commit -m "chore: auto-sync live sleeper league data and KTC valuations [skip ci]" && git pull --rebase origin "${GITHUB_REF_NAME}" && git push)

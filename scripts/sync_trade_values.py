@@ -16,7 +16,17 @@ are graded on points alone.
 It also keeps every dynasty trade's values on the day of the trade, so the grade can show how each
 side's value moved.
 
-Output: {"source", "trades": {key: {"trade_day": {"as_of", "values"}, "grade": {"mark", "as_of", "values"}}}}
+Deal values (for the Trade Log's deal grade, "was it fair on the day?"): every dynasty trade since the
+history starts also gets "deal": {"v", "as_of", "values", "tiers"}, valued on the trade date with the
+newer item rules (DEAL_VERSION): picks get an Early/Mid/Late tier projected from the original owner's
+record at the time (tier_at), a pick with no recorded player stays a pick until Sept 1 (rookie drafts run
+into the summer), and players DynastyProcess lists under another name are found through Sleeper ids.
+Kept once set, recomputed only when DEAL_VERSION changes. Pending trades (grading date still ahead) also
+get "now": {"as_of", "values", "tiers"}, today's values by the same rules, refreshed every run, for the
+in-progress outcome grade.
+
+Output: {"source", "trades": {key: {"trade_day": {"as_of", "values"}, "grade": {"mark", "as_of", "values"},
+"deal": {"v", "as_of", "values", "tiers"}, "now": {"as_of", "values", "tiers"}}}}
 with values = {item label: value}, as_of = the snapshot date and mark = the grading date.
 where key = "league||season||date||breakdown" (see tradeValueKey in index.html).
 """
@@ -44,6 +54,11 @@ CURRENT_WINDOW_DAYS = 21  # a mark this recent is valued from the current snapsh
 EARLIEST_SNAPSHOT = dt.date(2019, 4, 6)  # first DynastyProcess snapshot
 REFERENCE_SNAPSHOT = dt.date(2020, 6, 1)  # an early snapshot with both rankings and values
 ROUND_SUFFIX = {1: '1st', 2: '2nd', 3: '3rd'}
+DEAL_VERSION = 1  # bump to recompute every saved deal value after changing the deal item rules
+DP_IDS = DP_RAW + 'db_playerids.csv'
+META = 'player_meta.json'
+LEAGUES_FILE = 'leagues.json'
+TIERS = ('Early', 'Mid', 'Late')
 
 
 def normalize_name(name):
@@ -141,18 +156,51 @@ class Snapshot:
         curve = reference_curve if reference_curve and col not in players_csv.split('\n', 1)[0] else self.curve
         # Picks only carry a ranking (ECR); read their value off the players' ECR -> value curve
         self.picks = {}
+        self.tier_picks = {}  # (year, round, 'Early' | 'Mid' | 'Late') -> [values]
+        self.aliases = None   # normalized name -> other names DynastyProcess may list the player under
         for row in csv.DictReader(io.StringIO(picks_csv.lstrip('\ufeff'))):
             name = str(row.get('player') or row.get('mergename') or '').strip()
             # "2026 Pick 1.01", "2027 Early 1st", "2027 1st", and in 2019 "2019 Pick 14" (overall, 12 teams)
-            m = re.match(r'^(20\d\d) (?:Pick (\d+)\.\d+|Pick (\d+)|(?:(Early|Mid|Late) )?(\d+)(?:st|nd|rd|th))$', name)
+            m = re.match(r'^(20\d\d) (?:Pick (\d+)\.(\d+)|Pick (\d+)|(?:(Early|Mid|Late) )?(\d+)(?:st|nd|rd|th))$', name)
             ecr = ranking(row, ecr_cols)
             if not m or ecr is None:
                 continue
-            rnd = int(m[2]) if m[2] else (int(m[3]) - 1) // 12 + 1 if m[3] else int(m[5])
-            self.picks.setdefault((int(m[1]), rnd), []).append(interpolate(curve, ecr))
+            if m[2]:
+                rnd, slot = int(m[2]), int(m[3])
+            elif m[4]:
+                rnd, slot = (int(m[4]) - 1) // 12 + 1, (int(m[4]) - 1) % 12 + 1
+            else:
+                rnd, slot = int(m[6]), None
+            value = interpolate(curve, ecr)
+            self.picks.setdefault((int(m[1]), rnd), []).append(value)
+            # Slots 1-4 / 5-8 / 9-12 of a 12-team round are its Early / Mid / Late picks
+            tier = m[5] or (TIERS[min(2, (slot - 1) // 4)] if slot else None)
+            if tier:
+                self.tier_picks.setdefault((int(m[1]), rnd, tier), []).append(value)
 
     def player(self, name):
         return self.players.get(normalize_name(name), 0)
+
+    def player_any(self, name):
+        """Like player(), but a name DynastyProcess doesn't list is retried under the other names its
+        Sleeper id is known by (e.g. "William Fuller" -> "Will Fuller V"), when aliases are loaded."""
+        key = normalize_name(name)
+        if key in self.players:
+            return self.players[key]
+        for alt in (self.aliases or {}).get(key, ()):
+            if alt in self.players:
+                return self.players[alt]
+        return 0
+
+    def pick_tier(self, year, rnd, tier):
+        """Average value of that year's round at an Early/Mid/Late tier (nearest listed year with tiers),
+        falling back to the round average when no snapshot year lists tiers for that round."""
+        if tier:
+            years = sorted({y for y, r, t in self.tier_picks if r == rnd and t == tier}, key=lambda y: (abs(y - year), -y))
+            if years:
+                vals = self.tier_picks[(years[0], rnd, tier)]
+                return sum(vals) / len(vals)
+        return self.pick(year, rnd)
 
     def pick(self, year, rnd):
         """Average value of that year's round; nearest listed year when the year itself isn't listed."""
@@ -202,6 +250,126 @@ def item_value(label, snapshot, as_of):
         return 0  # a pick from a finished draft with no recorded player
     m = re.match(r'^(.*?)\s*\(([A-Z/]+)(?:\s*-\s*[A-Z]+)?\)$', s)
     return snapshot.player(m[1] if m else s)
+
+
+def deal_item_value(label, snapshot, as_of, tier=None):
+    """Value of one traded item on the trade date, for the deal grade. Like item_value, plus:
+    - a pick is valued at its projected tier (Early/Mid/Late) when one is known;
+    - a pick with no recorded player is still a pick until Sept 1 of its year (rookie drafts can run into
+      August; item_value gives it 0 from June 1);
+    - a player DynastyProcess lists under another name is found through his Sleeper id (player_any)."""
+    s = label.strip()
+    pick = re.match(r'^(\d{4})\s+Round\s+(\d+)', s, re.I)
+    drafted = re.search(r'Resulted in drafting:\s*(.+?)\s*(?:\([A-Z/]+\))?\s*$', s)
+    if pick:
+        year = int(pick[1])
+        if as_of < dt.date(year, 6, 1) or (not drafted and as_of < dt.date(year, 9, 1)):
+            return snapshot.pick_tier(year, int(pick[2]), tier)
+    if drafted:
+        return snapshot.player_any(drafted[1])
+    if pick:
+        return 0
+    m = re.match(r'^(.*?)\s*\(([A-Z/]+)(?:\s*-\s*[A-Z]+)?\)$', s)
+    return snapshot.player_any(m[1] if m else s)
+
+
+def trade_sides(breakdown):
+    """[(team label, [item labels])] from 'A received: [x, y] <---> B received: [z]'."""
+    out = []
+    for side in str(breakdown or '').split(' <---> '):
+        m = re.match(r'^(.*?) received: \[(.*)\]$', side)
+        if m:
+            out.append((m[1].strip(), [] if m[2] == 'Nothing' else [x.strip() for x in re.split(r',\s*(?![^()]*\))', m[2])]))
+    return out
+
+
+def pick_original_owner(label, team, sides, aliases):
+    """Manager whose record decides where a traded pick lands: the "originally from" team, else (two-team
+    trade) the side that gave it up."""
+    m = re.search(r'\(originally from ((?:[^()]|\([^()]*\))*)\)', label)
+    if m:
+        return league_config.master_owner(m[1], aliases)
+    others = [t for t, _ in sides if t != team]
+    return league_config.master_owner(others[0], aliases) if len(others) == 1 else None
+
+
+def nfl_week_sunday(season, week):
+    """Sunday of an NFL week (week 1 = the Sunday after Labor Day), as nflWeekSunday in tabs/trades.js."""
+    sept1 = dt.date(season, 9, 1)
+    labor_day = sept1 + dt.timedelta(days=(7 - sept1.weekday()) % 7)
+    return labor_day + dt.timedelta(days=6 + 7 * (week - 1))
+
+
+def playoff_start(cfg, season):
+    weeks = (cfg or {}).get('playoff_start_week') or {}
+    keys = [int(k) for k in weeks if int(k) <= season]
+    return int(weeks[str(max(keys))]) if keys else 15
+
+
+def league_games(rows, aliases):
+    """[(season, week, owner1, owner2, score1, score2)] from a league's MATCHUPS section."""
+    out, section = [], ''
+    for r in rows:
+        c0 = str(r[0] if r else '').strip()
+        if c0.startswith('---'):
+            section = 'matchups' if 'MATCHUPS' in c0 else ''
+            continue
+        if section != 'matchups' or not c0.isdigit() or len(r) < 7 or str(r[2]).strip() in ('', '0'):
+            continue
+        wk = re.search(r'\d+', str(r[1]))
+        try:
+            s1, s2 = float(r[4] or 0), float(r[6] or 0)
+        except ValueError:
+            continue
+        if wk:
+            out.append((int(c0), int(wk[0]), league_config.master_owner(r[3], aliases), league_config.master_owner(r[5], aliases), s1, s2))
+    return out
+
+
+def tier_at(games, cfg, owner, pick_year, as_of):
+    """Early / Mid / Late for a pick in `pick_year`'s rookie draft, from the original owner's regular-season
+    record (wins, then points for) in the season before that draft as it stood on `as_of`: bottom third of
+    the league = Early pick, top third = Late. None when fewer than 4 weeks of that season were played by
+    then (too early to tell, so the round average is used) or the owner isn't found."""
+    season = pick_year - 1
+    ps = playoff_start(cfg, season)
+    rec, weeks = {}, set()
+    for s, wk, o1, o2, s1, s2 in games:
+        if s != season or wk >= ps or not (s1 > 0 or s2 > 0) or nfl_week_sunday(s, wk) + dt.timedelta(days=2) > as_of:
+            continue
+        weeks.add(wk)
+        for o, a, b in ((o1, s1, s2), (o2, s2, s1)):
+            w, pf = rec.get(o, (0, 0.0))
+            rec[o] = (w + (a > b) + 0.5 * (a == b), pf + a)
+    if len(weeks) < 4 or owner not in rec:
+        return None
+    order = sorted(rec, key=lambda o: rec[o])  # worst record first = earliest pick
+    pos, n = order.index(owner) + 1, len(order)
+    return 'Early' if pos * 3 <= n else 'Mid' if pos * 3 <= 2 * n else 'Late'
+
+
+def load_aliases(today):
+    """normalized name -> [other normalized names] from player_meta.json Sleeper ids and DynastyProcess's
+    id table (db_playerids.csv), or {} when either is missing."""
+    try:
+        with open(META, encoding='utf-8') as f:
+            ids = json.load(f).get('ids') or {}
+        rows = csv.DictReader(io.StringIO(fetch_text(DP_IDS).lstrip('\ufeff')))
+    except Exception as e:  # noqa: BLE001 - optional: names alone still work
+        print(f"No DynastyProcess id table ({e}); matching players by name only")
+        return {}
+    dp = {}
+    for row in rows:
+        sid = str(row.get('sleeper_id') or '').strip()
+        if sid and sid != 'NA':
+            dp.setdefault(sid, set()).update(normalize_name(row.get(c)) for c in ('name', 'merge_name') if row.get(c))
+    out = {}
+    for sid, label in ids.items():
+        name = normalize_name(re.sub(r'\s*\([^()]*\)\s*$', '', str(label)))
+        alts = dp.get(str(sid), set()) - {name}
+        if alts:
+            out.setdefault(name, set()).update(alts)
+    return {k: sorted(v) for k, v in out.items()}
 
 
 class History:
@@ -313,7 +481,38 @@ def main(today=None):
         return {'as_of': raw[0].isoformat(),
                 'values': {lbl: round(item_value(lbl, snapshots[snap_key], raw[0])) for lbl in trade_items(r[4])}}
 
-    out, counts = {}, {'trade_day': 0, 'grade': 0}
+    aliases, games, cfgs = load_aliases(today), {}, {lg['name']: lg for lg in league_config.leagues()}
+    owner_aliases = league_config.manager_aliases()
+
+    def deal_values_on(date, league, r):
+        """{'as_of', 'values', 'tiers'} by the deal rules (tiers projected as of `date`), or None."""
+        raw = history.raw(date, today) if date >= EARLIEST_SNAPSHOT else None
+        if not raw:
+            return None
+        superflex = '_sf_' in formats.get(league, '')
+        snap_key = (raw[0], superflex)
+        if snap_key not in snapshots:
+            ref = history.reference_curve(superflex, today) if raw[0] < REFERENCE_SNAPSHOT else None
+            snapshots[snap_key] = Snapshot(raw[1], raw[2], superflex, ref)
+        snap = snapshots[snap_key]
+        snap.aliases = aliases
+        if league not in games:
+            games[league] = league_games(master.get(league) or [], owner_aliases)
+        sides = trade_sides(r[4])
+        values, tiers = {}, {}
+        for team, items in sides:
+            for lbl in items:
+                pick = re.match(r'^(\d{4})\s+Round', lbl, re.I)
+                tier = None
+                if pick:
+                    owner = pick_original_owner(lbl, team, sides, owner_aliases)
+                    tier = tier_at(games[league], cfgs.get(league), owner, int(pick[1]), date) if owner else None
+                    if tier:
+                        tiers[lbl] = tier
+                values[lbl] = round(deal_item_value(lbl, snap, raw[0], tier))
+        return {'as_of': raw[0].isoformat(), 'values': values, 'tiers': tiers}
+
+    out, counts = {}, {'trade_day': 0, 'grade': 0, 'deal': 0, 'now': 0}
     by_trade = frozen_by_trade(frozen)
     for key, league, r, traded, mark in dynasty_trades(master):
         old, entry = frozen.get(key) or moved_entry(by_trade, league, r, traded, mark), {}
@@ -328,13 +527,24 @@ def main(today=None):
                 got = values_on(mark, league, r)
                 entry['grade'] = {'mark': mark.isoformat(), **got} if got else None
                 counts['grade'] += bool(got)
+        # Deal values: on the trade date by the deal rules; kept unless DEAL_VERSION changed
+        entry['deal'] = old.get('deal') if (old.get('deal') or {}).get('v') == DEAL_VERSION else None
+        if not entry['deal']:
+            got = deal_values_on(traded, league, r)
+            entry['deal'] = {'v': DEAL_VERSION, **got} if got else None
+            counts['deal'] += bool(got)
+        # Today's values while the trade is still pending, for the in-progress outcome grade
+        if mark > today:
+            entry['now'] = deal_values_on(today, league, r)
+            counts['now'] += bool(entry['now'])
         entry = {k: v for k, v in entry.items() if v}
         if entry:
             out[key] = entry
 
     with open(OUTPUT, 'w', encoding='utf-8') as f:
         json.dump({'source': 'DynastyProcess', 'trades': dict(sorted(out.items()))}, f, indent=1, ensure_ascii=False)
-    print(f"{OUTPUT}: {len(out)} trades ({counts['trade_day']} trade-day and {counts['grade']} grade values newly frozen)")
+    print(f"{OUTPUT}: {len(out)} trades ({counts['trade_day']} trade-day, {counts['grade']} grade and {counts['deal']} deal values "
+          f"newly frozen; {counts['now']} pending trades valued today)")
 
 
 if __name__ == '__main__':

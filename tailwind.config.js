@@ -1,6 +1,7 @@
 // Tailwind settings for styles.css (same theme the page used with the Tailwind CDN).
 module.exports = {
-  content: ['./index.html'],
+  // Every file that builds markup: classes used only in JS (tab renderers, chat, awards) need to be here too
+  content: ['./index.html', './*.js', './tabs/**/*.js'],
   darkMode: 'class',
   theme: {
     extend: {

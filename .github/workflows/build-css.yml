@@ -1,6 +1,6 @@
 name: Build styles.css
 
-# Rebuilds styles.css (Tailwind, from the classes used in index.html) whenever the page changes on
+# Rebuilds styles.css (Tailwind, from the classes used in index.html and the JS files) whenever the page changes on
 # main, so nobody has to remember `npm run build:css`. Commits only when the CSS actually changed.
 
 on:
@@ -9,6 +9,8 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - '*.js'
+      - 'tabs/**'
       - 'tailwind.config.js'
       - 'styles/**'
       - 'package.json'

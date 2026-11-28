@@ -1,4 +1,4 @@
-/* Source for styles.css. Run `npm run build:css` after changing classes in index.html
+/* Source for styles.css. Run `npm run build:css` after changing classes in index.html or the JS files
    (the build-css workflow also rebuilds it on every push to main). */
 @tailwind base;
 @tailwind components;

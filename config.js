@@ -120,9 +120,6 @@ const TRADES_PAGE_SIZE = 25;
 // rookies' first this-many seasons); redraft trades at the end of that season. See the trade grade settings below.
 const TRADE_GRADE_YEARS = 3;
 
-// Old trade grade (points 60% / value 40%); unused once trade-grades.js is live, removed right after
-const TRADE_GRADE_POINTS_WEIGHT = 0.6;
-
 
 // Rows come from each league's DRAFT HISTORY section (the syncs save every pick of every draft):
 // Season, Draft (Rookie / Startup / Redraft), Round, Pick, Team / Manager (who made the pick), Player,

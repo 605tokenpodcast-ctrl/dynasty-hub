@@ -1,5 +1,5 @@
 {
-  "_about": "User-provided drafted-player fills for traded picks that automatic inference couldn't place. Applied by scripts/pick_manual.py during Auto-Sync, after fill_from_draft_history and infer_from_slots. If an automatic fill already named a different player, the automatic fill is kept and the conflict is logged. Sourced from the Missing Traded Picks Google Sheet (Filled tab after Nov 28, 2026).",
+  "_about": "User-provided drafted-player fills for traded picks that automatic inference couldn't place. Applied by scripts/pick_manual.py during Auto-Sync, after fill_from_draft_history and infer_from_slots. If an automatic fill already named a different player, the automatic fill is kept and the conflict is logged. Sourced from the Missing Traded Picks Google Sheet (Filled tab after Nov 28, 2026). method \"auto-single-option\" marks picks locked because the draft board (or a 1:1 import remainder) named exactly one player; method \"manual\" is a user entry.",
   "fills": [
     {
       "pick_id": "branden-s-league|2017|R1|smokers-haven",
@@ -698,6 +698,193 @@
       "anchor_date": "4/17/2018",
       "notes": "",
       "method": "manual"
+    },
+    {
+      "pick_id": "branden-s-league|2022|R2|derrickfish",
+      "league": "Branden's League",
+      "year": 2022,
+      "round": 2,
+      "orig": "DerrickFish",
+      "holder": "Smokers Haven",
+      "player": "Rachaad White (RB)",
+      "sleeper_id": "8136",
+      "sheet_name": "Rachaad White",
+      "dates": [
+        "8/25/2021"
+      ],
+      "anchor_date": "8/25/2021",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "branden-s-league|2022|R3|killercards",
+      "league": "Branden's League",
+      "year": 2022,
+      "round": 3,
+      "orig": "KillerCards",
+      "holder": "jarvisevans",
+      "player": "Romeo Doubs (WR)",
+      "sleeper_id": "8121",
+      "sheet_name": "Romeo Doubs",
+      "dates": [
+        "9/4/2022"
+      ],
+      "anchor_date": "9/4/2022",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "branden-s-league|2023|R1|kronik",
+      "league": "Branden's League",
+      "year": 2023,
+      "round": 1,
+      "orig": "Kronik",
+      "holder": "KillerCards",
+      "player": "Bijan Robinson (RB)",
+      "sleeper_id": "9509",
+      "sheet_name": "Bijan Robinson",
+      "dates": [
+        "11/2/2022"
+      ],
+      "anchor_date": "11/2/2022",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "branden-s-league|2024|R2|jayleno",
+      "league": "Branden's League",
+      "year": 2024,
+      "round": 2,
+      "orig": "JayLeno",
+      "holder": "Burntcooks",
+      "player": "Braelon Allen (RB)",
+      "sleeper_id": "11576",
+      "sheet_name": "Braelon Allen",
+      "dates": [
+        "8/18/2024"
+      ],
+      "anchor_date": "8/18/2024",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "branden-s-league|2026|R3|burntcooks",
+      "league": "Branden's League",
+      "year": 2026,
+      "round": 3,
+      "orig": "Burntcooks",
+      "holder": "Smokers Haven",
+      "player": "Demond Claiborne (RB)",
+      "sleeper_id": "13347",
+      "sheet_name": "Demond Claiborne",
+      "dates": [
+        "8/31/2025"
+      ],
+      "anchor_date": "8/31/2025",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2017|R2|kronik",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2017,
+      "round": 2,
+      "orig": "Kronik",
+      "holder": "tokenwhiteguy",
+      "player": "Jake Butt (TE)",
+      "sleeper_id": "4151",
+      "sheet_name": "Jake Butt",
+      "dates": [
+        "2/14/2017"
+      ],
+      "anchor_date": "2/14/2017",
+      "notes": "User confirmed. Only remaining imported rookie for tokenwhiteguy in 2017 (July 20 follow-up batch).",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2020|R2|jayleno",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2020,
+      "round": 2,
+      "orig": "JayLeno",
+      "holder": "michaelpacheco",
+      "player": "Laviska Shenault (WR)",
+      "sleeper_id": "6814",
+      "sheet_name": "Laviska Shenault",
+      "dates": [
+        "10/11/2018"
+      ],
+      "anchor_date": "10/11/2018",
+      "notes": "Draft-board slot #24 is Laviska Shenault (WR), made by JayLeno; only named option for this pick.",
+      "method": "auto-single-option"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2020|R3|lilfishy",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2020,
+      "round": 3,
+      "orig": "lilfishy",
+      "holder": "Smokers Haven",
+      "player": "Denzel Mims (WR)",
+      "sleeper_id": "6849",
+      "sheet_name": "Denzel Mims",
+      "dates": [
+        "6/14/2020"
+      ],
+      "anchor_date": "6/14/2020",
+      "notes": "Draft-board slot #25 is Denzel Mims (WR), made by lilfishy; only named option for this pick.",
+      "method": "auto-single-option"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2020|R4|smokers-haven",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2020,
+      "round": 4,
+      "orig": "Smokers Haven",
+      "holder": "jarvisevans",
+      "player": "Adam Trautman (TE)",
+      "sleeper_id": "6869",
+      "sheet_name": "Adam Trautman",
+      "dates": [
+        "8/21/2019"
+      ],
+      "anchor_date": "8/21/2019",
+      "notes": "Draft-board slot #47 is Adam Trautman (TE), made by Burntcooks; only named option for this pick.",
+      "method": "auto-single-option"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2022|R3|jarvisevans",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2022,
+      "round": 3,
+      "orig": "jarvisevans",
+      "holder": "JayLeno",
+      "player": "Trey McBride (TE)",
+      "sleeper_id": "8130",
+      "sheet_name": "Trey McBride",
+      "dates": [
+        "10/28/2020"
+      ],
+      "anchor_date": "10/28/2020",
+      "notes": "Draft-board slot #29 is Trey McBride (TE), made by DerrickFish; only named option for this pick.",
+      "method": "auto-single-option"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2022|R4|jarvisevans",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2022,
+      "round": 4,
+      "orig": "jarvisevans",
+      "holder": "Burntcooks",
+      "player": "Matt Corral (QB)",
+      "sleeper_id": "8164",
+      "sheet_name": "Matt Corral",
+      "dates": [
+        "6/29/2020"
+      ],
+      "anchor_date": "6/29/2020",
+      "notes": "Draft-board slot #41 is Matt Corral (QB), made by JayLeno; only named option for this pick.",
+      "method": "auto-single-option"
     }
   ]
 }

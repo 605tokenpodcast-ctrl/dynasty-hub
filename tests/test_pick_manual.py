@@ -188,6 +188,22 @@ class ApplyManualFills(unittest.TestCase):
         self.assertNotIn('Nick Chubb', rows[3][4])
 
 
+    def test_preserves_auto_single_option_method(self):
+        rows = block([
+            ['2019', '5/1/2019', 'Week 1', 'A & B',
+             'Team A (a) received: [Guy (WR)] <---> Team B (b) received: [2019 Round 1st Pick (originally from Team A (a))]'],
+        ])
+        applied, conflicts, unmatched = pick_manual.apply_manual_fills(
+            rows, OWNER,
+            fills=[fill(method='auto-single-option', notes='board slot #3 is Star (RB)')],
+            league_name='Test League')
+        self.assertEqual((conflicts, unmatched), ([], []))
+        self.assertEqual(applied[0]['method'], 'auto-single-option')
+        self.assertEqual(applied[0]['confidence'], 'auto-single-option')
+        self.assertIn('board slot #3', applied[0]['reason'])
+        self.assertIn('Star (RB)', rows[2][4])
+
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -123,7 +123,7 @@ def _moves_for_fill(moves, fill, owner):
 def apply_manual_fills(rows, owner, fills=None, league_name='', fills_path=None):
     """Write '-> Resulted in drafting: X' for each manual fill that matches an open traded pick
     in this league block. `rows` is edited in place. Returns (applied, conflicts, unmatched),
-    where applied entries are shaped like pick_slots inferences (method 'manual')."""
+    where applied entries are shaped like pick_slots inferences (method from the fill, default 'manual')."""
     if fills is None:
         fills = load_fills(fills_path)
     fills = [f for f in fills if _league_matches(f, league_name)]
@@ -177,8 +177,8 @@ def apply_manual_fills(rows, owner, fills=None, league_name='', fills_path=None)
             'orig': owner(fill['orig']) if fill.get('orig') else last.get('orig'),
             'team': last.get('recv') or owner(fill.get('holder') or ''),
             'player': player,
-            'confidence': 'manual',
-            'method': 'manual',
+            'confidence': fill.get('method') or 'manual',
+            'method': fill.get('method') or 'manual',
             'reason': reason,
             'dates': dates,
             'pick_id': fill.get('pick_id') or '',
@@ -202,7 +202,7 @@ def merge_manual(path, league, found):
     if 'manual_pick_fills' not in about:
         saved['_about'] = (
             (about.rstrip().rstrip('.') + '. ') if about else ''
-        ) + 'Manual fills from manual_pick_fills.json are included with method "manual".'
+        ) + 'Fills from manual_pick_fills.json are included with their method (manual or auto-single-option).'
         changed = True
     # merge_inferences only copies a fixed key set; reattach pick_id.
     by = {(i.get('league'), i.get('year'), i.get('round'), i.get('orig'), i.get('player')): i

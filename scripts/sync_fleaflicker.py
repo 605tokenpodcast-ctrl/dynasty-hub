@@ -40,6 +40,7 @@ from datetime import date, datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import league_config  # noqa: E402
+import pick_lineage  # noqa: E402
 
 # From leagues.json. A league with merge_into ran on Fleaflicker and then moved to Sleeper: its
 # history is spliced into that existing block instead of getting its own.
@@ -1709,6 +1710,15 @@ def merge_into_existing(rows, data, first_season, last_season):
     return kept
 
 
+def fill_open_picks(rows):
+    """Traded picks the draft boards couldn't place, settled from the block's own draft history where
+    only one answer fits (pick_lineage.fill_from_draft_history); logs each one."""
+    aliases = league_config.manager_aliases()
+    filled = pick_lineage.fill_from_draft_history(rows, lambda label: league_config.master_owner(label, aliases).lower())
+    for when, pick, player in filled:
+        print(f"  pick from draft history: {when} {pick} -> {player}")
+
+
 def sync_fleaflicker():
     if not os.path.exists(MASTER_FILE):
         print(f"{MASTER_FILE} not found!")
@@ -1740,7 +1750,9 @@ def sync_fleaflicker():
             master[key] = merge_into_existing(master[key], data, league["start_season"], data["last"])
             print(f"Merged {league['name']} into '{key}'")
         else:
-            master[league["name"]] = build_standalone_block(league, data)
+            key = league["name"]
+            master[key] = build_standalone_block(league, data)
+        fill_open_picks(master[key])
         ok = True
 
     if ok:

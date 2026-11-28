@@ -818,13 +818,13 @@
     "tiers": {}
    }
   },
-  "Andys league||2022||10/18/2022||FloridaBills received: [Mark Ingram (RB)] <---> Dolphin Outlaws (Outlaws1919) received: [2024 Round 4th Pick (originally from FloridaBills) -> Resulted in drafting: Jalen McMillan (WR), 2025 Round 5th Pick (originally from FloridaBills)]": {
+  "Andys league||2022||10/18/2022||FloridaBills received: [Mark Ingram (RB)] <---> Dolphin Outlaws (Outlaws1919) received: [2024 Round 4th Pick (originally from FloridaBills) -> Resulted in drafting: Jalen McMillan (WR), 2025 Round 5th Pick (originally from FloridaBills) -> pick removed (league moved to 3 rounds)]": {
    "trade_day": {
     "as_of": "2022-10-14",
     "values": {
      "Mark Ingram (RB)": 10,
      "2024 Round 4th Pick (originally from FloridaBills) -> Resulted in drafting: Jalen McMillan (WR)": 11,
-     "2025 Round 5th Pick (originally from FloridaBills)": 5
+     "2025 Round 5th Pick (originally from FloridaBills) -> pick removed (league moved to 3 rounds)": 5
     }
    },
    "grade": {
@@ -833,7 +833,7 @@
     "values": {
      "Mark Ingram (RB)": 0,
      "2024 Round 4th Pick (originally from FloridaBills) -> Resulted in drafting: Jalen McMillan (WR)": 371,
-     "2025 Round 5th Pick (originally from FloridaBills)": 0
+     "2025 Round 5th Pick (originally from FloridaBills) -> pick removed (league moved to 3 rounds)": 0
     }
    },
    "deal": {
@@ -842,7 +842,7 @@
     "values": {
      "Mark Ingram (RB)": 10,
      "2024 Round 4th Pick (originally from FloridaBills) -> Resulted in drafting: Jalen McMillan (WR)": 11,
-     "2025 Round 5th Pick (originally from FloridaBills)": 5
+     "2025 Round 5th Pick (originally from FloridaBills) -> pick removed (league moved to 3 rounds)": 5
     },
     "tiers": {}
    },
@@ -853,11 +853,11 @@
     "values": {
      "Mark Ingram (RB)": 0,
      "2024 Round 4th Pick (originally from FloridaBills) -> Resulted in drafting: Jalen McMillan (WR)": 371,
-     "2025 Round 5th Pick (originally from FloridaBills)": 0
+     "2025 Round 5th Pick (originally from FloridaBills) -> pick removed (league moved to 3 rounds)": 0
     },
     "tiers": {
      "2024 Round 4th Pick (originally from FloridaBills) -> Resulted in drafting: Jalen McMillan (WR)": "Late",
-     "2025 Round 5th Pick (originally from FloridaBills)": "Late"
+     "2025 Round 5th Pick (originally from FloridaBills) -> pick removed (league moved to 3 rounds)": "Late"
     }
    }
   },
@@ -973,13 +973,13 @@
     }
    }
   },
-  "Andys league||2022||10/4/2022||Smokers Haven (AnthonyZ) received: [2025 Round 1st Pick (originally from Kickass (rprichards1973)) -> Resulted in drafting: RJ Harvey (RB), 2025 Round 4th Pick (originally from Kickass (rprichards1973)), 2025 Round 5th Pick (originally from Kickass (rprichards1973))] <---> Kickass (rprichards1973) received: [Chris Godwin Jr. (WR)]": {
+  "Andys league||2022||10/4/2022||Smokers Haven (AnthonyZ) received: [2025 Round 1st Pick (originally from Kickass (rprichards1973)) -> Resulted in drafting: RJ Harvey (RB), 2025 Round 4th Pick (originally from Kickass (rprichards1973)) -> pick removed (league moved to 3 rounds), 2025 Round 5th Pick (originally from Kickass (rprichards1973)) -> pick removed (league moved to 3 rounds)] <---> Kickass (rprichards1973) received: [Chris Godwin Jr. (WR)]": {
    "trade_day": {
     "as_of": "2022-09-30",
     "values": {
      "2025 Round 1st Pick (originally from Kickass (rprichards1973)) -> Resulted in drafting: RJ Harvey (RB)": 1787,
-     "2025 Round 4th Pick (originally from Kickass (rprichards1973))": 11,
-     "2025 Round 5th Pick (originally from Kickass (rprichards1973))": 5,
+     "2025 Round 4th Pick (originally from Kickass (rprichards1973)) -> pick removed (league moved to 3 rounds)": 11,
+     "2025 Round 5th Pick (originally from Kickass (rprichards1973)) -> pick removed (league moved to 3 rounds)": 5,
      "Chris Godwin Jr. (WR)": 4063
     }
    },
@@ -988,8 +988,8 @@
     "as_of": "2025-10-03",
     "values": {
      "2025 Round 1st Pick (originally from Kickass (rprichards1973)) -> Resulted in drafting: RJ Harvey (RB)": 1989,
-     "2025 Round 4th Pick (originally from Kickass (rprichards1973))": 0,
-     "2025 Round 5th Pick (originally from Kickass (rprichards1973))": 0,
+     "2025 Round 4th Pick (originally from Kickass (rprichards1973)) -> pick removed (league moved to 3 rounds)": 0,
+     "2025 Round 5th Pick (originally from Kickass (rprichards1973)) -> pick removed (league moved to 3 rounds)": 0,
      "Chris Godwin Jr. (WR)": 1055
     }
    },
@@ -998,8 +998,8 @@
     "as_of": "2022-09-30",
     "values": {
      "2025 Round 1st Pick (originally from Kickass (rprichards1973)) -> Resulted in drafting: RJ Harvey (RB)": 1787,
-     "2025 Round 4th Pick (originally from Kickass (rprichards1973))": 11,
-     "2025 Round 5th Pick (originally from Kickass (rprichards1973))": 5,
+     "2025 Round 4th Pick (originally from Kickass (rprichards1973)) -> pick removed (league moved to 3 rounds)": 11,
+     "2025 Round 5th Pick (originally from Kickass (rprichards1973)) -> pick removed (league moved to 3 rounds)": 5,
      "Chris Godwin Jr. (WR)": 4063
     },
     "tiers": {}
@@ -1010,14 +1010,14 @@
     "as_of": "2025-10-03",
     "values": {
      "2025 Round 1st Pick (originally from Kickass (rprichards1973)) -> Resulted in drafting: RJ Harvey (RB)": 1989,
-     "2025 Round 4th Pick (originally from Kickass (rprichards1973))": 0,
-     "2025 Round 5th Pick (originally from Kickass (rprichards1973))": 0,
+     "2025 Round 4th Pick (originally from Kickass (rprichards1973)) -> pick removed (league moved to 3 rounds)": 0,
+     "2025 Round 5th Pick (originally from Kickass (rprichards1973)) -> pick removed (league moved to 3 rounds)": 0,
      "Chris Godwin Jr. (WR)": 1055
     },
     "tiers": {
      "2025 Round 1st Pick (originally from Kickass (rprichards1973)) -> Resulted in drafting: RJ Harvey (RB)": "Mid",
-     "2025 Round 4th Pick (originally from Kickass (rprichards1973))": "Mid",
-     "2025 Round 5th Pick (originally from Kickass (rprichards1973))": "Mid"
+     "2025 Round 4th Pick (originally from Kickass (rprichards1973)) -> pick removed (league moved to 3 rounds)": "Mid",
+     "2025 Round 5th Pick (originally from Kickass (rprichards1973)) -> pick removed (league moved to 3 rounds)": "Mid"
     }
    }
   },
@@ -2991,35 +2991,35 @@
     }
    }
   },
-  "Andys league||2025||7/23/2025||Smokers Haven (SmokersHaven) received: [Nothing] <---> Don’t be mad (rprichards1973) received: [2025 Round 4th Pick (originally from Don’t be mad (rprichards1973)), 2025 Round 5th Pick (originally from Don’t be mad (rprichards1973))]": {
+  "Andys league||2025||7/23/2025||Smokers Haven (SmokersHaven) received: [Nothing] <---> Don’t be mad (rprichards1973) received: [2025 Round 4th Pick (originally from Don’t be mad (rprichards1973)) -> pick removed (league moved to 3 rounds), 2025 Round 5th Pick (originally from Don’t be mad (rprichards1973)) -> pick removed (league moved to 3 rounds)]": {
    "trade_day": {
     "as_of": "2025-07-18",
     "values": {
-     "2025 Round 4th Pick (originally from Don’t be mad (rprichards1973))": 0,
-     "2025 Round 5th Pick (originally from Don’t be mad (rprichards1973))": 0
+     "2025 Round 4th Pick (originally from Don’t be mad (rprichards1973)) -> pick removed (league moved to 3 rounds)": 0,
+     "2025 Round 5th Pick (originally from Don’t be mad (rprichards1973)) -> pick removed (league moved to 3 rounds)": 0
     }
    },
    "deal": {
     "v": 2,
     "as_of": "2025-07-18",
     "values": {
-     "2025 Round 4th Pick (originally from Don’t be mad (rprichards1973))": 14,
-     "2025 Round 5th Pick (originally from Don’t be mad (rprichards1973))": 6
+     "2025 Round 4th Pick (originally from Don’t be mad (rprichards1973)) -> pick removed (league moved to 3 rounds)": 0,
+     "2025 Round 5th Pick (originally from Don’t be mad (rprichards1973)) -> pick removed (league moved to 3 rounds)": 0
     },
     "tiers": {
-     "2025 Round 4th Pick (originally from Don’t be mad (rprichards1973))": "Mid",
-     "2025 Round 5th Pick (originally from Don’t be mad (rprichards1973))": "Mid"
+     "2025 Round 4th Pick (originally from Don’t be mad (rprichards1973)) -> pick removed (league moved to 3 rounds)": "Mid",
+     "2025 Round 5th Pick (originally from Don’t be mad (rprichards1973)) -> pick removed (league moved to 3 rounds)": "Mid"
     }
    },
    "now": {
     "as_of": "2026-11-28",
     "values": {
-     "2025 Round 4th Pick (originally from Don’t be mad (rprichards1973))": 0,
-     "2025 Round 5th Pick (originally from Don’t be mad (rprichards1973))": 0
+     "2025 Round 4th Pick (originally from Don’t be mad (rprichards1973)) -> pick removed (league moved to 3 rounds)": 0,
+     "2025 Round 5th Pick (originally from Don’t be mad (rprichards1973)) -> pick removed (league moved to 3 rounds)": 0
     },
     "tiers": {
-     "2025 Round 4th Pick (originally from Don’t be mad (rprichards1973))": "Mid",
-     "2025 Round 5th Pick (originally from Don’t be mad (rprichards1973))": "Mid"
+     "2025 Round 4th Pick (originally from Don’t be mad (rprichards1973)) -> pick removed (league moved to 3 rounds)": "Mid",
+     "2025 Round 5th Pick (originally from Don’t be mad (rprichards1973)) -> pick removed (league moved to 3 rounds)": "Mid"
     }
    }
   },
@@ -4312,12 +4312,12 @@
     }
    }
   },
-  "Branden's League||2019||5/26/2019||Smokers Haven (SmokersHaven) received: [Kerryon Johnson (RB), 2020 Round 1st Pick] <---> Leno'S Team (Leno) received: [Todd Gurley (RB), 2019 Round 2nd Pick -> Resulted in drafting: Jace Sternberger (TE), 2020 Round 2nd Pick -> Resulted in drafting: Denzel Mims (WR)]": {
+  "Branden's League||2019||5/26/2019||Smokers Haven (SmokersHaven) received: [Kerryon Johnson (RB), 2020 Round 1st Pick -> Resulted in drafting: CeeDee Lamb (WR)] <---> Leno'S Team (Leno) received: [Todd Gurley (RB), 2019 Round 2nd Pick -> Resulted in drafting: Jace Sternberger (TE), 2020 Round 2nd Pick -> Resulted in drafting: Denzel Mims (WR)]": {
    "trade_day": {
     "as_of": "2019-05-09",
     "values": {
      "Kerryon Johnson (RB)": 4768,
-     "2020 Round 1st Pick": 1273,
+     "2020 Round 1st Pick -> Resulted in drafting: CeeDee Lamb (WR)": 1273,
      "Todd Gurley (RB)": 8073,
      "2019 Round 2nd Pick -> Resulted in drafting: Jace Sternberger (TE)": 285,
      "2020 Round 2nd Pick -> Resulted in drafting: Denzel Mims (WR)": 261
@@ -4328,7 +4328,7 @@
     "as_of": "2022-05-20",
     "values": {
      "Kerryon Johnson (RB)": 4,
-     "2020 Round 1st Pick": 0,
+     "2020 Round 1st Pick -> Resulted in drafting: CeeDee Lamb (WR)": 8262,
      "Todd Gurley (RB)": 0,
      "2019 Round 2nd Pick -> Resulted in drafting: Jace Sternberger (TE)": 8,
      "2020 Round 2nd Pick -> Resulted in drafting: Denzel Mims (WR)": 6
@@ -4339,7 +4339,7 @@
     "as_of": "2019-05-09",
     "values": {
      "Kerryon Johnson (RB)": 4768,
-     "2020 Round 1st Pick": 1273,
+     "2020 Round 1st Pick -> Resulted in drafting: CeeDee Lamb (WR)": 1273,
      "Todd Gurley (RB)": 8073,
      "2019 Round 2nd Pick -> Resulted in drafting: Jace Sternberger (TE)": 149,
      "2020 Round 2nd Pick -> Resulted in drafting: Denzel Mims (WR)": 261
@@ -4354,13 +4354,13 @@
     "as_of": "2022-05-20",
     "values": {
      "Kerryon Johnson (RB)": 4,
-     "2020 Round 1st Pick": 0,
+     "2020 Round 1st Pick -> Resulted in drafting: CeeDee Lamb (WR)": 8262,
      "Todd Gurley (RB)": 0,
      "2019 Round 2nd Pick -> Resulted in drafting: Jace Sternberger (TE)": 8,
      "2020 Round 2nd Pick -> Resulted in drafting: Denzel Mims (WR)": 6
     },
     "tiers": {
-     "2020 Round 1st Pick": "Mid",
+     "2020 Round 1st Pick -> Resulted in drafting: CeeDee Lamb (WR)": "Mid",
      "2019 Round 2nd Pick -> Resulted in drafting: Jace Sternberger (TE)": "Late",
      "2020 Round 2nd Pick -> Resulted in drafting: Denzel Mims (WR)": "Late"
     }
@@ -4452,12 +4452,12 @@
     }
    }
   },
-  "Branden's League||2019||8/4/2019||Donkey punchers 2.0 (SoHigh420) received: [2019 Round 1st Pick -> Resulted in drafting: T.J. Hockenson (TE)] <---> Fish's Team (DERRICKFISH) received: [2019 Round 1st Pick]": {
+  "Branden's League||2019||8/4/2019||Donkey punchers 2.0 (SoHigh420) received: [2019 Round 1st Pick -> Resulted in drafting: T.J. Hockenson (TE)] <---> Fish's Team (DERRICKFISH) received: [2019 Round 1st Pick -> Resulted in drafting: Miles Sanders (RB)]": {
    "trade_day": {
     "as_of": "2019-07-26",
     "values": {
      "2019 Round 1st Pick -> Resulted in drafting: T.J. Hockenson (TE)": 1025,
-     "2019 Round 1st Pick": 0
+     "2019 Round 1st Pick -> Resulted in drafting: Miles Sanders (RB)": 1999
     }
    },
    "grade": {
@@ -4465,7 +4465,7 @@
     "as_of": "2022-05-28",
     "values": {
      "2019 Round 1st Pick -> Resulted in drafting: T.J. Hockenson (TE)": 2144,
-     "2019 Round 1st Pick": 0
+     "2019 Round 1st Pick -> Resulted in drafting: Miles Sanders (RB)": 1408
     }
    },
    "deal": {
@@ -4473,7 +4473,7 @@
     "as_of": "2019-07-26",
     "values": {
      "2019 Round 1st Pick -> Resulted in drafting: T.J. Hockenson (TE)": 1382,
-     "2019 Round 1st Pick": 1491
+     "2019 Round 1st Pick -> Resulted in drafting: Miles Sanders (RB)": 1491
     },
     "tiers": {
      "2019 Round 1st Pick -> Resulted in drafting: T.J. Hockenson (TE)": "Mid"
@@ -4485,7 +4485,7 @@
     "as_of": "2022-05-28",
     "values": {
      "2019 Round 1st Pick -> Resulted in drafting: T.J. Hockenson (TE)": 2144,
-     "2019 Round 1st Pick": 0
+     "2019 Round 1st Pick -> Resulted in drafting: Miles Sanders (RB)": 1408
     },
     "tiers": {
      "2019 Round 1st Pick -> Resulted in drafting: T.J. Hockenson (TE)": "Mid"
@@ -4890,12 +4890,12 @@
     }
    }
   },
-  "Branden's League||2020||6/14/2020||Donkey punchers 2.0 (SoHigh420) received: [2020 Round 1st Pick] <---> Leno'S Team (Leno) received: [2021 Round 1st Pick]": {
+  "Branden's League||2020||6/14/2020||Donkey punchers 2.0 (SoHigh420) received: [2020 Round 1st Pick] <---> Leno'S Team (Leno) received: [2021 Round 1st Pick -> Resulted in drafting: Trey Sermon (RB)]": {
    "trade_day": {
     "as_of": "2020-06-12",
     "values": {
      "2020 Round 1st Pick": 0,
-     "2021 Round 1st Pick": 2042
+     "2021 Round 1st Pick -> Resulted in drafting: Trey Sermon (RB)": 2042
     }
    },
    "grade": {
@@ -4903,7 +4903,7 @@
     "as_of": "2024-05-31",
     "values": {
      "2020 Round 1st Pick": 0,
-     "2021 Round 1st Pick": 0
+     "2021 Round 1st Pick -> Resulted in drafting: Trey Sermon (RB)": 12
     }
    },
    "deal": {
@@ -4911,7 +4911,7 @@
     "as_of": "2020-06-12",
     "values": {
      "2020 Round 1st Pick": 2413,
-     "2021 Round 1st Pick": 2042
+     "2021 Round 1st Pick -> Resulted in drafting: Trey Sermon (RB)": 2042
     },
     "tiers": {
      "2020 Round 1st Pick": "Mid"
@@ -4923,11 +4923,11 @@
     "as_of": "2024-05-31",
     "values": {
      "2020 Round 1st Pick": 0,
-     "2021 Round 1st Pick": 0
+     "2021 Round 1st Pick -> Resulted in drafting: Trey Sermon (RB)": 12
     },
     "tiers": {
      "2020 Round 1st Pick": "Mid",
-     "2021 Round 1st Pick": "Early"
+     "2021 Round 1st Pick -> Resulted in drafting: Trey Sermon (RB)": "Early"
     }
    }
   },
@@ -5046,13 +5046,13 @@
     }
    }
   },
-  "Branden's League||2020||7/7/2020||Smokers Haven (SmokersHaven) received: [2021 Round 2nd Pick] <---> Jarvis's Team (Jarvis1983) received: [Sammy Watkins (WR), 2021 Round 3rd Pick]": {
+  "Branden's League||2020||7/7/2020||Smokers Haven (SmokersHaven) received: [2021 Round 2nd Pick] <---> Jarvis's Team (Jarvis1983) received: [Sammy Watkins (WR), 2021 Round 3rd Pick -> Resulted in drafting: Dyami Brown (WR)]": {
    "trade_day": {
     "as_of": "2020-07-03",
     "values": {
      "2021 Round 2nd Pick": 306,
      "Sammy Watkins (WR)": 271,
-     "2021 Round 3rd Pick": 58
+     "2021 Round 3rd Pick -> Resulted in drafting: Dyami Brown (WR)": 58
     }
    },
    "grade": {
@@ -5061,7 +5061,7 @@
     "values": {
      "2021 Round 2nd Pick": 0,
      "Sammy Watkins (WR)": 1,
-     "2021 Round 3rd Pick": 0
+     "2021 Round 3rd Pick -> Resulted in drafting: Dyami Brown (WR)": 6
     }
    },
    "deal": {
@@ -5070,7 +5070,7 @@
     "values": {
      "2021 Round 2nd Pick": 306,
      "Sammy Watkins (WR)": 271,
-     "2021 Round 3rd Pick": 58
+     "2021 Round 3rd Pick -> Resulted in drafting: Dyami Brown (WR)": 58
     },
     "tiers": {}
    },
@@ -5081,11 +5081,11 @@
     "values": {
      "2021 Round 2nd Pick": 0,
      "Sammy Watkins (WR)": 1,
-     "2021 Round 3rd Pick": 0
+     "2021 Round 3rd Pick -> Resulted in drafting: Dyami Brown (WR)": 6
     },
     "tiers": {
      "2021 Round 2nd Pick": "Late",
-     "2021 Round 3rd Pick": "Late"
+     "2021 Round 3rd Pick -> Resulted in drafting: Dyami Brown (WR)": "Late"
     }
    }
   },
@@ -5318,7 +5318,7 @@
     }
    }
   },
-  "Branden's League||2022||5/14/2022||Smokers Haven (SmokersHaven) received: [2022 Round 1st Pick -> Resulted in drafting: Dameon Pierce (RB), 2022 Round 3rd Pick -> Resulted in drafting: Jalen Tolbert (WR), 2022 Round 4th Pick -> Resulted in drafting: Tyrion Davis-Price (RB)] <---> Fish's Team (DERRICKFISH) received: [2022 Round 1st Pick -> Resulted in drafting: Chris Olave (WR), 2022 Round 2nd Pick]": {
+  "Branden's League||2022||5/14/2022||Smokers Haven (SmokersHaven) received: [2022 Round 1st Pick -> Resulted in drafting: Dameon Pierce (RB), 2022 Round 3rd Pick -> Resulted in drafting: Jalen Tolbert (WR), 2022 Round 4th Pick -> Resulted in drafting: Tyrion Davis-Price (RB)] <---> Fish's Team (DERRICKFISH) received: [2022 Round 1st Pick -> Resulted in drafting: Chris Olave (WR), 2022 Round 2nd Pick -> Resulted in drafting: Jahan Dotson (WR)]": {
    "trade_day": {
     "as_of": "2022-05-13",
     "values": {
@@ -5326,7 +5326,7 @@
      "2022 Round 3rd Pick -> Resulted in drafting: Jalen Tolbert (WR)": 64,
      "2022 Round 4th Pick -> Resulted in drafting: Tyrion Davis-Price (RB)": 17,
      "2022 Round 1st Pick -> Resulted in drafting: Chris Olave (WR)": 3136,
-     "2022 Round 2nd Pick": 371
+     "2022 Round 2nd Pick -> Resulted in drafting: Jahan Dotson (WR)": 371
     }
    },
    "grade": {
@@ -5337,7 +5337,7 @@
      "2022 Round 3rd Pick -> Resulted in drafting: Jalen Tolbert (WR)": 53,
      "2022 Round 4th Pick -> Resulted in drafting: Tyrion Davis-Price (RB)": 1,
      "2022 Round 1st Pick -> Resulted in drafting: Chris Olave (WR)": 4035,
-     "2022 Round 2nd Pick": 0
+     "2022 Round 2nd Pick -> Resulted in drafting: Jahan Dotson (WR)": 14
     }
    },
    "deal": {
@@ -5348,14 +5348,14 @@
      "2022 Round 3rd Pick -> Resulted in drafting: Jalen Tolbert (WR)": 99,
      "2022 Round 4th Pick -> Resulted in drafting: Tyrion Davis-Price (RB)": 23,
      "2022 Round 1st Pick -> Resulted in drafting: Chris Olave (WR)": 1242,
-     "2022 Round 2nd Pick": 174
+     "2022 Round 2nd Pick -> Resulted in drafting: Jahan Dotson (WR)": 174
     },
     "tiers": {
      "2022 Round 1st Pick -> Resulted in drafting: Dameon Pierce (RB)": "Early",
      "2022 Round 3rd Pick -> Resulted in drafting: Jalen Tolbert (WR)": "Early",
      "2022 Round 4th Pick -> Resulted in drafting: Tyrion Davis-Price (RB)": "Early",
      "2022 Round 1st Pick -> Resulted in drafting: Chris Olave (WR)": "Late",
-     "2022 Round 2nd Pick": "Late"
+     "2022 Round 2nd Pick -> Resulted in drafting: Jahan Dotson (WR)": "Late"
     }
    },
    "final": {
@@ -5367,14 +5367,14 @@
      "2022 Round 3rd Pick -> Resulted in drafting: Jalen Tolbert (WR)": 53,
      "2022 Round 4th Pick -> Resulted in drafting: Tyrion Davis-Price (RB)": 1,
      "2022 Round 1st Pick -> Resulted in drafting: Chris Olave (WR)": 4035,
-     "2022 Round 2nd Pick": 0
+     "2022 Round 2nd Pick -> Resulted in drafting: Jahan Dotson (WR)": 14
     },
     "tiers": {
      "2022 Round 1st Pick -> Resulted in drafting: Dameon Pierce (RB)": "Early",
      "2022 Round 3rd Pick -> Resulted in drafting: Jalen Tolbert (WR)": "Early",
      "2022 Round 4th Pick -> Resulted in drafting: Tyrion Davis-Price (RB)": "Early",
      "2022 Round 1st Pick -> Resulted in drafting: Chris Olave (WR)": "Late",
-     "2022 Round 2nd Pick": "Late"
+     "2022 Round 2nd Pick -> Resulted in drafting: Jahan Dotson (WR)": "Late"
     }
    }
   },
@@ -5839,12 +5839,12 @@
     }
    }
   },
-  "Branden's League||2023||3/24/2023||Killer Cardinals (TheCards) received: [2023 Round 1st Pick -> Resulted in drafting: Bijan Robinson (RB)] <---> Fish's Team (DERRICKFISH) received: [2023 Round 1st Pick, 2024 Round 1st Pick -> Resulted in drafting: Xavier Worthy (WR), 2025 Round 1st Pick -> Resulted in drafting: Emeka Egbuka (WR)]": {
+  "Branden's League||2023||3/24/2023||Killer Cardinals (TheCards) received: [2023 Round 1st Pick -> Resulted in drafting: Bijan Robinson (RB)] <---> Fish's Team (DERRICKFISH) received: [2023 Round 1st Pick -> Resulted in drafting: Zay Flowers (WR), 2024 Round 1st Pick -> Resulted in drafting: Xavier Worthy (WR), 2025 Round 1st Pick -> Resulted in drafting: Emeka Egbuka (WR)]": {
    "trade_day": {
     "as_of": "2023-03-24",
     "values": {
      "2023 Round 1st Pick -> Resulted in drafting: Bijan Robinson (RB)": 3017,
-     "2023 Round 1st Pick": 3017,
+     "2023 Round 1st Pick -> Resulted in drafting: Zay Flowers (WR)": 3017,
      "2024 Round 1st Pick -> Resulted in drafting: Xavier Worthy (WR)": 2268,
      "2025 Round 1st Pick -> Resulted in drafting: Emeka Egbuka (WR)": 1572
     }
@@ -5854,26 +5854,26 @@
     "as_of": "2023-03-24",
     "values": {
      "2023 Round 1st Pick -> Resulted in drafting: Bijan Robinson (RB)": 5357,
-     "2023 Round 1st Pick": 1156,
+     "2023 Round 1st Pick -> Resulted in drafting: Zay Flowers (WR)": 1156,
      "2024 Round 1st Pick -> Resulted in drafting: Xavier Worthy (WR)": 2268,
      "2025 Round 1st Pick -> Resulted in drafting: Emeka Egbuka (WR)": 1572
     },
     "tiers": {
      "2023 Round 1st Pick -> Resulted in drafting: Bijan Robinson (RB)": "Early",
-     "2023 Round 1st Pick": "Late"
+     "2023 Round 1st Pick -> Resulted in drafting: Zay Flowers (WR)": "Late"
     }
    },
    "now": {
     "as_of": "2026-11-28",
     "values": {
      "2023 Round 1st Pick -> Resulted in drafting: Bijan Robinson (RB)": 9536,
-     "2023 Round 1st Pick": 0,
+     "2023 Round 1st Pick -> Resulted in drafting: Zay Flowers (WR)": 5225,
      "2024 Round 1st Pick -> Resulted in drafting: Xavier Worthy (WR)": 822,
      "2025 Round 1st Pick -> Resulted in drafting: Emeka Egbuka (WR)": 5116
     },
     "tiers": {
      "2023 Round 1st Pick -> Resulted in drafting: Bijan Robinson (RB)": "Early",
-     "2023 Round 1st Pick": "Late",
+     "2023 Round 1st Pick -> Resulted in drafting: Zay Flowers (WR)": "Late",
      "2024 Round 1st Pick -> Resulted in drafting: Xavier Worthy (WR)": "Late",
      "2025 Round 1st Pick -> Resulted in drafting: Emeka Egbuka (WR)": "Mid"
     }
@@ -15123,11 +15123,11 @@
     "tiers": {}
    }
   },
-  "Hail Mary Jane Congregation||2019||12/23/2019||Leno's Team (Leno) received: [2020 Round 2nd Pick, 2021 Round 1st Pick] <---> Easy-E_lliott received: [2020 Round 1st Pick -> Resulted in drafting: Justin Jefferson (WR)]": {
+  "Hail Mary Jane Congregation||2019||12/23/2019||Leno's Team (Leno) received: [2020 Round 2nd Pick -> Resulted in drafting: Joe Burrow (QB), 2021 Round 1st Pick] <---> Easy-E_lliott received: [2020 Round 1st Pick -> Resulted in drafting: Justin Jefferson (WR)]": {
    "trade_day": {
     "as_of": "2019-11-17",
     "values": {
-     "2020 Round 2nd Pick": 565,
+     "2020 Round 2nd Pick -> Resulted in drafting: Joe Burrow (QB)": 565,
      "2021 Round 1st Pick": 1815,
      "2020 Round 1st Pick -> Resulted in drafting: Justin Jefferson (WR)": 2400
     }
@@ -15136,7 +15136,7 @@
     "mark": "2024-06-01",
     "as_of": "2024-05-31",
     "values": {
-     "2020 Round 2nd Pick": 0,
+     "2020 Round 2nd Pick -> Resulted in drafting: Joe Burrow (QB)": 3742,
      "2021 Round 1st Pick": 0,
      "2020 Round 1st Pick -> Resulted in drafting: Justin Jefferson (WR)": 10089
     }
@@ -15145,12 +15145,12 @@
     "v": 2,
     "as_of": "2019-11-17",
     "values": {
-     "2020 Round 2nd Pick": 533,
+     "2020 Round 2nd Pick -> Resulted in drafting: Joe Burrow (QB)": 533,
      "2021 Round 1st Pick": 1815,
      "2020 Round 1st Pick -> Resulted in drafting: Justin Jefferson (WR)": 1403
     },
     "tiers": {
-     "2020 Round 2nd Pick": "Mid",
+     "2020 Round 2nd Pick -> Resulted in drafting: Joe Burrow (QB)": "Mid",
      "2020 Round 1st Pick -> Resulted in drafting: Justin Jefferson (WR)": "Late"
     }
    },
@@ -15159,12 +15159,12 @@
     "mark": "2024-06-01",
     "as_of": "2024-05-31",
     "values": {
-     "2020 Round 2nd Pick": 0,
+     "2020 Round 2nd Pick -> Resulted in drafting: Joe Burrow (QB)": 3742,
      "2021 Round 1st Pick": 0,
      "2020 Round 1st Pick -> Resulted in drafting: Justin Jefferson (WR)": 10089
     },
     "tiers": {
-     "2020 Round 2nd Pick": "Mid",
+     "2020 Round 2nd Pick -> Resulted in drafting: Joe Burrow (QB)": "Mid",
      "2021 Round 1st Pick": "Early",
      "2020 Round 1st Pick -> Resulted in drafting: Justin Jefferson (WR)": "Late"
     }
@@ -16086,7 +16086,7 @@
     }
    }
   },
-  "Hail Mary Jane Congregation||2020||6/29/2020||Beats by J (Jarvis1983) received: [Bryan Edwards (WR), 2021 Round 2nd Pick, 2022 Round 1st Pick -> Resulted in drafting: Breece Hall (RB), 2023 Round 2nd Pick -> Resulted in drafting: Tank Bigsby (RB), 2023 Round 3rd Pick -> Resulted in drafting: Cedric Tillman (WR)] <---> AJK's People Eaters 420 (Peopleaters420) received: [Benny Snell (RB), Raheem Mostert (RB), Tyrell Williams (WR), Jarvis Landry (WR), 2021 Round 4th Pick, 2021 Round 5th Pick, 2022 Round 4th Pick, 2022 Round 5th Pick, 2023 Round 4th Pick -> Resulted in drafting: Will Levis (QB), 2023 Round 5th Pick -> Resulted in drafting: Zack Kuntz (TE)]": {
+  "Hail Mary Jane Congregation||2020||6/29/2020||Beats by J (Jarvis1983) received: [Bryan Edwards (WR), 2021 Round 2nd Pick, 2022 Round 1st Pick -> Resulted in drafting: Breece Hall (RB), 2023 Round 2nd Pick -> Resulted in drafting: Tank Bigsby (RB), 2023 Round 3rd Pick -> Resulted in drafting: Cedric Tillman (WR)] <---> AJK's People Eaters 420 (Peopleaters420) received: [Benny Snell (RB), Raheem Mostert (RB), Tyrell Williams (WR), Jarvis Landry (WR), 2021 Round 4th Pick, 2021 Round 5th Pick, 2022 Round 4th Pick, 2022 Round 5th Pick -> Resulted in drafting: KaVontae Turpin (WR), 2023 Round 4th Pick -> Resulted in drafting: Will Levis (QB), 2023 Round 5th Pick -> Resulted in drafting: Zack Kuntz (TE)]": {
    "trade_day": {
     "as_of": "2020-06-26",
     "values": {
@@ -16102,7 +16102,7 @@
      "2021 Round 4th Pick": 23,
      "2021 Round 5th Pick": 9,
      "2022 Round 4th Pick": 23,
-     "2022 Round 5th Pick": 9,
+     "2022 Round 5th Pick -> Resulted in drafting: KaVontae Turpin (WR)": 9,
      "2023 Round 4th Pick -> Resulted in drafting: Will Levis (QB)": 23,
      "2023 Round 5th Pick -> Resulted in drafting: Zack Kuntz (TE)": 9
     }
@@ -16123,7 +16123,7 @@
      "2021 Round 4th Pick": 0,
      "2021 Round 5th Pick": 0,
      "2022 Round 4th Pick": 0,
-     "2022 Round 5th Pick": 0,
+     "2022 Round 5th Pick -> Resulted in drafting: KaVontae Turpin (WR)": 0,
      "2023 Round 4th Pick -> Resulted in drafting: Will Levis (QB)": 60,
      "2023 Round 5th Pick -> Resulted in drafting: Zack Kuntz (TE)": 5
     }
@@ -16144,7 +16144,7 @@
      "2021 Round 4th Pick": 23,
      "2021 Round 5th Pick": 9,
      "2022 Round 4th Pick": 23,
-     "2022 Round 5th Pick": 9,
+     "2022 Round 5th Pick -> Resulted in drafting: KaVontae Turpin (WR)": 9,
      "2023 Round 4th Pick -> Resulted in drafting: Will Levis (QB)": 23,
      "2023 Round 5th Pick -> Resulted in drafting: Zack Kuntz (TE)": 9
     },
@@ -16167,7 +16167,7 @@
      "2021 Round 4th Pick": 0,
      "2021 Round 5th Pick": 0,
      "2022 Round 4th Pick": 0,
-     "2022 Round 5th Pick": 0,
+     "2022 Round 5th Pick -> Resulted in drafting: KaVontae Turpin (WR)": 0,
      "2023 Round 4th Pick -> Resulted in drafting: Will Levis (QB)": 60,
      "2023 Round 5th Pick -> Resulted in drafting: Zack Kuntz (TE)": 5
     },
@@ -16179,24 +16179,24 @@
      "2021 Round 4th Pick": "Mid",
      "2021 Round 5th Pick": "Mid",
      "2022 Round 4th Pick": "Mid",
-     "2022 Round 5th Pick": "Mid",
+     "2022 Round 5th Pick -> Resulted in drafting: KaVontae Turpin (WR)": "Mid",
      "2023 Round 4th Pick -> Resulted in drafting: Will Levis (QB)": "Late",
      "2023 Round 5th Pick -> Resulted in drafting: Zack Kuntz (TE)": "Late"
     }
    }
   },
-  "Hail Mary Jane Congregation||2020||6/8/2020||Beats by J (Jarvis1983) received: [Nick Foles (QB), 2020 Round 2nd Pick, 2021 Round 2nd Pick, 2022 Round 3rd Pick -> Resulted in drafting: Jelani Woods (TE)] <---> AJK's People Eaters 420 (Peopleaters420) received: [Philip Rivers (QB), Alshon Jeffery (WR), Irv Smith (TE), 2020 Round 4th Pick, 2020 Round 5th Pick -> Resulted in drafting: Eno Benjamin (RB), 2021 Round 4th Pick]": {
+  "Hail Mary Jane Congregation||2020||6/8/2020||Beats by J (Jarvis1983) received: [Nick Foles (QB), 2020 Round 2nd Pick -> Resulted in drafting: Henry Ruggs (WR), 2021 Round 2nd Pick, 2022 Round 3rd Pick -> Resulted in drafting: Jelani Woods (TE)] <---> AJK's People Eaters 420 (Peopleaters420) received: [Philip Rivers (QB), Alshon Jeffery (WR), Irv Smith (TE), 2020 Round 4th Pick -> Resulted in drafting: Jalen Hurts (QB), 2020 Round 5th Pick -> Resulted in drafting: Eno Benjamin (RB), 2021 Round 4th Pick]": {
    "trade_day": {
     "as_of": "2020-06-05",
     "values": {
      "Nick Foles (QB)": 24,
-     "2020 Round 2nd Pick": 0,
+     "2020 Round 2nd Pick -> Resulted in drafting: Henry Ruggs (WR)": 1915,
      "2021 Round 2nd Pick": 313,
      "2022 Round 3rd Pick -> Resulted in drafting: Jelani Woods (TE)": 59,
      "Philip Rivers (QB)": 77,
      "Alshon Jeffery (WR)": 197,
      "Irv Smith (TE)": 391,
-     "2020 Round 4th Pick": 0,
+     "2020 Round 4th Pick -> Resulted in drafting: Jalen Hurts (QB)": 48,
      "2020 Round 5th Pick -> Resulted in drafting: Eno Benjamin (RB)": 65,
      "2021 Round 4th Pick": 23
     }
@@ -16206,13 +16206,13 @@
     "as_of": "2023-06-02",
     "values": {
      "Nick Foles (QB)": 2,
-     "2020 Round 2nd Pick": 0,
+     "2020 Round 2nd Pick -> Resulted in drafting: Henry Ruggs (WR)": 0,
      "2021 Round 2nd Pick": 0,
      "2022 Round 3rd Pick -> Resulted in drafting: Jelani Woods (TE)": 109,
      "Philip Rivers (QB)": 0,
      "Alshon Jeffery (WR)": 0,
      "Irv Smith (TE)": 49,
-     "2020 Round 4th Pick": 0,
+     "2020 Round 4th Pick -> Resulted in drafting: Jalen Hurts (QB)": 4985,
      "2020 Round 5th Pick -> Resulted in drafting: Eno Benjamin (RB)": 6,
      "2021 Round 4th Pick": 0
     }
@@ -16222,18 +16222,18 @@
     "as_of": "2020-06-05",
     "values": {
      "Nick Foles (QB)": 24,
-     "2020 Round 2nd Pick": 432,
+     "2020 Round 2nd Pick -> Resulted in drafting: Henry Ruggs (WR)": 432,
      "2021 Round 2nd Pick": 313,
      "2022 Round 3rd Pick -> Resulted in drafting: Jelani Woods (TE)": 59,
      "Philip Rivers (QB)": 77,
      "Alshon Jeffery (WR)": 197,
      "Irv Smith (TE)": 391,
-     "2020 Round 4th Pick": 29,
+     "2020 Round 4th Pick -> Resulted in drafting: Jalen Hurts (QB)": 29,
      "2020 Round 5th Pick -> Resulted in drafting: Eno Benjamin (RB)": 11,
      "2021 Round 4th Pick": 23
     },
     "tiers": {
-     "2020 Round 4th Pick": "Mid",
+     "2020 Round 4th Pick -> Resulted in drafting: Jalen Hurts (QB)": "Mid",
      "2020 Round 5th Pick -> Resulted in drafting: Eno Benjamin (RB)": "Mid"
     }
    },
@@ -16243,26 +16243,26 @@
     "as_of": "2023-06-02",
     "values": {
      "Nick Foles (QB)": 2,
-     "2020 Round 2nd Pick": 0,
+     "2020 Round 2nd Pick -> Resulted in drafting: Henry Ruggs (WR)": 0,
      "2021 Round 2nd Pick": 0,
      "2022 Round 3rd Pick -> Resulted in drafting: Jelani Woods (TE)": 109,
      "Philip Rivers (QB)": 0,
      "Alshon Jeffery (WR)": 0,
      "Irv Smith (TE)": 49,
-     "2020 Round 4th Pick": 0,
+     "2020 Round 4th Pick -> Resulted in drafting: Jalen Hurts (QB)": 4985,
      "2020 Round 5th Pick -> Resulted in drafting: Eno Benjamin (RB)": 6,
      "2021 Round 4th Pick": 0
     },
     "tiers": {
      "2021 Round 2nd Pick": "Early",
      "2022 Round 3rd Pick -> Resulted in drafting: Jelani Woods (TE)": "Early",
-     "2020 Round 4th Pick": "Mid",
+     "2020 Round 4th Pick -> Resulted in drafting: Jalen Hurts (QB)": "Mid",
      "2020 Round 5th Pick -> Resulted in drafting: Eno Benjamin (RB)": "Mid",
      "2021 Round 4th Pick": "Mid"
     }
    }
   },
-  "Hail Mary Jane Congregation||2020||6/9/2020||Beats by J (Jarvis1983) received: [O.J. Howard (TE), Philadelphia Eagles (D/ST), 2020 Round 2nd Pick, 2021 Round 3rd Pick, 2021 Round 4th Pick] <---> AJK's People Eaters 420 (Peopleaters420) received: [Duke Johnson (RB), Sammy Watkins (WR), 2020 Round 3rd Pick]": {
+  "Hail Mary Jane Congregation||2020||6/9/2020||Beats by J (Jarvis1983) received: [O.J. Howard (TE), Philadelphia Eagles (D/ST), 2020 Round 2nd Pick, 2021 Round 3rd Pick, 2021 Round 4th Pick] <---> AJK's People Eaters 420 (Peopleaters420) received: [Duke Johnson (RB), Sammy Watkins (WR), 2020 Round 3rd Pick -> Resulted in drafting: Justin Herbert (QB)]": {
    "trade_day": {
     "as_of": "2020-06-05",
     "values": {
@@ -16273,7 +16273,7 @@
      "2021 Round 4th Pick": 23,
      "Duke Johnson (RB)": 161,
      "Sammy Watkins (WR)": 302,
-     "2020 Round 3rd Pick": 0
+     "2020 Round 3rd Pick -> Resulted in drafting: Justin Herbert (QB)": 248
     }
    },
    "grade": {
@@ -16287,7 +16287,7 @@
      "2021 Round 4th Pick": 0,
      "Duke Johnson (RB)": 2,
      "Sammy Watkins (WR)": 2,
-     "2020 Round 3rd Pick": 0
+     "2020 Round 3rd Pick -> Resulted in drafting: Justin Herbert (QB)": 3529
     }
    },
    "deal": {
@@ -16301,10 +16301,10 @@
      "2021 Round 4th Pick": 23,
      "Duke Johnson (RB)": 161,
      "Sammy Watkins (WR)": 302,
-     "2020 Round 3rd Pick": 74
+     "2020 Round 3rd Pick -> Resulted in drafting: Justin Herbert (QB)": 74
     },
     "tiers": {
-     "2020 Round 3rd Pick": "Mid"
+     "2020 Round 3rd Pick -> Resulted in drafting: Justin Herbert (QB)": "Mid"
     }
    },
    "final": {
@@ -16319,12 +16319,12 @@
      "2021 Round 4th Pick": 0,
      "Duke Johnson (RB)": 2,
      "Sammy Watkins (WR)": 2,
-     "2020 Round 3rd Pick": 0
+     "2020 Round 3rd Pick -> Resulted in drafting: Justin Herbert (QB)": 3529
     },
     "tiers": {
      "2021 Round 3rd Pick": "Early",
      "2021 Round 4th Pick": "Early",
-     "2020 Round 3rd Pick": "Mid"
+     "2020 Round 3rd Pick -> Resulted in drafting: Justin Herbert (QB)": "Mid"
     }
    }
   },

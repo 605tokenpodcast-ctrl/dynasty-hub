@@ -1,0 +1,103 @@
+{
+ "_about": "Draft picks whose \"Resulted in drafting\" lineage was inferred (scripts/pick_slots.py), not read from a draft board link. confidence: high = the draft board slot proves it; medium = the board credits one pick of that round to the original owner.",
+ "inferred": [
+  {
+   "league": "Branden's League",
+   "year": 2021,
+   "round": 3,
+   "orig": "smokers haven",
+   "team": "jarvisevans",
+   "player": "Dyami Brown (WR)",
+   "confidence": "medium",
+   "method": "board-original-owner",
+   "reason": "the draft board credits exactly one round 3 pick to smokers haven, made by jarvisevans",
+   "dates": [
+    "7/7/2020"
+   ]
+  },
+  {
+   "league": "Branden's League",
+   "year": 2022,
+   "round": 2,
+   "orig": "smokers haven",
+   "team": "derrickfish",
+   "player": "Jahan Dotson (WR)",
+   "confidence": "high",
+   "method": "draft-slot",
+   "reason": "smokers haven's slot is 9, so its round 2 pick was #19, made by derrickfish",
+   "dates": [
+    "5/14/2022"
+   ]
+  },
+  {
+   "league": "Branden's League",
+   "year": 2023,
+   "round": 1,
+   "orig": "killercards",
+   "team": "derrickfish",
+   "player": "Zay Flowers (WR)",
+   "confidence": "medium",
+   "method": "board-original-owner",
+   "reason": "the draft board credits exactly one round 1 pick to killercards, made by derrickfish",
+   "dates": [
+    "3/24/2023"
+   ]
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2020,
+   "round": 2,
+   "orig": "michaelpacheco",
+   "team": "jayleno",
+   "player": "Joe Burrow (QB)",
+   "confidence": "high",
+   "method": "draft-slot",
+   "reason": "michaelpacheco's slot is 5, so its round 2 pick was #17, made by jayleno",
+   "dates": [
+    "12/23/2019"
+   ]
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2020,
+   "round": 2,
+   "orig": "burntcooks",
+   "team": "jarvisevans",
+   "player": "Henry Ruggs (WR)",
+   "confidence": "high",
+   "method": "draft-slot",
+   "reason": "burntcooks's slot is 2, so its round 2 pick was #14, made by jarvisevans",
+   "dates": [
+    "6/8/2020"
+   ]
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2020,
+   "round": 4,
+   "orig": "jarvisevans",
+   "team": "burntcooks",
+   "player": "Jalen Hurts (QB)",
+   "confidence": "high",
+   "method": "draft-slot",
+   "reason": "jarvisevans's slot is 6, so its round 4 pick was #42, made by burntcooks",
+   "dates": [
+    "6/8/2020"
+   ]
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2020,
+   "round": 3,
+   "orig": "jarvisevans",
+   "team": "burntcooks",
+   "player": "Justin Herbert (QB)",
+   "confidence": "high",
+   "method": "draft-slot",
+   "reason": "jarvisevans's slot is 6, so its round 3 pick was #30, made by burntcooks",
+   "dates": [
+    "6/9/2020"
+   ]
+  }
+ ]
+}

@@ -144,8 +144,8 @@ function buildStaticSummary() {
         if (current.length) lines.push('Current records: ' + current.join('; '));
         // The JSON is not in date order, so sort before picking the newest
         const recent = trades.sort((a, b) => tradeTimestamp(b) - tradeTimestamp(a)).slice(0, 8)
-            .map(r => `${r[1]}: ${chatTradeText(r[4], p.name)}`);
-        if (recent.length) lines.push('Recent trades (newest first; each item shows its FantasyCalc value today, drafted picks count as the player taken):\n' + recent.join('\n'));
+            .map(r => `${r[1]}: ${chatTradeText(r, p.name)}`);
+        if (recent.length) lines.push('Recent trades (newest first; drafted picks show the player taken; Deal = fair on the trade date, Outcome = how it played out, "so far" while its window is open, letters per side as on the Trades tab):\n' + recent.join('\n'));
     });
 
     lines.push(...chatPickValueLines());
@@ -243,8 +243,8 @@ function chatAwardLines() {
     const hub = buildHubData();
     const leagues = [...new Set(Object.values(hub.seasons).map(s => s.league))].sort();
     const lines = ['## Awards (same as the site\'s Awards tab; the bad ones count too)',
-        'Career: Elo = current all-time Elo rating; Ring Rate = titles per finished season; Ice Veins = playoff win% minus regular-season win%; All-Play = win% vs every team every week; Sacko Collector = most last places; Cursed Career = most points against; Iron Man = most seasons; Trade Shark = best hindsight trade value at today\'s values (negative = got fleeced); HOF Coach = best career Lineup IQ (actual / best possible points).',
-        'Season: Fraud = #1 seed that lost its first playoff game; Cinderella = champion from the lowest seed; Cursed = most points against; Improved = biggest jump in win%; Mr. Average = closest to .500 and median points; Trade Baron = most trades (net value today); Coach = best Lineup IQ; MVP = most starting points by one player for one team; Waiver Wizard = most starting points from pickups; Big Spender = most FAAB. Last place is in the season finishes above.',
+        'Career: Elo = current all-time Elo rating; Ring Rate = titles per finished season; Ice Veins = playoff win% minus regular-season win%; All-Play = win% vs every team every week; Sacko Collector = most last places; Cursed Career = most points against; Iron Man = most seasons; Trade Shark = best average outcome-grade margin on finished trades (negative = got fleeced; deal margin breaks ties); HOF Coach = best career Lineup IQ (actual / best possible points).',
+        'Season: Fraud = #1 seed that lost its first playoff game; Cinderella = champion from the lowest seed; Cursed = most points against; Improved = biggest jump in win%; Mr. Average = closest to .500 and median points; Trade Baron = most trades (with their net grade margin); Coach = best Lineup IQ; MVP = most starting points by one player for one team; Waiver Wizard = most starting points from pickups; Big Spender = most FAAB. Last place is in the season finishes above.',
         'Weekly: Belt = top score; Toilet = lowest score; Robbed = 2nd-best score and still lost; Lucky = won with a bottom-3 score; Upset = beat a team averaging more; Army = biggest share of a team score from one player; Blunder = lost, but the best lineup on the bench would have won; Waiver Hero = best game from a pickup.',
         '### Career, all leagues (top 3)', ...pick(careerAwards('ALL'), career, 3)];
     leagues.forEach(lg => {
@@ -297,13 +297,13 @@ function chatNextWeekLines(liveWeek) {
 
 // shortTradeItem: moved to utils.js
 
-// Whole trade in one compact line with values, so multi-pick trades are never cut off
-function chatTradeText(breakdown, leagueName) {
-    const sides = hindsightTrade(breakdown, leagueName);
-    if (!sides.length) return String(breakdown || '');
-    return sides.map(sd => `${sd.owner} got ${sd.items.length
-        ? sd.items.map(i => `${shortTradeItem(i.label)} [${Math.round(i.value)}]`).join(', ')
-        : 'nothing'} (total ${Math.round(sd.value)})`).join(' / ');
+// Whole trade in one compact line with its deal and outcome grades, so multi-pick trades are never cut off
+function chatTradeText(r, leagueName) {
+    const sides = hindsightTrade(r[4], leagueName);
+    if (!sides.length) return String(r[4] || '');
+    const items = sides.map(sd => `${sd.owner} got ${sd.items.length ? sd.items.map(i => shortTradeItem(i.label)).join(', ') : 'nothing'}`).join(' / ');
+    const ts = tradeTimestamp(r);
+    return `${items} — ${tradeGradeText({ deal: dealGrade(r, leagueName, ts), outcome: outcomeGrade(r, leagueName, ts) })}`;
 }
 
 // Future draft pick values per value format, by year, round and early/mid/late slot

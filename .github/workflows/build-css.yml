@@ -27,7 +27,11 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      # Latest main, not the pushed commit: runs are queued one at a time, so a later run fixes up a CSS an earlier
+      # run built from an older tree
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref_name }}
 
       - uses: actions/setup-node@v5
         with:

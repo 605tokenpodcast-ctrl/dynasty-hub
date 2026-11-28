@@ -159,10 +159,7 @@ function gradeBadge(letter, title = '') {
 
 // "🦈 X fleeced (won by 76%)", "✅ X won by 18%", "⚖️ Even (±3%)": fleeced = an A+, even = a B for both
 function gradeVerdict(sides) {
-    const best = [...sides].sort((a, b) => b.margin - a.margin)[0];
-    const pct = Math.round(best.margin * 100);
-    const letter = marginLetter(best.margin);
-    return letter === 'B' ? `⚖️ Even${pct ? ` (±${pct}%)` : ''}` : letter === GRADE_LETTER_STEPS[0][1] ? `🦈 ${escHtml(best.owner)} fleeced (won by ${pct}%)` : `✅ ${escHtml(best.owner)} won by ${pct}%`;
+    return escHtml(gradeVerdictText(sides));
 }
 
 const shortDate = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });

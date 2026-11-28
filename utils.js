@@ -218,13 +218,15 @@ function gazettePlainText(md) {
         .trim();
 }
 
+// Season Review badge: the trade's outcome grade (marked "So far" until it's final), or its deal grade before the
+// outcome has anything to count; same wording and letters as the Trades tab
 function hindsightBadge(t) {
-    const sorted = [...t.sides].sort((a, b) => b.value - a.value);
-    if (sorted.length < 2 || !sorted[0].value) return '<span class="text-slate-500">• no value data</span>';
-    const share = sorted[0].value / (sorted.reduce((a, b) => a + b.value, 0) || 1);
-    const verdict = share >= 0.65 ? 'Fleeced' : share >= 0.55 ? 'Won' : 'Even';
-    return `<span class="ml-1 bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 px-1.5 py-0.5 rounded font-bold">🔎 ${verdict === 'Even' ? 'Even trade' : `${escHtml(sorted[0].owner)} ${verdict}`}</span>
-        <span class="text-slate-500">${t.sides.map(s => `${escHtml(s.owner)} ${Math.round(s.value).toLocaleString()}`).join(' vs ')}</span>`;
+    const h = tradeHeadlineGrade(hubTradeGrades(t));
+    if (!h) return '<span class="text-slate-500">• not graded</span>';
+    const label = h.kind === 'deal' ? '🤝 Deal: ' : h.progress ? '📈 So far: ' : '📈 ';
+    const tip = h.kind === 'deal' ? 'Deal grade: was it fair on the trade date (see the Trades tab)' : h.progress ? 'Outcome grade so far: the window is still open (see the Trades tab)' : 'Final outcome grade (see the Trades tab)';
+    return `<span class="ml-1 bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 px-1.5 py-0.5 rounded font-bold" title="${tip}">${label}${escHtml(gradeVerdictText(h.g.sides))}</span>
+        <span class="text-slate-500 ml-1">${h.g.sides.map(s => `${gradeBadge(s.letter)}${escHtml(s.owner)}`).join(' <span class="mx-1">vs</span> ')}</span>`;
 }
 
 function beltWhen(p) {

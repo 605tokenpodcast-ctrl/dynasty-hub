@@ -102,7 +102,7 @@ function buildHubData() {
             if (!r[3] || !r[4]) return;
             const sides = hindsightTrade(r[4], league);
             if (sides.length < 2) return;
-            trades.push({ league, season: parseInt(r[0], 10) || 0, date: r[1], weekNum: weekNumber(r[2]), ts: tradeTimestamp(r), raw: r[4], sides });
+            trades.push({ league, season: parseInt(r[0], 10) || 0, date: r[1], weekNum: weekNumber(r[2]), ts: tradeTimestamp(r), raw: r[4], row: r, sides });
         });
     });
 

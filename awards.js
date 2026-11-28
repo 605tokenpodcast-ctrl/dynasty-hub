@@ -298,12 +298,16 @@ function annualAwards(league, season) {
             A.average.push({ name: t.owner, value: `${t.w}-${t.l}${t.t ? '-' + t.t : ''}`, detail: `${t.pf.toFixed(1)} PF vs ${medPf.toFixed(1)} league median • ${lg}`, sort: -d });
         });
         const tc = {};
-        hub.trades.filter(t => t.league === lg && t.season === season).forEach(t => t.sides.forEach((s, i) => {
-            const other = t.sides.filter((_, j) => j !== i).reduce((a, b) => a + b.value, 0) / Math.max(1, t.sides.length - 1);
-            const x = tc[s.owner] = tc[s.owner] || { n: 0, net: 0 };
-            x.n++; x.net += s.value - other;
-        }));
-        Object.entries(tc).forEach(([o, x]) => A.baron.push({ name: o, value: `${x.n} trade${x.n > 1 ? 's' : ''}`, detail: `Net value today ${x.net >= 0 ? '+' : ''}${Math.round(x.net).toLocaleString()} • ${lg}`, sort: x.n + x.net / 1e6 }));
+        hub.trades.filter(t => t.league === lg && t.season === season).forEach(t => {
+            const h = tradeHeadlineGrade(hubTradeGrades(t));
+            t.sides.forEach((s, i) => {
+                const x = tc[s.owner] = tc[s.owner] || { n: 0, net: 0, graded: 0 };
+                x.n++;
+                const m = h && h.g.sides[i] && h.g.sides[i].margin;
+                if (typeof m === 'number') { x.net += m; x.graded++; }
+            });
+        });
+        Object.entries(tc).forEach(([o, x]) => A.baron.push({ name: o, value: `${x.n} trade${x.n > 1 ? 's' : ''}`, detail: `${x.graded ? `Net grade margin ${x.net >= 0 ? '+' : ''}${Math.round(x.net * 100)}% (outcome so far, else deal)` : 'Not graded yet'} • ${lg}`, sort: x.n + x.net / 1e6 }));
         lineupIqRows(lg, season).filter(r => r.weeks >= 6).forEach(r => {
             if (!hasNoBench(lg)) A.coach.push({ name: r.owner, value: pct1(r.iq), detail: `${r.perfect} perfect week${r.perfect === 1 ? '' : 's'}, ${r.left.toFixed(1)} pts left on bench • ${lg}`, sort: r.iq });
             if (r.mvpName) A.mvp.push({ name: r.mvpName, value: `${r.mvpPts.toFixed(1)} pts`, detail: `Started for ${r.owner} • ${pct1(r.mvpPts / (r.score || 1))} of the team's points • ${lg}`, sort: r.mvpPts });
@@ -332,7 +336,7 @@ function annualAwardCards(league, season) {
         awardCard('🎯', 'Most Cursed', 'Most points scored against', A.cursed),
         awardCard('📈', 'Most Improved', 'Biggest jump in win % from last season', A.improved, '', 'Needs 8+ games this season and last.'),
         awardCard('😐', 'Mr. Average', 'Closest to .500 and the league median points', A.average),
-        awardCard('🤝', 'Trade Baron', 'Most trades made (net value today in the detail)', A.baron),
+        awardCard('🤝', 'Trade Baron', 'Most trades made (net grade margin in the detail)', A.baron),
         awardCard('🧠', 'Coach of the Year', 'Best Lineup IQ: actual points over best possible', A.coach, 'Needs the weekly lineup data from the sync.'),
         awardCard('🌟', 'Season MVP', 'Most starting points by one player for one team', A.mvp, 'Needs the weekly lineup data from the sync.'),
         awardCard('🎣', 'Waiver Wizard', 'Most starting points from pickups', A.wizard, 'Needs the waiver data from the sync.'),
@@ -386,13 +390,23 @@ function careerAwards(league) {
         const leagueSeasons = Object.values(hub.seasons).filter(s => inLeague(s) && s.teams[o]).length;
         A.iron.push({ name: o, value: `${leagueSeasons} seasons`, detail: `Across ${p.leagues.size} league${p.leagues.size > 1 ? 's' : ''}`, sort: leagueSeasons });
     });
+    // Trade Shark: average outcome margin over finished trades (final outcome grade), deal margin as the tiebreak
     const tc = {};
-    hub.trades.filter(inLeague).forEach(t => t.sides.forEach((s, i) => {
-        const other = t.sides.filter((_, j) => j !== i).reduce((a, b) => a + b.value, 0) / Math.max(1, t.sides.length - 1);
-        const x = tc[s.owner] = tc[s.owner] || { n: 0, net: 0, won: 0 };
-        x.n++; x.net += s.value - other; if (s.value > other) x.won++;
-    }));
-    Object.entries(tc).filter(([, x]) => x.n >= 3).forEach(([o, x]) => A.shark.push({ name: o, value: `${x.net >= 0 ? '+' : ''}${Math.round(x.net).toLocaleString()}`, detail: `Won ${x.won} of ${x.n} trades in hindsight (today's values)`, sort: x.net }));
+    hub.trades.filter(inLeague).forEach(t => {
+        const g = hubTradeGrades(t), o = g.outcome;
+        if (o.status !== 'graded' || o.empty || !o.sides.length || o.sides[0].margin === undefined) return;
+        o.sides.forEach((s, i) => {
+            const x = tc[s.owner] = tc[s.owner] || { n: 0, margin: 0, won: 0, deal: 0, dealN: 0 };
+            x.n++; x.margin += s.margin; if (marginLetter(s.margin) !== 'B' && s.margin > 0) x.won++;
+            const d = g.deal.status === 'graded' && g.deal.sides[i];
+            if (d) { x.deal += d.margin; x.dealN++; }
+        });
+    });
+    const signedPct = m => `${m >= 0 ? '+' : ''}${Math.round(m * 100)}%`;
+    Object.entries(tc).filter(([, x]) => x.n >= 3).forEach(([o, x]) => {
+        const avg = x.margin / x.n, deal = x.dealN ? x.deal / x.dealN : 0;
+        A.shark.push({ name: o, value: `${signedPct(avg)} avg`, detail: `Won ${x.won} of ${x.n} finished trades (outcome grade)${x.dealN ? ` • deals ${signedPct(deal)} avg` : ''}`, sort: avg + deal / 1000 });
+    });
     lineupIqRows(league, 'ALL', true).filter(r => r.weeks >= 20).forEach(r => A.hof.push({ name: r.owner, value: pct1(r.iq), detail: `${r.weeks} weeks • ${r.perfect} perfect • ${r.left.toFixed(0)} pts left on bench`, sort: r.iq }));
     Object.keys(A).forEach(k => A[k].sort((a, b) => b.sort - a.sort));
     Object.keys(A).forEach(k => { A[k] = A[k].slice(0, 15); });
@@ -409,7 +423,7 @@ function careerAwardCards(league) {
         awardCard('💩', 'Sacko Collector', 'Most career last-place finishes', A.sackos),
         awardCard('🪦', 'Most Cursed Career', 'Most career points scored against', A.cursed),
         awardCard('🏟️', 'Iron Man', 'Most league-seasons played', A.iron),
-        awardCard('🦈', 'Trade Shark', 'Best career hindsight trade value (3+ trades)', A.shark),
+        awardCard('🦈', 'Trade Shark', 'Best average outcome-grade margin on finished trades (3+); deal margin breaks ties', A.shark),
         awardCard('🧠', 'Hall of Fame Coach', 'Best career Lineup IQ (20+ weeks)', A.hof, 'Needs the weekly lineup data from the sync.')
     ];
 }

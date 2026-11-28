@@ -54,6 +54,41 @@ function marginText(m) {
     return pct < 5 ? (pct ? `even (±${pct}%)` : 'even') : `${m > 0 ? 'won' : 'lost'} by ${pct}%`;
 }
 
+// "🦈 X fleeced (won by 76%)", "✅ X won by 18%", "⚖️ Even (±3%)" as plain text: fleeced = an A+, even = a B for both
+function gradeVerdictText(sides) {
+    const best = [...sides].sort((a, b) => b.margin - a.margin)[0];
+    const pct = Math.round(best.margin * 100);
+    const letter = marginLetter(best.margin);
+    return letter === 'B' ? `⚖️ Even${pct ? ` (±${pct}%)` : ''}` : letter === GRADE_LETTER_STEPS[0][1] ? `🦈 ${best.owner} fleeced (won by ${pct}%)` : `✅ ${best.owner} won by ${pct}%`;
+}
+
+// Both grades of one hub trade (buildHubData row), worked out once: { deal, outcome }
+function hubTradeGrades(t) {
+    if (!t.grades) t.grades = { deal: dealGrade(t.row, t.league, t.ts), outcome: outcomeGrade(t.row, t.league, t.ts) };
+    return t.grades;
+}
+
+// The grade that says who won: the outcome once it has started counting ("so far" while in progress), else the deal
+// grade. { kind: 'outcome' | 'deal', progress, g } or null when neither has letters.
+function tradeHeadlineGrade(grades) {
+    const o = grades.outcome;
+    if ((o.status === 'graded' || o.status === 'progress') && !o.empty && o.sides.length && o.sides[0].letter) return { kind: 'outcome', progress: o.status === 'progress', g: o };
+    if (grades.deal.status === 'graded') return { kind: 'deal', progress: false, g: grades.deal };
+    return null;
+}
+
+// One line for text (chat, notes): "Deal: ✅ A won by 18% (A: A-, B: C) · Outcome so far: ⚖️ Even (A: B, B: B)"
+function tradeGradeText(grades) {
+    const letters = g => g.sides.map(s => `${s.owner}: ${s.letter}`).join(', ');
+    const o = grades.outcome, d = grades.deal;
+    const parts = [d.status === 'graded' ? `Deal: ${gradeVerdictText(d.sides)} (${letters(d)})` : `Deal: n/a (${d.reason})`];
+    if (o.status === 'pending') parts.push(`Outcome: waiting for the rookie draft`);
+    else if (o.status === 'nodata' || o.status === 'na') parts.push(`Outcome: n/a (${o.reason})`);
+    else if (o.empty) parts.push(`Outcome${o.status === 'progress' ? ' so far' : ''}: nothing earned on either side`);
+    else parts.push(`Outcome${o.status === 'progress' ? ' so far' : ''}: ${gradeVerdictText(o.sides)} (${letters(o)})`);
+    return parts.join(' · ');
+}
+
 // Value at a percentile (0..1) of a list of numbers, linear between ranks; 0 for an empty list
 function percentileOf(nums, p) {
     if (!nums.length) return 0;

@@ -1,6 +1,6 @@
 // Script load-order check (no browser needed): the site is plain classic scripts, so order matters.
 //  - config.js is the first local script (constants every other script may use)
-//  - utils.js comes next, then league-rules.js, hub-data.js (shared stats layer), awards.js (award builders), matchups.js (matchups, live scores, playoff sim), then every tabs/*.js file, then app.js last
+//  - utils.js comes next, then league-rules.js, hub-data.js (shared stats layer), awards.js (award builders), matchups.js (matchups, live scores, playoff sim), then every tabs/*.js file, chat.js (league chatbot), then app.js last
 //  - every tabs/*.js file on disk is referenced in index.html (and every reference exists)
 //  - no top-level name (const, let, class, function, var) is declared in more than one script.
 //    Classic scripts share one global scope: a repeated const/let throws and stops that script loading,
@@ -47,6 +47,11 @@ if (existsSync(join(ROOT, 'matchups.js'))) {
   // Matchups, live scores and playoff simulation: after awards.js, before every tab file and app.js
   if (idx('matchups.js') === -1) failures.push('matchups.js exists but is not loaded by index.html');
   else if (idx('matchups.js') < idx('awards.js') || tabFiles.some(f => idx(f) !== -1 && idx(f) < idx('matchups.js'))) failures.push('matchups.js must load after awards.js and before every tabs/*.js file');
+}
+if (existsSync(join(ROOT, 'chat.js'))) {
+  // League chatbot: after matchups.js (it reads live-score helpers at runtime) and every tab file, right before app.js
+  if (idx('chat.js') === -1) failures.push('chat.js exists but is not loaded by index.html');
+  else if (idx('chat.js') < idx('matchups.js') || tabFiles.some(f => idx(f) !== -1 && idx(f) > idx('chat.js')) || idx('chat.js') > idx('app.js')) failures.push('chat.js must load after matchups.js and every tabs/*.js file, and before app.js');
 }
 for (const f of tabFiles) {
   if (idx(f) === -1) failures.push(`${f} exists but is not loaded by index.html`);

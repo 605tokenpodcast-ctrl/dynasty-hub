@@ -153,3 +153,18 @@ function playoffStartWeek(leagueName, season) {
 function playoffTeamCount(leagueName, season) {
     return currentSeasonProfileNumber(leagueName, season, 'Playoff Teams') || leagueRules(leagueName).playoff_teams || 6;
 }
+
+// Rookie-draft length in `year` from leagues.json max_rookie_rounds {season: rounds}, or null if
+// the league has no cap that year. The latest key <= year wins, same as playoff_start_week.
+function maxRookieRounds(leagueName, year) {
+    const table = leagueRules(leagueName).max_rookie_rounds || {};
+    const yr = parseInt(year, 10) || 0;
+    const from = Object.keys(table).map(Number).filter(k => k <= yr).sort((a, b) => b - a)[0];
+    return from === undefined ? null : Number(table[String(from)] ?? table[from]);
+}
+
+// True when this pick's year/round is past the league's rookie-draft length (void, not missing)
+function pickIsRemoved(leagueName, year, rd) {
+    const cap = maxRookieRounds(leagueName, year);
+    return cap != null && Number(rd) > cap;
+}

@@ -36,10 +36,12 @@ function hindsightItemValue(item, leagueName) {
     const s = String(item || '').trim();
     const drafted = s.match(/Resulted in drafting:\s*(.+?)\s*\(([A-Z/]+)\)\s*$/) || s.match(/Resulted in drafting:\s*(.+)$/);
     if (drafted) return { label: s, value: playerValueByName(drafted[1], leagueName) };
-    const pick = s.match(/^(\d{4})\s+Round/i);
+    const pick = s.match(/^(\d{4})\s+Round\s+(\d+)/i);
     if (pick) {
-        // Still a pick only while its draft hasn't happened, i.e. teams in the league still hold that year's picks
+        // Still a pick only while its draft hasn't happened, i.e. teams in the league still hold that year's picks.
+        // A pick past the league's max_rookie_rounds is void (value 0), even if that year is still undrafted.
         const yr = parseInt(pick[1], 10);
+        if (/->\s*pick removed/i.test(s) || pickIsRemoved(leagueName, yr, pick[2])) return { label: s, value: 0 };
         return { label: s, value: undraftedPickYears(leagueName).has(yr) ? scoreDraftPickKTC(s, leagueName) : 0 };
     }
     const m = s.match(/^(.*?)\s*\(([A-Z/]+)(?:\s*-\s*[A-Z]+)?\)$/);

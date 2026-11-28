@@ -2,9 +2,13 @@
 //  - config.js is the first local script (constants every other script may use)
 //  - utils.js comes next, then every tabs/*.js file, then app.js last
 //  - every tabs/*.js file on disk is referenced in index.html (and every reference exists)
+//  - no top-level name (const, let, class, function, var) is declared in more than one script.
+//    Classic scripts share one global scope: a repeated const/let throws and stops that script loading,
+//    and a repeated function silently replaces the earlier one.
 // Run with: npm run test:scripts   (also runs first in npm run test:page)
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
+import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -33,8 +37,38 @@ for (const s of scripts) {
 const dupes = scripts.filter((s, i) => scripts.indexOf(s) !== i);
 if (dupes.length) failures.push(`loaded more than once: ${[...new Set(dupes)].join(', ')}`);
 
+// Duplicate top-level names, without a parser dependency:
+//  1. Run every script in order in ONE empty context. Declaring a const/let/class name that an earlier
+//     script already declared (or a function that collides with one) is a SyntaxError raised before the
+//     script runs. Other errors are expected (no window/document here) and ignored: declarations are
+//     created before any top-level code executes, so a runtime error doesn't hide later declarations.
+//  2. Run each script alone in its own empty context and compare the global-object names it creates
+//     (function declarations and var). Two scripts creating the same one means a silent override.
+const sources = scripts.filter(s => existsSync(join(ROOT, s))).map(s => [s, readFileSync(join(ROOT, s), 'utf8')]);
+const runQuietly = (ctx, file, code) => {
+  try { vm.runInContext(code, ctx, { filename: file, timeout: 2000 }); }
+  catch (e) { if (e && e.name === 'SyntaxError') return e; }
+  return null;
+};
+const shared = vm.createContext({});
+for (const [file, code] of sources) {
+  const err = runQuietly(shared, file, code);
+  if (err) failures.push(`${file}: ${err.message} (declared again, or a syntax error)`);
+}
+const owner = {};
+for (const [file, code] of sources) {
+  const ctx = vm.createContext({});
+  const builtins = new Set(Object.getOwnPropertyNames(ctx));
+  runQuietly(ctx, file, code);
+  for (const name of Object.getOwnPropertyNames(ctx)) {
+    if (builtins.has(name)) continue;
+    if (owner[name]) failures.push(`${name} is declared in both ${owner[name]} and ${file}`);
+    else owner[name] = file;
+  }
+}
+
 if (failures.length) {
-  console.error('script load-order check FAILED:\n - ' + failures.join('\n - '));
+  console.error('script load-order / duplicate-name check FAILED:\n - ' + failures.join('\n - '));
   process.exit(1);
 }
-console.log(`script load-order check passed (${scripts.length} scripts: ${scripts.join(', ')})`);
+console.log(`script load-order and duplicate-name check passed (${scripts.length} scripts, ${Object.keys(owner).length} global functions/vars: ${scripts.join(', ')})`);

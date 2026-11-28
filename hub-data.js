@@ -1,0 +1,185 @@
+// hub-data.js: Shared stats layer: buildHubData() and the season/game/trade helpers built on the master JSON. Owns hubCache, playerMetaNorm and undraftedPickYearsCache (initApp in app.js resets them on a data reload).
+// Classic script, loaded after utils.js and before tabs/*.js and app.js (see index.html). Top-level code here only
+// declares functions/state; calls into app.js functions happen at runtime, after every script has loaded.
+
+// --- SHARED STATS LAYER: lineups, waiver moves, season tables, Elo, hindsight trade values ---
+// Built once from the master JSON and reused by the Analytics, Awards Center and Season Review tabs.
+let hubCache = null;
+let playerMetaNorm = null;
+function playerMetaByNorm() {
+    if (!playerMetaNorm) {
+        playerMetaNorm = {};
+        Object.keys(playerMeta).forEach(k => { playerMetaNorm[normalizePlayerName(k)] = playerMeta[k]; });
+    }
+    return playerMetaNorm;
+}
+
+// parseLineupList: moved to utils.js
+
+// parseNameList: moved to utils.js
+
+function sectionRows(leagueName, type) {
+    const out = [];
+    let section = '';
+    (globalMasterData[leagueName] || []).forEach(r => {
+        const col0 = String(r[0] || '').trim();
+        const sec = getSectionType(col0);
+        if (sec) { section = sec; return; }
+        if (section === type && col0 && !isColumnHeaderRow(col0)) out.push(r);
+    });
+    return out;
+}
+
+// Value of one traded item today: players by FantasyCalc value, future picks by pick value,
+// past picks by the player they turned into (0 when we don't know who was drafted)
+function hindsightItemValue(item, leagueName) {
+    const s = String(item || '').trim();
+    const drafted = s.match(/Resulted in drafting:\s*(.+?)\s*\(([A-Z/]+)\)\s*$/) || s.match(/Resulted in drafting:\s*(.+)$/);
+    if (drafted) return { label: s, value: playerValueByName(drafted[1], leagueName) };
+    const pick = s.match(/^(\d{4})\s+Round/i);
+    if (pick) {
+        // Still a pick only while its draft hasn't happened, i.e. teams in the league still hold that year's picks
+        const yr = parseInt(pick[1], 10);
+        return { label: s, value: undraftedPickYears(leagueName).has(yr) ? scoreDraftPickKTC(s, leagueName) : 0 };
+    }
+    const m = s.match(/^(.*?)\s*\(([A-Z/]+)(?:\s*-\s*[A-Z]+)?\)$/);
+    return { label: s, value: playerValueByName(m ? m[1] : s, leagueName) };
+}
+
+// Draft years whose picks teams in this league still hold (from the rosters' Future Draft Picks)
+const undraftedPickYearsCache = {};
+function undraftedPickYears(leagueName) {
+    if (undraftedPickYearsCache[leagueName]) return undraftedPickYearsCache[leagueName];
+    const years = new Set();
+    sectionRows(leagueName, 'rosters').forEach(r => {
+        (String(r[4] || '').match(/\b20\d\d\b/g) || []).forEach(y => years.add(parseInt(y, 10)));
+    });
+    return (undraftedPickYearsCache[leagueName] = years);
+}
+
+function playerValueByName(name, leagueName) {
+    const values = getValueFormat(leagueName);
+    const clean = String(name || '').trim();
+    return values.players[clean] || values.norm[normalizePlayerName(clean)] || 0;
+}
+
+// Splits "A received: [x, y] <---> B received: [z]" into sides with today's values
+function hindsightTrade(breakdown, leagueName) {
+    return String(breakdown || '').split(' <---> ').map(side => {
+        const m = side.match(/^(.*?) received: \[(.*)\]$/);
+        if (!m) return null;
+        const items = m[2] === 'Nothing' ? [] : m[2].split(/,\s*(?![^()]*\))/).map(x => hindsightItemValue(x, leagueName));
+        return { team: m[1].trim(), owner: getMasterOwner(m[1].trim()), items, value: items.reduce((a, b) => a + b.value, 0) };
+    }).filter(Boolean);
+}
+
+function buildHubData() {
+    if (hubCache) return hubCache;
+    const { games, standings } = collectRecordsData('ALL');
+    const lineups = [], moves = [], trades = [];
+
+    Object.keys(globalMasterData).forEach(league => {
+        if (!Array.isArray(globalMasterData[league]) || isAwardExcluded(league)) return;
+        sectionRows(league, 'lineups').forEach(r => {
+            const score = parseFloat(r[3]) || 0;
+            if (score <= 0 || isOpenWeek(r[0], weekNumber(r[1]))) return;
+            lineups.push({
+                league, season: parseInt(r[0], 10) || 0, week: String(r[1]), weekNum: weekNumber(r[1]),
+                team: String(r[2] || '').trim(), owner: getMasterOwner(r[2]),
+                score, optimal: Math.max(parseFloat(r[4]) || 0, score),
+                starters: parseLineupList(r[5]), bench: parseLineupList(r[6])
+            });
+        });
+        sectionRows(league, 'moves').forEach(r => {
+            moves.push({
+                league, season: parseInt(r[0], 10) || 0, weekNum: weekNumber(r[1]), date: r[2],
+                owner: getMasterOwner(r[3]), type: String(r[4] || ''),
+                added: parseNameList(r[5]), dropped: parseNameList(r[6]),
+                bid: parseFloat(r[7]) || 0
+            });
+        });
+        sectionRows(league, 'trades').forEach(r => {
+            if (!r[3] || !r[4]) return;
+            const sides = hindsightTrade(r[4], league);
+            if (sides.length < 2) return;
+            trades.push({ league, season: parseInt(r[0], 10) || 0, date: r[1], weekNum: weekNumber(r[2]), ts: tradeTimestamp(r), raw: r[4], sides });
+        });
+    });
+
+    // Season tables: regular-season record, PF/PA, seed, finish, Sacko for every league-season
+    const seasons = {};
+    const key = (l, s) => `${l}||${s}`;
+    games.forEach(g => {
+        if (g.weekNum >= playoffStartWeek(g.league, g.season)) return;
+        const st = seasons[key(g.league, g.season)] = seasons[key(g.league, g.season)] || { league: g.league, season: g.season, teams: {} };
+        [[g.t1, g.s1, g.s2], [g.t2, g.s2, g.s1]].forEach(([o, pf, pa]) => {
+            const t = st.teams[o] = st.teams[o] || { owner: o, w: 0, l: 0, t: 0, pf: 0, pa: 0, scores: [] };
+            t.pf += pf; t.pa += pa; t.scores.push(pf);
+            if (pf > pa) t.w++; else if (pf < pa) t.l++; else t.t++;
+        });
+    });
+    // Median-game leagues: a second result every regular-season week, so records and seeds match the league's
+    const medWeeks = {};
+    games.forEach(g => {
+        if (g.weekNum >= playoffStartWeek(g.league, g.season) || !hasMedianGame(g.league, g.season)) return;
+        const k = `${key(g.league, g.season)}||${g.weekNum}`;
+        const mw = medWeeks[k] = medWeeks[k] || { st: seasons[key(g.league, g.season)], list: [] };
+        mw.list.push([g.t1, g.s1], [g.t2, g.s2]);
+    });
+    Object.values(medWeeks).forEach(({ st, list }) => medianResults(list).forEach(([o, res]) => { st.teams[o][res]++; }));
+    standings.forEach(s => {
+        const st = seasons[key(s.league, s.season)] = seasons[key(s.league, s.season)] || { league: s.league, season: s.season, teams: {} };
+        const t = st.teams[s.owner] = st.teams[s.owner] || { owner: s.owner, w: s.w, l: s.l, t: s.t, pf: s.pf, pa: 0, scores: [] };
+        t.placement = s.placement;
+        t.madePlayoffs = s.madePlayoffs;
+        if (/league champion/i.test(s.placement)) st.champ = s.owner;
+        else if (/runner-up/i.test(s.placement)) st.runner = s.owner;
+        else if (/3rd place/i.test(s.placement)) st.third = s.owner;
+    });
+    Object.values(seasons).forEach(st => {
+        st.complete = !!st.champ;
+        st.ranked = Object.values(st.teams).sort((a, b) => (b.w + b.t / 2) - (a.w + a.t / 2) || b.pf - a.pf);
+        st.ranked.forEach((t, i) => { t.seed = i + 1; });
+        if (st.complete && st.ranked.length >= 4) st.sacko = st.ranked[st.ranked.length - 1].owner;
+        // Playoff games for this season, in week order (consolation games excluded)
+        st.playoffGames = games.filter(g => g.league === st.league && g.season === st.season && g.playoffCounts)
+            .sort((a, b) => a.weekNum - b.weekNum);
+    });
+
+    hubCache = { games, standings, lineups, moves, trades, seasons, elo: computeElo(games) };
+    hubCache.pickups = computePickups(hubCache);
+    return hubCache;
+}
+
+function seasonOf(league, season) {
+    return buildHubData().seasons[`${league}||${season}`];
+}
+
+// computeElo: moved to utils.js
+
+// Every pickup (waiver or free agent), with the starting points that player scored for the team afterwards
+function computePickups(hub) {
+    const lineupsByTeam = {};
+    hub.lineups.forEach(l => {
+        (lineupsByTeam[`${l.league}||${l.season}||${l.owner}`] = lineupsByTeam[`${l.league}||${l.season}||${l.owner}`] || []).push(l);
+        l.starterByName = new Map(l.starters.map(s => [normalizePlayerName(s.name), s])); // names normalized once
+    });
+    const out = [];
+    hub.moves.forEach(m => {
+        if (!/waiver|free agent/i.test(m.type)) return;
+        const teamLineups = lineupsByTeam[`${m.league}||${m.season}||${m.owner}`] || [];
+        m.added.forEach(p => {
+            const norm = normalizePlayerName(p.name);
+            let pts = 0, starts = 0, best = null;
+            teamLineups.forEach(l => {
+                if (l.weekNum < m.weekNum) return;
+                const st = l.starterByName.get(norm);
+                if (!st) return;
+                pts += st.pts; starts++;
+                if (!best || st.pts > best.pts) best = { pts: st.pts, week: l.week, weekNum: l.weekNum };
+            });
+            out.push({ ...m, player: p, pts, starts, best, bid: m.added.length > 1 ? m.bid / m.added.length : m.bid });
+        });
+    });
+    return out;
+}

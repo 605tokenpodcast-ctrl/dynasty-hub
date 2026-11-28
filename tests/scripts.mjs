@@ -1,6 +1,6 @@
 // Script load-order check (no browser needed): the site is plain classic scripts, so order matters.
 //  - config.js is the first local script (constants every other script may use)
-//  - utils.js comes next, then every tabs/*.js file, then app.js last
+//  - utils.js comes next, then hub-data.js (shared stats layer), then every tabs/*.js file, then app.js last
 //  - every tabs/*.js file on disk is referenced in index.html (and every reference exists)
 //  - no top-level name (const, let, class, function, var) is declared in more than one script.
 //    Classic scripts share one global scope: a repeated const/let throws and stops that script loading,
@@ -27,6 +27,11 @@ const tabFiles = readdirSync(join(ROOT, 'tabs')).filter(f => f.endsWith('.js')).
 if (scripts[0] !== 'config.js') failures.push(`config.js must be the first local script (found: ${scripts[0]})`);
 if (idx('utils.js') !== 1) failures.push('utils.js must be the second local script, right after config.js');
 if (scripts[scripts.length - 1] !== 'app.js') failures.push(`app.js must be the last local script (found: ${scripts[scripts.length - 1]})`);
+if (existsSync(join(ROOT, 'hub-data.js'))) {
+  // Shared stats layer: after utils.js, before every tab file and app.js
+  if (idx('hub-data.js') === -1) failures.push('hub-data.js exists but is not loaded by index.html');
+  else if (idx('hub-data.js') < idx('utils.js') || tabFiles.some(f => idx(f) !== -1 && idx(f) < idx('hub-data.js'))) failures.push('hub-data.js must load after utils.js and before every tabs/*.js file');
+}
 for (const f of tabFiles) {
   if (idx(f) === -1) failures.push(`${f} exists but is not loaded by index.html`);
   else if (idx(f) < idx('utils.js') || idx(f) > idx('app.js')) failures.push(`${f} must load after utils.js and before app.js`);

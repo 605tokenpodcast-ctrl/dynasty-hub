@@ -1714,10 +1714,15 @@ def merge_into_existing(rows, data, first_season, last_season):
 def fill_open_picks(rows, league_name=""):
     """Traded picks the draft boards couldn't place, settled from the block's own draft history where only
     one answer fits (pick_lineage.fill_from_draft_history), then from the board's slots
-    (pick_slots.infer_from_slots, listed in pick_inferences.json as inferred); logs each one."""
+    (pick_slots.infer_from_slots, listed in pick_inferences.json as inferred); logs each one.
+    Voided picks past a league's max_rookie_rounds are labeled 'pick removed' and not treated as missing."""
     aliases = league_config.manager_aliases()
     owner = lambda label: league_config.master_owner(label, aliases).lower()  # noqa: E731
-    for when, pick, player in pick_lineage.fill_from_draft_history(rows, owner):
+    cfg = next((lg for lg in league_config.leagues() if lg.get('name') == league_name), {})
+    marked = league_config.mark_removed_picks(rows, cfg)
+    if marked:
+        print(f"  {marked} traded pick(s) marked removed (league moved to a shorter rookie draft)")
+    for when, pick, player in pick_lineage.fill_from_draft_history(rows, owner, cfg):
         print(f"  pick from draft history: {when} {pick} -> {player}")
     found = pick_slots.infer_from_slots(rows, owner)
     for f in found:

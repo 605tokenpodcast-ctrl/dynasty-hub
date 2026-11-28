@@ -18,7 +18,9 @@ team didn't use are left as they are. Pure functions; the caller writes the file
 """
 import re
 
-PICK_RE = re.compile(r'(?<![\w-])(\d{4}) Round (\d+)\w* Pick(?: \(originally from ((?:[^()]|\([^()]*\))*)\))?(?! -> Resulted in drafting)')
+import league_config
+
+PICK_RE = re.compile(r'(?<![\w-])(\d{4}) Round (\d+)\w* Pick(?: \(originally from ((?:[^()]|\([^()]*\))*)\))?(?! -> (?:Resulted in drafting|pick removed))')
 DRAFTED_RE = re.compile(r'Resulted in drafting: ([^,\]]+)')
 SIDE_RE = re.compile(r'^(.*?) received: \[(.*)\]$', re.S)
 
@@ -40,9 +42,10 @@ def _date_key(s):
     return (int(m[3]), int(m[1]), int(m[2])) if m else (0, 0, 0)
 
 
-def fill_from_draft_history(rows, owner):
+def fill_from_draft_history(rows, owner, cfg=None):
     """Fill open traded picks in one league block (list of rows, edited in place). `owner(label)` maps a
-    team label to its manager. Returns [(trade date, pick text, player)] for every pick filled."""
+    team label to its manager. `cfg` is the league's leagues.json entry (voided picks past
+    max_rookie_rounds are left alone). Returns [(trade date, pick text, player)] for every pick filled."""
     secs = sections(rows)
     trades = next((v for k, v in secs.items() if 'TRADE HISTORY' in k), [])
     drafts = next((v for k, v in secs.items() if 'DRAFT HISTORY' in k), [])
@@ -69,13 +72,14 @@ def fill_from_draft_history(rows, owner):
         sd = sides_of(r)
         for i, (recv, items) in enumerate(sd):
             giver = sd[1 - i][0] if len(sd) == 2 else None
-            for m in re.finditer(r'(\d{4}) Round (\d+)\w* Pick(?: \(originally from ((?:[^()]|\([^()]*\))*)\))?( -> Resulted in drafting)?', items):
+            for m in re.finditer(r'(\d{4}) Round (\d+)\w* Pick(?: \(originally from ((?:[^()]|\([^()]*\))*)\))?( -> (?:Resulted in drafting|pick removed))?', items):
                 orig = owner(m.group(3)) if m.group(3) else giver
                 moves.append({'date': _date_key(r[1]), 'recv': recv, 'giver': giver, 'year': int(m.group(1)),
                               'round': int(m.group(2)), 'orig': orig, 'open': not m.group(4), 'row': r})
     filled = []
     for mv in moves:
-        if not mv['open'] or mv['year'] not in board or mv['round'] not in board[mv['year']]:
+        if (not mv['open'] or league_config.pick_is_removed(cfg, mv['year'], mv['round']) or
+                mv['year'] not in board or mv['round'] not in board[mv['year']]):
             continue
         t, y, rd = mv['recv'], mv['year'], mv['round']
         # The pick moved on later (or the same day in another trade): its last holder is unknown

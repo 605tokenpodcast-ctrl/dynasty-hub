@@ -49,6 +49,28 @@ class FillFromDraftHistory(unittest.TestCase):
         rows = block([['2018', '5/1/2018', 'Week 1', 'A & B', 'Team A (a) received: [2018 Round 1st Pick] <---> Team B (b) received: [Guy (WR)]']], [])
         self.assertEqual(pick_lineage.fill_from_draft_history(rows, OWNER), [])
 
+    def test_removed_picks_past_the_round_cap_are_not_filled(self):
+        # Same setup as test_own_pick_kept_uses_the_original_owner_column: unique credited candidate.
+        # The league cap leaves the 2025 4th alone; without the cap it fills.
+        trade = ['2024', '5/1/2024', 'Week 1', 'A & B',
+                 'Team A (a) received: [2025 Round 4th Pick] <---> Team B (b) received: [Guy (WR)]']
+        drafts = [['2025', 'Rookie', '4', '1', 'Team A (a)', 'One (RB)', '', ''],
+                  ['2025', 'Rookie', '4', '5', 'Team A (a)', 'Late Guy (WR)', 'Team B (b)', '']]
+        cfg = {'max_rookie_rounds': {'2025': 3}}
+        rows = block([trade], drafts)
+        self.assertEqual(pick_lineage.fill_from_draft_history(rows, OWNER, cfg), [])
+        self.assertNotIn('Resulted in drafting', rows[2][4])
+        rows = block([list(trade)], [list(d) for d in drafts])
+        self.assertEqual(pick_lineage.fill_from_draft_history(rows, OWNER),
+                         [('5/1/2024', '2025 Round 4', 'Late Guy (WR)')])
+
+    def test_already_labeled_removed_pick_is_not_open(self):
+        rows = block([['2025', '7/23/2025', 'Week 1', 'A & B',
+                       'Team A (a) received: [Nothing] <---> Team B (b) received: [2025 Round 4th Pick -> pick removed (league moved to 3 rounds)]']],
+                     [['2025', 'Rookie', '4', '1', 'Team B (b)', 'Late Guy (WR)', '', '']])
+        self.assertEqual(pick_lineage.fill_from_draft_history(rows, OWNER), [])
+
+
 
 if __name__ == '__main__':
     unittest.main()

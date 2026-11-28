@@ -70,7 +70,7 @@ def count_rows(rows, section_word, season, with_tx_id=False, played_only=False):
             count += 1
     return count
 
-LINEAGE_RE = re.compile(r' -> Resulted in drafting:[^,\]]*')
+LINEAGE_RE = re.compile(r' -> (?:Resulted in drafting:[^,\]]*|pick removed \([^)]*\))')
 
 def trade_content_key(row):
     """Season + breakdown with lineage notes, whitespace and item order normalized."""
@@ -298,11 +298,13 @@ def backfill_past_trades(league_info, done_seasons, players_data):
 
 DRAFTS_KEY = "Draft Results Checked"  # profile row: seasons whose finished rookie draft was read
 # A traded Sleeper pick that names its original owner and has no draft result yet
-OPEN_PICK_RE = re.compile(r'\b(\d{4}) Round (\d+)\w* Pick \(originally from ((?:[^()]|\([^()]*\))*)\)(?! -> Resulted in drafting)')
+OPEN_PICK_RE = re.compile(r'\b(\d{4}) Round (\d+)\w* Pick \(originally from ((?:[^()]|\([^()]*\))*)\)(?! -> (?:Resulted in drafting|pick removed))')
 
-def open_pick_years(trades, season):
-    """Draft years up to `season` that traded picks without a draft result are waiting on."""
-    return {m.group(1) for r in trades for m in OPEN_PICK_RE.finditer(str(r[4])) if int(m.group(1)) <= int(season)}
+def open_pick_years(trades, season, cfg=None):
+    """Draft years up to `season` that traded picks without a draft result are waiting on.
+    Picks past a league's max_rookie_rounds are void, not waiting."""
+    return {m.group(1) for r in trades for m in OPEN_PICK_RE.finditer(str(r[4]))
+            if int(m.group(1)) <= int(season) and not league_config.pick_is_removed(cfg, m.group(1), m.group(2))}
 
 STARTUP_ROUNDS = 8  # a draft with more rounds than this is a startup (every player), not a rookie draft
 
@@ -927,13 +929,16 @@ def build_master_data():
         # Which player each traded pick became, once its draft is done (read once per draft season)
         if not is_redraft:
             checked = set(re.findall(r'\d{4}', profile_value(profile_rows, DRAFTS_KEY)))
-            waiting = open_pick_years(merged_trades, season) - checked
+            waiting = open_pick_years(merged_trades, season, cfg) - checked
             got = optional_fetches(lambda: draft_results(league_info, waiting, players_data)) if waiting else None
             if got:
                 drafted, done = got
                 print(f"  draft results {sorted(done)}: {add_draft_lineage(merged_trades, drafted)} traded pick(s) filled in")
                 if done:
                     set_profile(profile_rows, DRAFTS_KEY, ", ".join(sorted(checked | done)))
+            marked = league_config.mark_removed_picks(merged_trades, cfg)
+            if marked:
+                print(f"  {marked} traded pick(s) marked removed (league moved to a shorter rookie draft)")
 
         # Every pick of every finished draft, read once per season (the profile row lists those saved).
         # Rows of other seasons are kept, including the Fleaflicker-era drafts of a merged league.

@@ -1,4 +1,4 @@
-// tabs/trades.js: Trade Log tab and windowed trade grades (owns allTrades/filteredTrades and the grade caches). tradeTimestamp, formatTradeBreakdown and tradeGradeCell are also used by hub-data.js, other tabs and chat.
+// tabs/trades.js: Trade Log tab and the trade grade cells (deal + outcome, math in trade-grades.js; owns allTrades/filteredTrades). tradeTimestamp, formatTradeBreakdown and tradeGradeCell are also used by hub-data.js, other tabs and chat.
 // Classic script, loaded after utils.js and before app.js (see index.html). Top-level code here only
 // declares functions/state; calls into app.js functions happen at runtime, after every script has loaded.
 
@@ -63,7 +63,7 @@ function tradeRowHtml(t) {
                     <td class="p-4 text-accent font-semibold">${escHtml(leagueName)}</td>
                     <td class="p-4 font-medium text-white">${escHtml(r[3])}</td>
                     <td class="p-4 text-slate-300 text-xs leading-relaxed">${formatTradeBreakdown(r[4])}</td>
-                    <td class="p-4 text-xs leading-relaxed whitespace-nowrap">${tradeGradeCell(r, leagueName, ts)}</td>
+                    <td class="p-4 text-xs leading-relaxed" style="min-width:17rem">${tradeGradeCell(r, leagueName, ts)}</td>
                 </tr>`);
 }
 
@@ -135,36 +135,10 @@ function showAllTrades() {
     updateTradesPager();
 }
 
-function hindsightCell(breakdown, leagueName) {
-    const sides = hindsightTrade(breakdown, leagueName);
-    if (sides.length < 2) return '';
-    const total = sides.reduce((a, b) => a + b.value, 0);
-    if (!total) return '<span class="text-slate-500">No value data</span>';
-    const best = [...sides].sort((a, b) => b.value - a.value)[0];
-    const share = best.value / total;
-    const verdict = share >= 0.65 ? `🦈 ${escHtml(best.owner)} fleeced` : share >= 0.55 ? `✅ ${escHtml(best.owner)} won` : '⚖️ Even';
-    return `<p class="font-bold text-emerald-300">${verdict}</p>` + sides.map(s => `<p class="text-slate-400">${escHtml(s.owner)}: <span class="font-mono text-slate-200">${Math.round(s.value).toLocaleString()}</span></p>`).join('');
-}
-
-// --- WINDOWED TRADE GRADES ---
+// --- TRADE GRADES (deal + outcome; the math is in trade-grades.js, settings in config.js) ---
 // TRADE_GRADE_YEARS: moved to config.js
-// TRADE_GRADE_POINTS_WEIGHT: moved to config.js
 // tradeValuesAtGrade: declared in the global state section (filled by the loader)
-// tradeValueKey: moved to utils.js
-
-// Each side's total value on the day of the trade: { owner: value }, or null when it wasn't saved
-function tradeDayValues(r, leagueName) {
-    const td = (tradeValuesAtGrade[tradeValueKey(leagueName, r)] || {}).trade_day;
-    if (!td) return null;
-    const out = {};
-    String(r[4] || '').split(' <---> ').forEach(side => {
-        const m = side.match(/^(.*?) received: \[(.*)\]$/);
-        if (!m) return;
-        const items = m[2] === 'Nothing' ? [] : m[2].split(/,\s*(?![^()]*\))/);
-        out[getMasterOwner(m[1].trim())] = items.reduce((a, label) => a + (td.values[label] || 0), 0);
-    });
-    return out;
-}
+// tradeValueKey, tradeItemPlayerName, pickOnlyYears: moved to utils.js
 
 // Sunday of an NFL week: week 1 is the Sunday after Labor Day (first Monday of September)
 function nflWeekSunday(season, weekNum) {
@@ -172,113 +146,55 @@ function nflWeekSunday(season, weekNum) {
     return new Date(season, 8, laborDay + 6 + 7 * (weekNum - 1)).getTime();
 }
 
-// Per league: "owner||normalized player" -> [{ ts, pts }] for every week the player was on that team
-// (starting or on the bench), plus the seasons that have lineup history
-const rosterPointsCache = {};
-function rosterPointsIndex(leagueName) {
-    if (rosterPointsCache[leagueName]) return rosterPointsCache[leagueName];
-    const byKey = {}, seasons = new Set();
-    sectionRows(leagueName, 'lineups').forEach(r => {
-        const season = parseInt(r[0], 10), wk = weekNumber(r[1]);
-        if (!season || !wk) return;
-        seasons.add(season);
-        const owner = getMasterOwner(r[2]), ts = nflWeekSunday(season, wk);
-        [...parseLineupList(r[5]), ...parseLineupList(r[6])].forEach(p => {
-            const k = `${owner}||${normalizePlayerName(p.name)}`;
-            (byKey[k] = byKey[k] || []).push({ ts, pts: p.pts });
-        });
-    });
-    return (rosterPointsCache[leagueName] = { byKey, seasons });
-}
-
-// tradeItemPlayerName: moved to utils.js
-
-// tradeLetter: moved to utils.js
-
-// pickOnlyYears: moved to utils.js
-
 // Points window of one rookie: his first 3 seasons
 function rookieWindow(year) {
     return [nflWeekSunday(year, 1) - 4 * 86400000, nflWeekSunday(year + TRADE_GRADE_YEARS - 1, 18) + 2 * 86400000];
 }
 
-// { status: 'graded' | 'pending' | 'nodata', redraft, pickOnly, end,
-//   sides: [{ owner, pts, value, share, grade, items: [{ label, pts, value }] }], totalPts, totalValue }
-function windowedTradeGrade(breakdown, leagueName, season, ts, now = Date.now(), frozen = null) {
-    const redraft = leagueRules(leagueName).type === 'redraft';
-    // A picks-only trade waits for the picks to be made, then grades each rookie on his first 3 seasons,
-    // on the June 1 after the last of those seasons (same date as scripts/sync_trade_values.py)
-    const pickYears = redraft ? null : pickOnlyYears(breakdown);
-    const endDate = new Date(ts);
-    endDate.setFullYear(endDate.getFullYear() + TRADE_GRADE_YEARS);
-    // A redraft season is over after week 18; a finished bracket (champion saved) grades it sooner
-    const end = redraft ? nflWeekSunday(season, 18) + 2 * 86400000
-        : pickYears ? new Date(Math.max(...pickYears) + TRADE_GRADE_YEARS, 5, 1).getTime() : endDate.getTime();
-    const out = { status: 'pending', redraft, pickOnly: !!pickYears, end, sides: [] };
-    if (now < end && !(redraft && seasonOf(leagueName, season)?.complete)) return out;
+function gradeBadge(letter, title = '') {
+    // Inline colors: styles.css is built from index.html's classes only, so JS-only Tailwind classes would be missing
+    const color = letter.startsWith('A') ? '#6ee7b7' : letter.startsWith('B') ? '#7dd3fc' : letter === 'C' ? '#cbd5e1' : letter === 'D' ? '#fcd34d' : '#fda4af';
+    return `<span class="text-center border rounded font-bold" style="display:inline-block;min-width:1.9rem;margin-right:.35rem;color:${color};border-color:${color}55"${title ? ` title="${escHtml(title)}"` : ''}>${letter}</span>`;
+}
 
-    // Every season with games inside the window needs lineup history, or the grade would undercount
-    const idx = rosterPointsIndex(leagueName);
-    const first = pickYears ? Math.min(...pickYears) : new Date(ts).getFullYear() - 1;
-    for (let s = first; s <= new Date(end).getFullYear(); s++) {
-        if (nflWeekSunday(s, 1) <= end && nflWeekSunday(s, 18) > ts && !idx.seasons.has(s)) return { ...out, status: 'nodata' };
-    }
+// "🦈 X fleeced (won by 76%)", "✅ X won by 18%", "⚖️ Even (±3%)": fleeced = an A+, even = a B for both
+function gradeVerdict(sides) {
+    const best = [...sides].sort((a, b) => b.margin - a.margin)[0];
+    const pct = Math.round(best.margin * 100);
+    const letter = marginLetter(best.margin);
+    return letter === 'B' ? `⚖️ Even${pct ? ` (±${pct}%)` : ''}` : letter === GRADE_LETTER_STEPS[0][1] ? `🦈 ${escHtml(best.owner)} fleeced (won by ${pct}%)` : `✅ ${escHtml(best.owner)} won by ${pct}%`;
+}
 
-    // A mark that passed long ago with nothing frozen predates the value history (2019): grade on points alone
-    const pointsOnly = redraft || (!frozen && now - end > 30 * 86400000);
-    const sides = String(breakdown || '').split(' <---> ').map(side => {
-        const m = side.match(/^(.*?) received: \[(.*)\]$/);
-        if (!m) return null;
-        const owner = getMasterOwner(m[1].trim());
-        const items = (m[2] === 'Nothing' ? [] : m[2].split(/,\s*(?![^()]*\))/)).map(label => {
-            const name = tradeItemPlayerName(label);
-            const weeks = name ? idx.byKey[`${owner}||${normalizePlayerName(name)}`] || [] : [];
-            const [from, to] = pickYears ? rookieWindow(parseInt(label, 10)) : [ts, end];
-            return {
-                label,
-                // From the trade's own week on: the owner key already limits it to weeks on the new team
-                pts: weeks.filter(w => w.ts >= from && w.ts <= to).reduce((a, w) => a + w.pts, 0),
-                value: pointsOnly ? 0 : frozen ? frozen.values[label] || 0 : hindsightItemValue(label, leagueName).value
-            };
-        });
-        return { owner, items, pts: items.reduce((a, b) => a + b.pts, 0), value: items.reduce((a, b) => a + b.value, 0) };
-    }).filter(Boolean);
-    if (sides.length < 2) return { ...out, status: 'nodata' };
-    const totalPts = sides.reduce((a, b) => a + b.pts, 0), totalValue = sides.reduce((a, b) => a + b.value, 0);
-    // When one measure is empty on both sides (no points scored, or no values), the other decides alone
-    const w = !totalValue ? 1 : !totalPts ? 0 : TRADE_GRADE_POINTS_WEIGHT;
-    sides.forEach(sd => {
-        sd.share = (totalPts || totalValue) ? w * (totalPts ? sd.pts / totalPts : 0) + (1 - w) * (totalValue ? sd.value / totalValue : 0) : 1 / sides.length;
-        sd.grade = tradeLetter(sd.share, sides.length);
-    });
-    return { ...out, status: 'graded', sides, totalPts, totalValue, pointsOnly, valueAsOf: frozen ? frozen.as_of : null };
+const shortDate = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+const shortItem = label => String(label).replace(/\s*\(originally from (?:[^()]|\([^()]*\))*\)/, '').replace(/\s*->\s*Resulted in drafting:\s*/, ' → ');
+
+function dealGradeHtml(d) {
+    const head = `<p class="text-slate-500 uppercase tracking-wide" style="font-size:11px" title="Was it fair on the day? Each side's items valued on the trade date (DynastyProcess; picks at the tier their original owner's record pointed to then), with a stud premium so one great player beats a pile of depth, and a small cushion so tiny trades read close to even. Letters come from the margin (share minus the other side's share): within 10% = B for both, A+/F need about an 85/15 split.">🤝 Deal grade${d.asOf ? ` · values ${escHtml(d.asOf)}` : ''}</p>`;
+    if (d.status !== 'graded') return head + `<p class="text-slate-500">n/a: ${escHtml(d.reason)}</p>`;
+    const tip = sd => sd.items.map(i => `${shortItem(i.label)}: ${Math.round(i.value).toLocaleString()}${i.tier ? ` (${i.tier})` : ''}`).join('\n')
+        + `\nShare after the stud premium: ${Math.round(sd.share * 100)}%`;
+    return head + `<p class="font-bold text-emerald-400">${gradeVerdict(d.sides)}</p>`
+        + d.sides.map(sd => `<p class="text-slate-400" title="${escHtml(tip(sd))}">${gradeBadge(sd.letter)}${escHtml(sd.owner)}: <span class="text-slate-200">${Math.round(sd.value).toLocaleString()}</span> value</p>`).join('');
+}
+
+function outcomeGradeHtml(o) {
+    const how = o.redraft ? 'points over replacement in started weeks this season, plus playoff and title credit'
+        : `points over replacement in weeks the new players started (${o.pickOnly ? "the rookies' first " + TRADE_GRADE_YEARS + ' seasons' : TRADE_GRADE_YEARS + ' years'}), dynasty value still on the team, and playoff/title credit in seasons they started`;
+    const label = o.status === 'graded' ? `graded ${shortDate(o.end)}` : o.status === 'progress' ? `in progress · final ${shortDate(o.end)}` : o.status === 'pending' ? `final ${shortDate(o.end)}` : '';
+    const head = `<p class="text-slate-500 uppercase tracking-wide mt-2" style="font-size:11px" title="How did it play out? Blend of ${escHtml(how)}. Points over replacement = a start's points above a typical low-end starter at that position in that league-season. Same letter scale as the deal grade.">📈 Outcome${label ? ` · ${label}` : ''}</p>`;
+    if (o.status === 'pending') return head + `<p class="text-amber-300">⏳ ${escHtml(o.reason)}</p>`;
+    if (o.status === 'nodata' || o.status === 'na') return head + `<p class="text-slate-500">n/a: ${escHtml(o.reason)}</p>`;
+    if (o.empty) return head + `<p class="text-slate-500">${o.status === 'progress' ? 'Nothing earned yet on either side' : '⚖️ Nothing earned on either side'}</p>`;
+    const tip = sd => sd.items.map(i => `${shortItem(i.label)}: ${i.starts} starts, ${Math.round(i.por)} pts over repl.${o.hasValue ? (i.held ? `, value ${Math.round(i.value).toLocaleString()}` : ', no longer on the team') : ''}`).join('\n')
+        + `\nShare: ${Math.round(sd.share * 100)}%`;
+    return head + `<p class="font-bold ${o.status === 'graded' ? 'text-emerald-400' : 'text-slate-300'}">${o.status === 'progress' ? 'So far: ' : ''}${gradeVerdict(o.sides)}</p>`
+        + o.sides.map(sd => `<p class="text-slate-400" title="${escHtml(tip(sd))}">${gradeBadge(sd.letter)}${escHtml(sd.owner)}: <span class="text-slate-200">${Math.round(sd.por).toLocaleString()}</span> pts over repl.`
+            + (o.hasValue ? ` <span class="text-slate-500">·</span> <span class="text-slate-200">${Math.round(sd.valueHeld).toLocaleString()}</span> value held` : '')
+            + (sd.seasons.length ? ` <span class="text-slate-500">·</span> ${escHtml(sd.seasons.join(', '))}` : '') + '</p>').join('');
 }
 
 function tradeGradeCell(r, leagueName, ts) {
-    const g = windowedTradeGrade(r[4], leagueName, parseInt(r[0], 10) || 0, ts, Date.now(), (tradeValuesAtGrade[tradeValueKey(leagueName, r)] || {}).grade);
-    const when = new Date(g.end).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-    const atTrade = g.redraft ? null : tradeDayValues(r, leagueName);
-    const atTradeLine = atTrade ? `<p class="text-slate-500 text-[11px] uppercase tracking-wide mt-1">Value at trade</p>`
-        + Object.entries(atTrade).map(([o, v]) => `<p class="text-slate-400">${escHtml(o)}: <span class="font-mono text-slate-200">${Math.round(v).toLocaleString()}</span></p>`).join('') : '';
-    if (g.status === 'pending') {
-        return `<p class="font-bold text-amber-300">⏳ Grade on ${when}</p>
-                    <p class="text-slate-500 mb-1">${g.redraft ? 'Redraft trades are graded at season end' : g.pickOnly ? `After the rookies' first ${TRADE_GRADE_YEARS} seasons` : `${TRADE_GRADE_YEARS} years after the trade`}</p>
-                    ${atTradeLine}<p class="text-slate-500 text-[11px] uppercase tracking-wide mt-1">Today's values</p>${hindsightCell(r[4], leagueName)}`;
-    }
-    if (g.status === 'nodata') {
-        return `<p class="text-slate-500 mb-1">No lineup history to grade this window</p>
-                    <p class="text-slate-500 text-[11px] uppercase tracking-wide">Today's values</p>${hindsightCell(r[4], leagueName)}`;
-    }
-    const best = [...g.sides].sort((a, b) => b.share - a.share)[0];
-    const verdict = !g.totalPts && !g.totalValue ? '⚖️ Nothing scored either side'
-        : best.share >= 0.65 ? `🦈 ${escHtml(best.owner)} fleeced` : best.share >= 0.55 ? `✅ ${escHtml(best.owner)} won` : '⚖️ Even';
-    const gradeColor = gr => gr.startsWith('A') ? 'text-emerald-300 border-emerald-500/30' : gr === 'B' ? 'text-sky-300 border-sky-500/30'
-        : gr === 'C' ? 'text-slate-300 border-slate-600' : 'text-rose-300 border-rose-500/30';
-    const tip = sd => sd.items.map(i => `${i.label.replace(/\s*\(originally from.*?\)\)/, '')}: ${Math.round(i.pts)} pts${g.pointsOnly ? '' : `, value ${Math.round(i.value)}`}`).join('\n');
-    const pct = Math.round(TRADE_GRADE_POINTS_WEIGHT * 100);
-    return `<p class="font-bold text-emerald-300">${verdict}</p>
-                <p class="text-slate-500 mb-1">${g.redraft ? 'Points scored rest of season' : g.pointsOnly ? `Points over ${TRADE_GRADE_YEARS} yrs (no dynasty values that far back)` : `${pct}% points over ${g.pickOnly ? `the rookies' first ${TRADE_GRADE_YEARS} seasons` : `${TRADE_GRADE_YEARS} yrs`}, ${100 - pct}% dynasty value ${g.valueAsOf ? `at grading (${escHtml(g.valueAsOf)})` : 'today'}`}</p>`
-        + g.sides.map(sd => `<p class="text-slate-400" title="${escHtml(tip(sd))}"><span class="inline-block w-7 text-center border rounded font-bold mr-1 ${gradeColor(sd.grade)}">${sd.grade}</span>${escHtml(sd.owner)}: <span class="font-mono text-slate-200">${Math.round(sd.pts).toLocaleString()} pts</span>${g.pointsOnly ? '' : ` <span class="text-slate-500">·</span> <span class="font-mono text-slate-200">${Math.round(sd.value).toLocaleString()}</span> value${atTrade && sd.owner in atTrade ? ` <span class="text-slate-500">(${Math.round(atTrade[sd.owner]).toLocaleString()} at trade)</span>` : ''}`}</p>`).join('');
+    return dealGradeHtml(dealGrade(r, leagueName, ts)) + outcomeGradeHtml(outcomeGrade(r, leagueName, ts));
 }
 
 // Filters the whole trade list (not just the rows on screen), then starts again from the first page

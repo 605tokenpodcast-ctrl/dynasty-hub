@@ -567,7 +567,7 @@
                     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                         <div>
                             <h2 class="text-2xl font-bold">📜 All-Time Trade & Draft Pick Lineage Log</h2>
-                            <p class="text-slate-400 text-sm">Complete history of trades with highlighted rookie draft selections. Dynasty trades are graded 3 years after the trade: 60% on the points each side's players scored for their new team in those 3 years, 40% on their dynasty value at the 3-year mark (picks count as the player drafted). Trades of only picks wait for the picks to be made and are graded after the rookies' first 3 seasons. Redraft trades are graded at the end of that season on points alone.</p>
+                            <p class="text-slate-400 text-sm">Complete history of trades with highlighted rookie draft selections. Every trade gets two grades per side. <strong class="text-slate-200">Deal grade</strong>: was it fair on the day? Each side's players and picks are valued on the trade date (DynastyProcess values back to 2019; picks at the tier the original owner's record pointed to), with a stud premium so one great player beats a pile of depth. <strong class="text-slate-200">Outcome grade</strong>: how did it play out? Points over replacement in weeks the new players actually started (over 3 years; a picks-only trade's rookies' first 3 seasons; a redraft trade's season), plus dynasty value still on the team and playoff/title credit, shown in progress until then. Both read as a margin ("won by 18%"): within 10% is a B for both sides, and A+/F take about an 85/15 split. Hover a grade for the details.</p>
                         </div>
                         <div class="flex flex-wrap gap-2 w-full sm:w-auto">
                             <button onclick="toggleLineageOnly()" id="lineage-filter-btn" class="bg-slate-900 border border-slate-700 hover:border-accent px-3 py-2 rounded-lg text-xs font-semibold text-slate-300 transition">
@@ -585,7 +585,7 @@
                                         <th class="p-4">League</th>
                                         <th class="p-4">Teams Involved</th>
                                         <th class="p-4">Trade Breakdown & Draft Pick Lineage</th>
-                                        <th class="p-4">Trade Grade</th>
+                                        <th class="p-4">Grades (deal · outcome)</th>
                                     </tr>
                                 </thead>
                                 <tbody id="trades-table-body" class="divide-y divide-slate-800"></tbody>
@@ -788,41 +788,42 @@
     </footer>
 
     <!-- JavaScript Engine -->
-    <script src="config.js?v=20261128g"></script>
-    <script src="utils.js?v=20261128g"></script>
-    <script src="values.js?v=20261128g"></script>
-    <script src="league-rules.js?v=20261128g"></script>
-    <script src="hub-data.js?v=20261128g"></script>
-    <script src="awards.js?v=20261128g"></script>
-    <script src="matchups.js?v=20261128g"></script>
-    <script src="tabs/sacko-wall.js?v=20261128g"></script>
-    <script src="tabs/title-belt.js?v=20261128g"></script>
-    <script src="tabs/player-exposure.js?v=20261128g"></script>
-    <script src="tabs/trophy-room.js?v=20261128g"></script>
-    <script src="tabs/badge-legend.js?v=20261128g"></script>
-    <script src="tabs/weekly-awards.js?v=20261128g"></script>
-    <script src="tabs/luck-index.js?v=20261128g"></script>
-    <script src="tabs/trade-synergy.js?v=20261128g"></script>
-    <script src="tabs/draft-picks-matrix.js?v=20261128g"></script>
-    <script src="tabs/player-journey.js?v=20261128g"></script>
-    <script src="tabs/records.js?v=20261128g"></script>
-    <script src="tabs/season-review.js?v=20261128g"></script>
-    <script src="tabs/awards-center.js?v=20261128g"></script>
-    <script src="tabs/season-wrapped.js?v=20261128g"></script>
-    <script src="tabs/playoff-odds.js?v=20261128g"></script>
-    <script src="tabs/analytics.js?v=20261128g"></script>
-    <script src="tabs/manager-badges.js?v=20261128g"></script>
-    <script src="tabs/trades.js?v=20261128g"></script>
-    <script src="tabs/draft-history.js?v=20261128g"></script>
-    <script src="tabs/h2h.js?v=20261128g"></script>
-    <script src="tabs/show-notes.js?v=20261128g"></script>
-    <script src="tabs/power-rankings.js?v=20261128g"></script>
-    <script src="tabs/draft-order.js?v=20261128g"></script>
-    <script src="tabs/league-sheets.js?v=20261128g"></script>
-    <script src="tabs/managers.js?v=20261128g"></script>
-    <script src="tabs/dashboard.js?v=20261128g"></script>
-    <script src="chat.js?v=20261128g"></script>
-    <script src="app.js?v=20261128g"></script>
+    <script src="config.js?v=20261128h"></script>
+    <script src="utils.js?v=20261128h"></script>
+    <script src="values.js?v=20261128h"></script>
+    <script src="league-rules.js?v=20261128h"></script>
+    <script src="hub-data.js?v=20261128h"></script>
+    <script src="awards.js?v=20261128h"></script>
+    <script src="matchups.js?v=20261128h"></script>
+    <script src="trade-grades.js?v=20261128h"></script>
+    <script src="tabs/sacko-wall.js?v=20261128h"></script>
+    <script src="tabs/title-belt.js?v=20261128h"></script>
+    <script src="tabs/player-exposure.js?v=20261128h"></script>
+    <script src="tabs/trophy-room.js?v=20261128h"></script>
+    <script src="tabs/badge-legend.js?v=20261128h"></script>
+    <script src="tabs/weekly-awards.js?v=20261128h"></script>
+    <script src="tabs/luck-index.js?v=20261128h"></script>
+    <script src="tabs/trade-synergy.js?v=20261128h"></script>
+    <script src="tabs/draft-picks-matrix.js?v=20261128h"></script>
+    <script src="tabs/player-journey.js?v=20261128h"></script>
+    <script src="tabs/records.js?v=20261128h"></script>
+    <script src="tabs/season-review.js?v=20261128h"></script>
+    <script src="tabs/awards-center.js?v=20261128h"></script>
+    <script src="tabs/season-wrapped.js?v=20261128h"></script>
+    <script src="tabs/playoff-odds.js?v=20261128h"></script>
+    <script src="tabs/analytics.js?v=20261128h"></script>
+    <script src="tabs/manager-badges.js?v=20261128h"></script>
+    <script src="tabs/trades.js?v=20261128h"></script>
+    <script src="tabs/draft-history.js?v=20261128h"></script>
+    <script src="tabs/h2h.js?v=20261128h"></script>
+    <script src="tabs/show-notes.js?v=20261128h"></script>
+    <script src="tabs/power-rankings.js?v=20261128h"></script>
+    <script src="tabs/draft-order.js?v=20261128h"></script>
+    <script src="tabs/league-sheets.js?v=20261128h"></script>
+    <script src="tabs/managers.js?v=20261128h"></script>
+    <script src="tabs/dashboard.js?v=20261128h"></script>
+    <script src="chat.js?v=20261128h"></script>
+    <script src="app.js?v=20261128h"></script>
 
 </body>
 </html>

@@ -509,29 +509,7 @@ window.addEventListener('DOMContentLoaded', async () => {
         // moved to tabs/trophy-room.js (loaded before app.js; see index.html)
 
         // --- TAB 1 (cont.): DASHBOARD LEAGUE CARDS ---
-        function renderDashboardLeagues(leagueNames) {
-            const leaguesGrid = document.getElementById('dashboard-leagues-grid');
-            leaguesGrid.innerHTML = '';
-            leagueNames.forEach(name => {
-                const card = document.createElement('div');
-                card.className = "bg-cardbg border border-slate-700 rounded-xl p-4 shadow-sm hover:border-accent transition cursor-pointer flex flex-col justify-between";
-                card.onclick = () => {
-                    document.getElementById('power-league-selector').value = name;
-                    switchTab('power');
-                    renderPowerRankings();
-                };
-                card.innerHTML = `
-                    <div>
-                        <span class="text-xs text-accent font-bold uppercase tracking-wider">${leagueRules(name).type === 'redraft' ? 'Redraft' : 'Dynasty'} League</span>
-                        <h4 class="font-bold text-white mt-1">${escHtml(name)}</h4>
-                    </div>
-                    <div class="mt-4 flex items-center justify-between text-xs text-slate-400">
-                        <span>View Power Rankings &rarr;</span>
-                    </div>
-                `;
-                leaguesGrid.appendChild(card);
-            });
-        }
+        // moved to tabs/dashboard.js (loaded before app.js; see index.html)
 
         // --- TAB 2: POWER RANKINGS ---
         // moved to tabs/power-rankings.js (loaded before app.js; see index.html)

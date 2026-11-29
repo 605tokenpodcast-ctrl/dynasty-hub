@@ -6,14 +6,17 @@
 // "2027 Round 3rd Pick (originally from Team (user)) -> Resulted in drafting: X (WR)" or "George Kittle (TE)" -> one list item
 function formatTradeItem(item) {
     const s = String(item || '').trim();
-    const pick = s.match(/^(\d{4})\s+Round\s+(\d+)\w*\s+Pick\s*(?:\(originally from ((?:[^()]|\([^()]*\))*)\))?\s*(?:->\s+(?:Resulted in drafting:\s*(.+)|pick removed\s*(?:\(([^)]*)\))?))?$/i);
+    const pick = s.match(/^(\d{4})\s+Round\s+(\d+)\w*\s+Pick\s*(?:\(originally from ((?:[^()]|\([^()]*\))*)\))?\s*(?:->\s+(?:Resulted in drafting:\s*(.+)|pick removed\s*(?:\(([^)]*)\))?|pick unused))?$/i);
     if (pick) {
         const via = pick[3] ? `<span class="text-slate-500"> via ${escHtml(getMasterOwner(pick[3]) || pick[3])}</span>` : '';
         const drafted = pick[4] ? ` <span class="inline-block bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 rounded font-bold text-[11px]">🌱 ${escHtml(pick[4])}</span>` : '';
         const removed = !pick[4] && /->\s*pick removed/i.test(s)
             ? ` <span class="inline-block bg-slate-700/50 text-slate-400 border border-slate-600 px-1.5 rounded font-semibold text-[11px]">pick removed${pick[5] ? ` (${escHtml(pick[5])})` : ''}</span>`
             : '';
-        return `<li>🎟️ <span class="text-white font-semibold">${pick[1]} Round ${pick[2]} pick</span>${via}${drafted}${removed}</li>`;
+        const unused = !pick[4] && /->\s*pick unused/i.test(s)
+            ? ` <span class="inline-block bg-slate-700/50 text-slate-400 border border-slate-600 px-1.5 rounded font-semibold text-[11px]">pick unused</span>`
+            : '';
+        return `<li>🎟️ <span class="text-white font-semibold">${pick[1]} Round ${pick[2]} pick</span>${via}${drafted}${removed}${unused}</li>`;
     }
     const pl = s.match(/^(.*?)\s*\(([A-Z/]+)(?:\s*-\s*([A-Z]+))?\)$/);
     if (pl) return `<li><span class="text-white font-semibold">${escHtml(pl[1])}</span> <span class="text-slate-400">${escHtml(pl[2])}${pl[3] ? ' · ' + escHtml(pl[3]) : ''}</span></li>`;

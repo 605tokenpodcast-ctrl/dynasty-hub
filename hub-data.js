@@ -41,7 +41,7 @@ function hindsightItemValue(item, leagueName) {
         // Still a pick only while its draft hasn't happened, i.e. teams in the league still hold that year's picks.
         // A pick past the league's max_rookie_rounds is void (value 0), even if that year is still undrafted.
         const yr = parseInt(pick[1], 10);
-        if (/->\s*pick removed/i.test(s) || pickIsRemoved(leagueName, yr, pick[2])) return { label: s, value: 0 };
+        if (/->\s*pick (?:removed|unused)/i.test(s) || pickIsRemoved(leagueName, yr, pick[2])) return { label: s, value: 0 };
         return { label: s, value: undraftedPickYears(leagueName).has(yr) ? scoreDraftPickKTC(s, leagueName) : 0 };
     }
     const m = s.match(/^(.*?)\s*\(([A-Z/]+)(?:\s*-\s*[A-Z]+)?\)$/);

@@ -243,7 +243,8 @@ function shortTradeItem(label) {
         .replace(/\s*\(originally from (?:[^()]|\([^()]*\))*\)/, '')
         .replace(/ Round (\d+)\w* Pick/i, ' Rd $1 pick')
         .replace(/\s*-> Resulted in drafting:\s*/, ' -> drafted ')
-        .replace(/\s*-> pick removed\s*(?:\([^)]*\))?/i, ' -> pick removed');
+        .replace(/\s*-> pick removed\s*(?:\([^)]*\))?/i, ' -> pick removed')
+        .replace(/\s*-> pick unused\s*/i, ' -> pick unused');
 }
 
 // "2027 Mid Round 1" -> { yr: 2027, rd: 1 }

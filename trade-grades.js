@@ -303,8 +303,8 @@ function outcomeGrade(r, leagueName, ts, now = Date.now()) {
             weeks.forEach(w => { bySeason[w.season] = (bySeason[w.season] || 0) + 1; });
             const unusedPick = !pl && /^\d{4}\s+Round/i.test(label);
             const slot = unusedPick && parsePickSlot(label);
-            const removed = /->\s*pick removed/i.test(label) || (slot && pickIsRemoved(leagueName, slot.yr, slot.rd));
-            const held = unusedPick ? (!removed && (final || tradePickHeld(label, sd.owner, sides, picks))) : !key ? false
+            const voided = /->\s*pick (?:removed|unused)/i.test(label) || (slot && pickIsRemoved(leagueName, slot.yr, slot.rd));
+            const held = unusedPick ? (!voided && (final || tradePickHeld(label, sd.owner, sides, picks))) : !key ? false
                 : final ? (idx.seen[key] || []).some(t => lastWeeks.includes(t)) : roster.has(key);
             const value = vals ? tradeItemValue(vals.values, si, label) : 0;
             return { label, starts: weeks.length, pts: weeks.reduce((a, w) => a + w.pts, 0), por: weeks.reduce((a, w) => a + w.por, 0), held, value: held ? value : 0, valueIfHeld: value };

@@ -96,6 +96,10 @@ check('highlights even is not a worst', run('pickTradeHighlights([{ id: "a", mar
 check('highlights clear loss is worst', run('pickTradeHighlights([{ id: "a", margin: 0.18 }, { id: "b", margin: -0.1 }]).worst.id'), 'b');
 check('highlights keeps the bigger win as best', run('pickTradeHighlights([{ id: "a", margin: 0.12 }, { id: "b", margin: 0.4 }]).best.id'), 'b');
 
+// Unused vs removed pick labels in short trade text
+check('short unused pick', run('shortTradeItem("2021 Round 5th Pick (originally from A (a)) -> pick unused")'), '2021 Rd 5 pick -> pick unused');
+check('short removed pick drops the reason', run('shortTradeItem("2025 Round 4th Pick -> pick removed (league moved to 3 rounds)")'), '2025 Rd 4 pick -> pick removed');
+
 if (failures.length) {
   console.error('trade grade math FAILED:\n - ' + failures.join('\n - '));
   process.exit(1);

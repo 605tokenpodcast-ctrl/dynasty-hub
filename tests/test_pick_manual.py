@@ -91,18 +91,21 @@ class ApplyManualFills(unittest.TestCase):
         self.assertEqual(conflicts[0]['existing'], 'Other (WR)')
         self.assertEqual(rows[2][4], text)
 
-    def test_removed_pick_is_unmatched(self):
+    def test_player_fill_does_not_overwrite_a_removed_pick(self):
         rows = block([
             ['2025', '7/23/2025', 'Week 1', 'A & B',
              'Team A (a) received: [Nothing] <---> Team B (b) received: [2025 Round 4th Pick -> pick removed (league moved to 3 rounds)]'],
         ])
+        text = rows[2][4]
         applied, conflicts, unmatched = pick_manual.apply_manual_fills(
             rows, OWNER,
             fills=[fill(year=2025, round=4, orig='a', dates=['7/23/2025'], player='Late Guy (WR)')],
             league_name='Test League')
         self.assertEqual(applied, [])
-        self.assertEqual(conflicts, [])
-        self.assertEqual(len(unmatched), 1)
+        self.assertEqual(unmatched, [])
+        self.assertEqual(len(conflicts), 1)
+        self.assertEqual(conflicts[0]['existing'], 'pick removed')
+        self.assertEqual(rows[2][4], text)
 
     def test_two_fills_same_orig_use_their_dates(self):
         rows = block([
@@ -202,6 +205,78 @@ class ApplyManualFills(unittest.TestCase):
         self.assertEqual(applied[0]['confidence'], 'auto-single-option')
         self.assertIn('board slot #3', applied[0]['reason'])
         self.assertIn('Star (RB)', rows[2][4])
+
+
+
+    def test_unused_fill_writes_pick_unused_not_a_player(self):
+        rows = block([
+            ['2021', '10/16/2020', 'Week 6', 'A & B',
+             'Team A (a) received: [Guy (WR)] <---> Team B (b) received: [2021 Round 5th Pick (originally from Team A (a))]'],
+        ])
+        applied, conflicts, unmatched = pick_manual.apply_manual_fills(
+            rows, OWNER,
+            fills=[fill(pick_id='lg|2021|R5|a', year=2021, round=5, orig='a', holder='b',
+                        player='', dates=['10/16/2020'], method='unused')],
+            league_name='Test League')
+        self.assertEqual((conflicts, unmatched), ([], []))
+        self.assertEqual(len(applied), 1)
+        self.assertEqual(applied[0]['method'], 'unused')
+        self.assertEqual(applied[0]['player'], 'pick unused')
+        self.assertIn('2021 Round 5th Pick (originally from Team A (a)) -> pick unused', rows[2][4])
+        self.assertNotIn('Resulted in drafting', rows[2][4])
+
+    def test_unused_fill_is_idempotent(self):
+        rows = block([
+            ['2021', '10/16/2020', 'Week 6', 'A & B',
+             'Team A (a) received: [Guy (WR)] <---> Team B (b) received: [2021 Round 5th Pick -> pick unused]'],
+        ])
+        text = rows[2][4]
+        applied, conflicts, unmatched = pick_manual.apply_manual_fills(
+            rows, OWNER,
+            fills=[fill(pick_id='lg|2021|R5|a', year=2021, round=5, orig='', holder='b',
+                        player='', dates=['10/16/2020'], method='unused')],
+            league_name='Test League')
+        self.assertEqual((conflicts, unmatched), ([], []))
+        self.assertEqual(applied[0]['wrote'], 0)
+        self.assertEqual(rows[2][4], text)
+
+    def test_player_fill_does_not_overwrite_an_unused_pick(self):
+        rows = block([
+            ['2021', '10/16/2020', 'Week 6', 'A & B',
+             'Team A (a) received: [Guy (WR)] <---> Team B (b) received: [2021 Round 5th Pick -> pick unused]'],
+        ])
+        text = rows[2][4]
+        applied, conflicts, unmatched = pick_manual.apply_manual_fills(
+            rows, OWNER,
+            fills=[fill(pick_id='lg|2021|R5|a', year=2021, round=5, orig='', holder='b',
+                        dates=['10/16/2020'], player='Late Guy (WR)')],
+            league_name='Test League')
+        self.assertEqual(applied, [])
+        self.assertEqual(unmatched, [])
+        self.assertEqual(len(conflicts), 1)
+        self.assertEqual(conflicts[0]['existing'], 'pick unused')
+        self.assertEqual(rows[2][4], text)
+
+
+
+    def test_later_hop_without_originally_from_is_still_labeled(self):
+        """A retrade often drops 'originally from'; both hops still get the unused (or player) note."""
+        rows = block([
+            ['2020', '6/19/2020', 'Week 1', 'A & B',
+             'Team B (b) received: [2021 Round 3rd Pick] <---> Team A (a) received: [Guy (WR)]'],
+            ['2021', '1/26/2021', 'Week 1', 'B & C',
+             'Team C (c) received: [2021 Round 3rd Pick] <---> Team B (b) received: [Pal (QB)]'],
+        ])
+        applied, conflicts, unmatched = pick_manual.apply_manual_fills(
+            rows, OWNER,
+            fills=[fill(pick_id='lg|2021|R3|a', year=2021, round=3, orig='a', holder='c',
+                        player='', dates=['6/19/2020', '1/26/2021'], method='unused')],
+            league_name='Test League')
+        self.assertEqual((conflicts, unmatched), ([], []))
+        self.assertGreaterEqual(applied[0]['wrote'], 2)
+        self.assertIn('2021 Round 3rd Pick -> pick unused', rows[2][4])
+        self.assertIn('2021 Round 3rd Pick -> pick unused', rows[3][4])
+
 
 
 

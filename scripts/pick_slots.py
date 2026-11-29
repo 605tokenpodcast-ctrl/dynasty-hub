@@ -23,7 +23,24 @@ from collections import defaultdict
 import pick_lineage
 
 INFERENCES_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'pick_inferences.json')
-PICK_ITEM_RE = re.compile(r'^(\d{4}) Round (\d+)\w* Pick(?: \(originally from ((?:[^()]|\([^()]*\))*)\))?( -> Resulted in drafting: (.*))?$')
+PICK_ITEM_RE = re.compile(
+    r'^(\d{4}) Round (\d+)\w* Pick(?: \(originally from ((?:[^()]|\([^()]*\))*)\))?'
+    r'( -> (?:Resulted in drafting: (.*)|pick removed(?: \([^)]*\))?|pick unused))?$'
+)
+CLOSED_RE = re.compile(r' -> (?:Resulted in drafting:|pick removed|pick unused)')
+
+
+def _lineage_of(m):
+    """Drafted player, 'pick unused', 'pick removed', or '' if the pick is still open."""
+    suffix = m.group(4) or ''
+    if 'Resulted in drafting' in suffix:
+        return (m.group(5) or '').strip()
+    if 'pick unused' in suffix:
+        return 'pick unused'
+    if 'pick removed' in suffix:
+        return 'pick removed'
+    return ''
+
 LINEUP_TEAM_COL = 2
 
 
@@ -53,7 +70,7 @@ def _pick_moves(trades, owner):
                 if m:
                     out.append({'date': pick_lineage._date_key(r[1]), 'idx': idx, 'year': int(m.group(1)), 'round': int(m.group(2)),
                                 'giver': sides[1 - i][0], 'recv': recv, 'recv_raw': recv, 'orig': owner(m.group(3)) if m.group(3) else None,
-                                'lineage': (m.group(5) or '').strip(), 'row': r, 'item': it})
+                                'lineage': _lineage_of(m), 'row': r, 'item': it})
     out.sort(key=lambda x: (x['date'], -x['idx']))
     return out
 
@@ -153,9 +170,14 @@ def infer_from_slots(rows, owner, years=None, apply=True):
     return found
 
 
-def _write(m, player, owner):
-    """Add the lineage text to this move's pick item in its trade row."""
+def _write(m, player, owner, note=None):
+    """Add the lineage text to this move's pick item in its trade row.
+
+    `note` (e.g. 'pick unused') writes '-> pick unused' instead of a drafted player.
+    Already-closed items (drafted, removed, or unused) are left alone.
+    """
     r = m['row']
+    suffix = note if note else f'Resulted in drafting: {player}'
     parts = str(r[4]).split(' <---> ')
     for j, part in enumerate(parts):
         mm = pick_lineage.SIDE_RE.match(part)
@@ -163,8 +185,8 @@ def _write(m, player, owner):
             continue
         items = _items(mm.group(2))
         for k, it in enumerate(items):
-            if it == m['item'] and 'Resulted in drafting' not in it:
-                items[k] = f'{it} -> Resulted in drafting: {player}'
+            if it == m['item'] and not CLOSED_RE.search(it):
+                items[k] = f'{it} -> {suffix}'
                 parts[j] = f'{mm.group(1)} received: [{", ".join(items)}]'
                 r[4] = ' <---> '.join(parts)
                 m['item'] = items[k]

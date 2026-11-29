@@ -94,12 +94,31 @@ def _expand_chain(universe, seeds):
     return chosen
 
 
+def _expand_later(universe, seeds):
+    """Like _expand_chain, but only later retrades (a team often holds several same-round picks,
+    so walking earlier would attach a different original owner's pick)."""
+    chosen = list(seeds)
+    ids = {id(m) for m in chosen}
+    changed = True
+    while changed:
+        changed = False
+        for m in universe:
+            if id(m) in ids:
+                continue
+            if any(m['giver'] == s['recv'] and m['date'] > s['date'] for s in chosen):
+                chosen.append(m)
+                ids.add(id(m))
+                changed = True
+    return chosen
+
+
 def _moves_for_fill(moves, fill, owner):
     year, rnd = int(fill['year']), int(fill['round'])
     orig = owner(fill['orig']) if fill.get('orig') else None
-    universe = [m for m in moves if m['year'] == year and m['round'] == rnd]
+    full = [m for m in moves if m['year'] == year and m['round'] == rnd]
+    universe = full
     if orig:
-        matched = [m for m in universe if _inferred_orig(m) == orig]
+        matched = [m for m in full if _inferred_orig(m) == orig]
         if matched:
             universe = matched
     cands = universe
@@ -112,8 +131,19 @@ def _moves_for_fill(moves, fill, owner):
         dated = [m for m in cands if m['date'] in date_set]
         if dated:
             cands = dated
+    # Later retrades often drop "originally from". If the fill already listed that date,
+    # walk the giver/recv chain through all same-round moves and keep hops on those dates.
+    added_later = False
+    if cands and date_set:
+        ids = {id(m) for m in cands}
+        extras = [m for m in _expand_later(full, list(cands)) if m['date'] in date_set and id(m) not in ids]
+        if extras:
+            cands = list(cands) + extras
+            added_later = True
     holder = owner(fill['holder']) if fill.get('holder') else None
-    if holder:
+    # If we already attached later retrades from the listed dates, don't walk the
+    # rest of this original owner's same-round picks (messy logs reuse the same orig).
+    if holder and not added_later:
         held = [m for m in cands if m.get('recv') == holder]
         if held:
             cands = _expand_chain(universe, held)
@@ -136,7 +166,9 @@ def apply_manual_fills(rows, owner, fills=None, league_name='', fills_path=None)
 
     applied, conflicts, unmatched = [], [], []
     for fill in fills:
-        player = (fill.get('player') or '').strip()
+        is_unused = (str(fill.get('method') or '').lower() == 'unused'
+                     or str(fill.get('status') or '').lower() == 'unused')
+        player = 'pick unused' if is_unused else (fill.get('player') or '').strip()
         if not player:
             continue
         target = _moves_for_fill(moves, fill, owner)
@@ -156,10 +188,11 @@ def apply_manual_fills(rows, owner, fills=None, league_name='', fills_path=None)
             })
             continue
         wrote = 0
+        note = 'pick unused' if is_unused else None
         for m in target:
             if (m.get('lineage') or '').strip():
                 continue
-            if pick_slots._write(m, player, owner):
+            if pick_slots._write(m, player, owner, note=note):
                 m['lineage'] = player
                 wrote += 1
         dates = []
@@ -168,7 +201,8 @@ def apply_manual_fills(rows, owner, fills=None, league_name='', fills_path=None)
             if d and d not in dates:
                 dates.append(d)
         last = target[-1]
-        reason = 'manual fill from the missing-picks sheet'
+        reason = ('unused — no player left to assign' if is_unused
+                  else 'manual fill from the missing-picks sheet')
         if fill.get('notes'):
             reason += f" ({fill['notes']})"
         applied.append({
@@ -202,7 +236,7 @@ def merge_manual(path, league, found):
     if 'manual_pick_fills' not in about:
         saved['_about'] = (
             (about.rstrip().rstrip('.') + '. ') if about else ''
-        ) + 'Fills from manual_pick_fills.json are included with their method (manual or auto-single-option).'
+        ) + 'Fills from manual_pick_fills.json are included with their method (manual, auto-single-option, or unused).'
         changed = True
     # merge_inferences only copies a fixed key set; reattach pick_id.
     by = {(i.get('league'), i.get('year'), i.get('round'), i.get('orig'), i.get('player')): i

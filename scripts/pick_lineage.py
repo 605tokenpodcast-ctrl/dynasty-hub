@@ -20,7 +20,7 @@ import re
 
 import league_config
 
-PICK_RE = re.compile(r'(?<![\w-])(\d{4}) Round (\d+)\w* Pick(?: \(originally from ((?:[^()]|\([^()]*\))*)\))?(?! -> (?:Resulted in drafting|pick removed))')
+PICK_RE = re.compile(r'(?<![\w-])(\d{4}) Round (\d+)\w* Pick(?: \(originally from ((?:[^()]|\([^()]*\))*)\))?(?! -> (?:Resulted in drafting|pick removed|pick unused))')
 DRAFTED_RE = re.compile(r'Resulted in drafting: ([^,\]]+)')
 SIDE_RE = re.compile(r'^(.*?) received: \[(.*)\]$', re.S)
 
@@ -72,7 +72,7 @@ def fill_from_draft_history(rows, owner, cfg=None):
         sd = sides_of(r)
         for i, (recv, items) in enumerate(sd):
             giver = sd[1 - i][0] if len(sd) == 2 else None
-            for m in re.finditer(r'(\d{4}) Round (\d+)\w* Pick(?: \(originally from ((?:[^()]|\([^()]*\))*)\))?( -> (?:Resulted in drafting|pick removed))?', items):
+            for m in re.finditer(r'(\d{4}) Round (\d+)\w* Pick(?: \(originally from ((?:[^()]|\([^()]*\))*)\))?( -> (?:Resulted in drafting|pick removed|pick unused))?', items):
                 orig = owner(m.group(3)) if m.group(3) else giver
                 moves.append({'date': _date_key(r[1]), 'recv': recv, 'giver': giver, 'year': int(m.group(1)),
                               'round': int(m.group(2)), 'orig': orig, 'open': not m.group(4), 'row': r})

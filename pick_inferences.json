@@ -1,5 +1,5 @@
 {
- "_about": "Draft picks whose \"Resulted in drafting\" lineage was inferred (scripts/pick_slots.py), not read from a draft board link. confidence: high = the draft board slot proves it; medium = the board credits one pick of that round to the original owner.",
+ "_about": "Draft picks whose \"Resulted in drafting\" lineage was inferred (scripts/pick_slots.py), not read from a draft board link. confidence: high = the draft board slot proves it; medium = the board credits one pick of that round to the original owner. Fills from manual_pick_fills.json are included with their method (manual, auto-single-option, or unused).",
  "inferred": [
   {
    "league": "Branden's League",
@@ -98,6 +98,1663 @@
    "dates": [
     "6/9/2020"
    ]
+  },
+  {
+   "league": "Branden's League",
+   "year": 2017,
+   "round": 1,
+   "orig": "smokers haven",
+   "team": "jayleno",
+   "player": "Christian McCaffrey (RB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "10/5/2016"
+   ],
+   "pick_id": "branden-s-league|2017|R1|smokers-haven"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2017,
+   "round": 2,
+   "orig": "insideinsightt",
+   "team": "joester526",
+   "player": "Alvin Kamara (RB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "3/26/2017"
+   ],
+   "pick_id": "branden-s-league|2017|R2|insideinsightt"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2017,
+   "round": 2,
+   "orig": "jayleno",
+   "team": "smokers haven",
+   "player": "JuJu Smith-Schuster (WR)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "10/5/2016"
+   ],
+   "pick_id": "branden-s-league|2017|R2|jayleno"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2017,
+   "round": 2,
+   "orig": "killercards",
+   "team": "smokers haven",
+   "player": "Cooper Kupp (WR)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "12/24/2015"
+   ],
+   "pick_id": "branden-s-league|2017|R2|killercards"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2017,
+   "round": 2,
+   "orig": "kronik",
+   "team": "branden2",
+   "player": "Kareem Hunt (RB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "5/16/2016"
+   ],
+   "pick_id": "branden-s-league|2017|R2|kronik"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2017,
+   "round": 3,
+   "orig": "derrickfish",
+   "team": "branden2",
+   "player": "Curtis Samuel (WR)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "5/16/2016"
+   ],
+   "pick_id": "branden-s-league|2017|R3|derrickfish"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2017,
+   "round": 3,
+   "orig": "jayleno",
+   "team": "jarvisevans",
+   "player": "Zay Jones (WR)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "5/16/2016"
+   ],
+   "pick_id": "branden-s-league|2017|R3|jayleno"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2017,
+   "round": 3,
+   "orig": "joester526",
+   "team": "branden2",
+   "player": "Gerald Everett (TE)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "5/16/2016"
+   ],
+   "pick_id": "branden-s-league|2017|R3|joester526"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2017,
+   "round": 3,
+   "orig": "killercards",
+   "team": "jayleno",
+   "player": "Dede Westbrook (WR)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "11/12/2015"
+   ],
+   "pick_id": "branden-s-league|2017|R3|killercards"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2017,
+   "round": 3,
+   "orig": "kronik",
+   "team": "branden2",
+   "player": "Kenny Golladay (WR)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "5/16/2016"
+   ],
+   "pick_id": "branden-s-league|2017|R3|kronik"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2017,
+   "round": 4,
+   "orig": "killercards",
+   "team": "branden2",
+   "player": "Josh Reynolds (WR)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "5/16/2016"
+   ],
+   "pick_id": "branden-s-league|2017|R4|killercards"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2018,
+   "round": 1,
+   "orig": "jarvisevans",
+   "team": "smokers haven",
+   "player": "Baker Mayfield (QB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "7/17/2017"
+   ],
+   "pick_id": "branden-s-league|2018|R1|jarvisevans"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2018,
+   "round": 1,
+   "orig": "jayleno",
+   "team": "smokers haven",
+   "player": "Saquon Barkley (RB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "7/29/2018"
+   ],
+   "pick_id": "branden-s-league|2018|R1|jayleno"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2018,
+   "round": 1,
+   "orig": "joester526",
+   "team": "branden2",
+   "player": "Nick Chubb (RB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "5/16/2016"
+   ],
+   "pick_id": "branden-s-league|2018|R1|joester526"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2018,
+   "round": 1,
+   "orig": "kronik",
+   "team": "branden2",
+   "player": "Derrius Guice (RB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "5/16/2016"
+   ],
+   "pick_id": "branden-s-league|2018|R1|kronik"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2018,
+   "round": 1,
+   "orig": "smokers haven",
+   "team": "jayleno",
+   "player": "Kerryon Johnson (RB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "10/5/2017"
+   ],
+   "pick_id": "branden-s-league|2018|R1|smokers-haven"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2018,
+   "round": 1,
+   "orig": "smokers haven",
+   "team": "jayleno",
+   "player": "DJ Moore (WR)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "7/29/2018"
+   ],
+   "pick_id": "branden-s-league|2018|R1|smokers-haven|2"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2018,
+   "round": 2,
+   "orig": "derrickfish",
+   "team": "branden2",
+   "player": "Josh Rosen (QB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "5/16/2016"
+   ],
+   "pick_id": "branden-s-league|2018|R2|derrickfish"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2018,
+   "round": 2,
+   "orig": "jarvisevans",
+   "team": "kurtishansen",
+   "player": "Josh Allen (QB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "11/12/2017"
+   ],
+   "pick_id": "branden-s-league|2018|R2|jarvisevans"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2018,
+   "round": 3,
+   "orig": "derrickfish",
+   "team": "branden2",
+   "player": "Michael Gallup (WR)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "5/16/2016"
+   ],
+   "pick_id": "branden-s-league|2018|R3|derrickfish"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2018,
+   "round": 3,
+   "orig": "insideinsightt",
+   "team": "smokers haven",
+   "player": "Courtland Sutton (WR)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "11/30/2017"
+   ],
+   "pick_id": "branden-s-league|2018|R3|insideinsightt"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2018,
+   "round": 3,
+   "orig": "jarvisevans",
+   "team": "smokers haven",
+   "player": "Lamar Jackson (QB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "2/1/2018"
+   ],
+   "pick_id": "branden-s-league|2018|R3|jarvisevans"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2018,
+   "round": 3,
+   "orig": "jarvisevans",
+   "team": "joester526",
+   "player": "Sam Darnold (QB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "2/8/2018",
+    "6/14/2018"
+   ],
+   "pick_id": "branden-s-league|2018|R3|jarvisevans|2"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2018,
+   "round": 3,
+   "orig": "jayleno",
+   "team": "jarvisevans",
+   "player": "Chase Edmonds (RB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "9/9/2017"
+   ],
+   "pick_id": "branden-s-league|2018|R3|jayleno"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2018,
+   "round": 3,
+   "orig": "joester526",
+   "team": "branden2",
+   "player": "Kalen Ballage (RB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "5/16/2016"
+   ],
+   "pick_id": "branden-s-league|2018|R3|joester526"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2018,
+   "round": 3,
+   "orig": "killercards",
+   "team": "joester526",
+   "player": "Anthony Miller (WR)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "7/21/2017"
+   ],
+   "pick_id": "branden-s-league|2018|R3|killercards"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2018,
+   "round": 3,
+   "orig": "smokers haven",
+   "team": "jarvisevans",
+   "player": "Trenton Cannon (RB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "7/17/2017"
+   ],
+   "pick_id": "branden-s-league|2018|R3|smokers-haven"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2018,
+   "round": 4,
+   "orig": "smokers haven",
+   "team": "joester526",
+   "player": "DJ Chark (WR)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "6/14/2018"
+   ],
+   "pick_id": "branden-s-league|2018|R4|smokers-haven"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2018,
+   "round": 6,
+   "orig": "joester526",
+   "team": "killercards",
+   "player": "Hayden Hurst (TE)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "7/21/2017"
+   ],
+   "pick_id": "branden-s-league|2018|R6|joester526"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2021,
+   "round": 1,
+   "orig": "jayleno",
+   "team": "tokenwhiteguy",
+   "player": "Travis Etienne Jr. (RB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "3/14/2020"
+   ],
+   "pick_id": "branden-s-league|2021|R1|jayleno"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2021,
+   "round": 2,
+   "orig": "jarvisevans",
+   "team": "smokers haven",
+   "player": "Rashod Bateman (WR)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "7/7/2020"
+   ],
+   "pick_id": "branden-s-league|2021|R2|jarvisevans"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2022,
+   "round": 2,
+   "orig": "derrickfish",
+   "team": "smokers haven",
+   "player": "Rachaad White (RB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "8/25/2021"
+   ],
+   "pick_id": "branden-s-league|2022|R2|derrickfish"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2022,
+   "round": 3,
+   "orig": "killercards",
+   "team": "jarvisevans",
+   "player": "Romeo Doubs (WR)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "9/4/2022"
+   ],
+   "pick_id": "branden-s-league|2022|R3|killercards"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2023,
+   "round": 1,
+   "orig": "kronik",
+   "team": "killercards",
+   "player": "Bijan Robinson (RB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "11/2/2022"
+   ],
+   "pick_id": "branden-s-league|2023|R1|kronik"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2024,
+   "round": 2,
+   "orig": "jayleno",
+   "team": "burntcooks",
+   "player": "Braelon Allen (RB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "8/18/2024"
+   ],
+   "pick_id": "branden-s-league|2024|R2|jayleno"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2026,
+   "round": 3,
+   "orig": "burntcooks",
+   "team": "smokers haven",
+   "player": "Demond Claiborne (RB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "8/31/2025"
+   ],
+   "pick_id": "branden-s-league|2026|R3|burntcooks"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2018,
+   "round": 4,
+   "orig": "killercards",
+   "team": "branden2",
+   "player": "Benjamin Watson (TE)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "5/16/2016"
+   ],
+   "pick_id": "branden-s-league|2018|R4|killercards"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2018,
+   "round": 5,
+   "orig": "killercards",
+   "team": "branden2",
+   "player": "Albert Wilson (WR)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "5/16/2016"
+   ],
+   "pick_id": "branden-s-league|2018|R5|killercards"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2020,
+   "round": 5,
+   "orig": "jayleno",
+   "team": "jarvisevans",
+   "player": "Cole Kmet (TE)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet (User confirmed Kmet over Trautman for this unrecorded 2020 5th.)",
+   "dates": [
+    "5/16/2020"
+   ],
+   "pick_id": "branden-s-league|2020|R5|jayleno"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2021,
+   "round": 5,
+   "orig": "jayleno",
+   "team": "jarvisevans",
+   "player": "pick unused",
+   "confidence": "unused",
+   "method": "unused",
+   "reason": "unused — no player left to assign (No option left to assign; marked unused at the user's request.)",
+   "dates": [
+    "5/16/2020"
+   ],
+   "pick_id": "branden-s-league|2021|R5|jayleno"
+  },
+  {
+   "league": "Branden's League",
+   "year": 2021,
+   "round": 5,
+   "orig": "smokers haven",
+   "team": "jarvisevans",
+   "player": "pick unused",
+   "confidence": "unused",
+   "method": "unused",
+   "reason": "unused — no player left to assign (No option left to assign; marked unused at the user's request.)",
+   "dates": [
+    "10/16/2020"
+   ],
+   "pick_id": "branden-s-league|2021|R5|smokers-haven"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2018,
+   "round": 1,
+   "orig": "earthwake",
+   "team": "derrickfish",
+   "player": "Nick Chubb (RB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "5/9/2018"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2018|R1|earthwake"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2018,
+   "round": 1,
+   "orig": "earthwake",
+   "team": "smokers haven",
+   "player": "Rashaad Penny (RB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "5/9/2018"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2018|R1|earthwake|2"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2018,
+   "round": 1,
+   "orig": "jarvisevans",
+   "team": "earthwake",
+   "player": "DJ Moore (WR)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "9/16/2017"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2018|R1|jarvisevans"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2018,
+   "round": 1,
+   "orig": "killercards",
+   "team": "smokers haven",
+   "player": "Sam Darnold (QB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "7/27/2017"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2018|R1|killercards"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2018,
+   "round": 1,
+   "orig": "kronik",
+   "team": "earthwake",
+   "player": "Mike Gesicki (TE)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "11/27/2017"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2018|R1|kronik"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2018,
+   "round": 1,
+   "orig": "lilfishy",
+   "team": "smokers haven",
+   "player": "Saquon Barkley (RB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "12/6/2017"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2018|R1|lilfishy"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2018,
+   "round": 1,
+   "orig": "smokers haven",
+   "team": "jayleno",
+   "player": "Sony Michel (RB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "10/5/2017"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2018|R1|smokers-haven"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2018,
+   "round": 1,
+   "orig": "smokers haven",
+   "team": "lilfishy",
+   "player": "Calvin Ridley (WR)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "12/6/2017"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2018|R1|smokers-haven|2"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2018,
+   "round": 2,
+   "orig": "earthwake",
+   "team": "michaelpacheco",
+   "player": "Michael Gallup (WR)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet (Sheet typo: Mchael Gallup; imported as Michael Gallup (WR).)",
+   "dates": [
+    "7/18/2017"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2018|R2|earthwake"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2018,
+   "round": 2,
+   "orig": "lilfishy",
+   "team": "killercards",
+   "player": "Christian Kirk (WR)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "4/17/2018"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2018|R2|lilfishy"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2017,
+   "round": 2,
+   "orig": "kronik",
+   "team": "tokenwhiteguy",
+   "player": "Jake Butt (TE)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet (User confirmed. Only remaining imported rookie for tokenwhiteguy in 2017 (July 20 follow-up batch).)",
+   "dates": [
+    "2/14/2017"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2017|R2|kronik"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2020,
+   "round": 2,
+   "orig": "jayleno",
+   "team": "michaelpacheco",
+   "player": "Laviska Shenault (WR)",
+   "confidence": "auto-single-option",
+   "method": "auto-single-option",
+   "reason": "manual fill from the missing-picks sheet (Draft-board slot #24 is Laviska Shenault (WR), made by JayLeno; only named option for this pick.)",
+   "dates": [
+    "10/11/2018"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2020|R2|jayleno"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2020,
+   "round": 3,
+   "orig": "lilfishy",
+   "team": "smokers haven",
+   "player": "Denzel Mims (WR)",
+   "confidence": "auto-single-option",
+   "method": "auto-single-option",
+   "reason": "manual fill from the missing-picks sheet (Draft-board slot #25 is Denzel Mims (WR), made by lilfishy; only named option for this pick.)",
+   "dates": [
+    "6/14/2020"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2020|R3|lilfishy"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2020,
+   "round": 4,
+   "orig": "smokers haven",
+   "team": "jarvisevans",
+   "player": "Adam Trautman (TE)",
+   "confidence": "auto-single-option",
+   "method": "auto-single-option",
+   "reason": "manual fill from the missing-picks sheet (Draft-board slot #47 is Adam Trautman (TE), made by Burntcooks; only named option for this pick.)",
+   "dates": [
+    "8/21/2019"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2020|R4|smokers-haven"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2022,
+   "round": 3,
+   "orig": "jarvisevans",
+   "team": "derrickfish",
+   "player": "Trey McBride (TE)",
+   "confidence": "auto-single-option",
+   "method": "auto-single-option",
+   "reason": "manual fill from the missing-picks sheet (Draft-board slot #29 is Trey McBride (TE), made by DerrickFish; only named option for this pick.)",
+   "dates": [
+    "10/28/2020",
+    "6/7/2022"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2022|R3|jarvisevans"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2022,
+   "round": 4,
+   "orig": "jarvisevans",
+   "team": "burntcooks",
+   "player": "Matt Corral (QB)",
+   "confidence": "auto-single-option",
+   "method": "auto-single-option",
+   "reason": "manual fill from the missing-picks sheet (Draft-board slot #41 is Matt Corral (QB), made by JayLeno; only named option for this pick.)",
+   "dates": [
+    "6/29/2020"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2022|R4|jarvisevans"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2017,
+   "round": 1,
+   "orig": "earthwake",
+   "team": "michaelpacheco",
+   "player": "Dede Westbrook (WR)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "4/29/2017"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2017|R1|earthwake"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2017,
+   "round": 1,
+   "orig": "michaelpacheco",
+   "team": "lilfishy",
+   "player": "John Ross (WR)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "4/29/2017",
+    "7/10/2017"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2017|R1|michaelpacheco"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2017,
+   "round": 1,
+   "orig": "smokers haven",
+   "team": "killercards",
+   "player": "Chad Williams (WR)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "7/19/2016"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2017|R1|smokers-haven"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2017,
+   "round": 2,
+   "orig": "earthwake",
+   "team": "jayleno",
+   "player": "Chris Godwin Jr. (WR)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "9/24/2016"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2017|R2|earthwake"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2017,
+   "round": 2,
+   "orig": "jayleno",
+   "team": "killercards",
+   "player": "T.J. Logan (RB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "8/16/2016"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2017|R2|jayleno"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2017,
+   "round": 2,
+   "orig": "killercards",
+   "team": "jayleno",
+   "player": "Gerald Everett (TE)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "8/30/2016"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2017|R2|killercards"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2017,
+   "round": 2,
+   "orig": "michaelpacheco",
+   "team": "jayleno",
+   "player": "Samaje Perine (RB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "8/30/2016",
+    "11/11/2016"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2017|R2|michaelpacheco"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2017,
+   "round": 3,
+   "orig": "killercards",
+   "team": "smokers haven",
+   "player": "Josh Reynolds (WR)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "7/19/2016"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2017|R3|killercards"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2017,
+   "round": 3,
+   "orig": "michaelpacheco",
+   "team": "miksimus80",
+   "player": "Cooper Kupp (WR)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "4/10/2017"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2017|R3|michaelpacheco"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2017,
+   "round": 4,
+   "orig": "kronik",
+   "team": "lilfishy",
+   "player": "Taywan Taylor (WR)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "5/14/2017"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2017|R4|kronik"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2017,
+   "round": 4,
+   "orig": "michaelpacheco",
+   "team": "earthwake",
+   "player": "Donnel Pumphrey (RB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "8/30/2016"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2017|R4|michaelpacheco"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2017,
+   "round": 5,
+   "orig": "earthwake",
+   "team": "michaelpacheco",
+   "player": "Jeremy Sprinkle (TE)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "8/30/2016"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2017|R5|earthwake"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2018,
+   "round": 2,
+   "orig": "michaelpacheco",
+   "team": "miksimus80",
+   "player": "Courtland Sutton (WR)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "4/10/2017"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2018|R2|michaelpacheco"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2018,
+   "round": 2,
+   "orig": "smokers haven",
+   "team": "lilfishy",
+   "player": "Ian Thomas (TE)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "12/6/2017"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2018|R2|smokers-haven"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2018,
+   "round": 2,
+   "orig": "tokenwhiteguy",
+   "team": "insideinsightt",
+   "player": "Josh Allen (QB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "11/29/2017"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2018|R2|tokenwhiteguy"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2018,
+   "round": 3,
+   "orig": "michaelpacheco",
+   "team": "tokenwhiteguy",
+   "player": "Dallas Goedert (TE)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "7/19/2017"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2018|R3|michaelpacheco"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2018,
+   "round": 3,
+   "orig": "smokers haven",
+   "team": "lilfishy",
+   "player": "Tre'Quan Smith (WR)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "12/6/2017"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2018|R3|smokers-haven"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2018,
+   "round": 3,
+   "orig": "tokenwhiteguy",
+   "team": "insideinsightt",
+   "player": "Ronald Jones (RB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "11/29/2017"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2018|R3|tokenwhiteguy"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2018,
+   "round": 4,
+   "orig": "earthwake",
+   "team": "jarvisevans",
+   "player": "Jordan Akins (TE)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "8/6/2017"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2018|R4|earthwake"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2018,
+   "round": 4,
+   "orig": "smokers haven",
+   "team": "lilfishy",
+   "player": "Deon Cain (WR)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "12/6/2017"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2018|R4|smokers-haven"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2018,
+   "round": 5,
+   "orig": "earthwake",
+   "team": "michaelpacheco",
+   "player": "Auden Tate (WR)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "8/30/2016"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2018|R5|earthwake"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2018,
+   "round": 5,
+   "orig": "smokers haven",
+   "team": "lilfishy",
+   "player": "Trenton Cannon (RB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "12/6/2017"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2018|R5|smokers-haven"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2017,
+   "round": 2,
+   "orig": "lilfishy",
+   "team": "kronik",
+   "player": "Mitchell Trubisky (QB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "5/14/2017"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2017|R2|lilfishy"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2018,
+   "round": 1,
+   "orig": "michaelpacheco",
+   "team": "earthwake",
+   "player": "John Brown (WR)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "7/18/2017"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2018|R1|michaelpacheco"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2018,
+   "round": 3,
+   "orig": "earthwake",
+   "team": "smokers haven",
+   "player": "Tyler Eifert (TE)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "5/9/2018"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2018|R3|earthwake"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2018,
+   "round": 3,
+   "orig": "jayleno",
+   "team": "smokers haven",
+   "player": "Geronimo Allison (WR)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "10/21/2017"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2018|R3|jayleno"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2021,
+   "round": 1,
+   "orig": "jarvisevans",
+   "team": "smokers haven",
+   "player": "DeVonta Smith (WR)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "6/19/2020"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2021|R1|jarvisevans"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2021,
+   "round": 1,
+   "orig": "jayleno",
+   "team": "lilfishy",
+   "player": "Mac Jones (QB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "6/11/2020"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2021|R1|jayleno"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2021,
+   "round": 1,
+   "orig": "michaelpacheco",
+   "team": "jayleno",
+   "player": "Jaylen Waddle (WR)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "12/23/2019"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2021|R1|michaelpacheco"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2021,
+   "round": 1,
+   "orig": "miksimus80",
+   "team": "smokers haven",
+   "player": "Khalil Herbert (RB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "6/17/2020"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2021|R1|miksimus80"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2021,
+   "round": 1,
+   "orig": "smokers haven",
+   "team": "tokenwhiteguy",
+   "player": "Trey Sermon (RB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "10/6/2020"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2021|R1|smokers-haven"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2021,
+   "round": 2,
+   "orig": "burntcooks",
+   "team": "jarvisevans",
+   "player": "Javonte Williams (RB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "6/8/2020"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2021|R2|burntcooks"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2021,
+   "round": 2,
+   "orig": "burntcooks",
+   "team": "jarvisevans",
+   "player": "Kellen Mond (QB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "6/29/2020"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2021|R2|burntcooks|2"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2021,
+   "round": 2,
+   "orig": "derrickfish",
+   "team": "jayleno",
+   "player": "Michael Carter (RB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "10/30/2019"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2021|R2|derrickfish"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2021,
+   "round": 2,
+   "orig": "jarvisevans",
+   "team": "burntcooks",
+   "player": "Najee Harris (RB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "11/3/2020"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2021|R2|jarvisevans|2"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2021,
+   "round": 2,
+   "orig": "killercards",
+   "team": "earthwake",
+   "player": "Zach Wilson (QB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "10/2/2019"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2021|R2|killercards"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2021,
+   "round": 2,
+   "orig": "smokers haven",
+   "team": "lilfishy",
+   "player": "Chuba Hubbard (RB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "6/14/2020"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2021|R2|smokers-haven"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2021,
+   "round": 3,
+   "orig": "jarvisevans",
+   "team": "miksimus80",
+   "player": "Joshua Palmer (WR)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "8/21/2019",
+    "6/17/2020"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2021|R3|jarvisevans"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2021,
+   "round": 3,
+   "orig": "jarvisevans",
+   "team": "burntcooks",
+   "player": "Rashod Bateman (WR)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "11/3/2020"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2021|R3|jarvisevans|3"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2021,
+   "round": 3,
+   "orig": "michaelpacheco",
+   "team": "killercards",
+   "player": "Kylen Granson (TE)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "9/7/2020"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2021|R3|michaelpacheco"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2021,
+   "round": 4,
+   "orig": "jarvisevans",
+   "team": "burntcooks",
+   "player": "Rhamondre Stevenson (RB)",
+   "confidence": "manual",
+   "method": "manual",
+   "reason": "manual fill from the missing-picks sheet",
+   "dates": [
+    "6/8/2020"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2021|R4|jarvisevans"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2021,
+   "round": 2,
+   "orig": "jarvisevans",
+   "team": "smokers haven",
+   "player": "pick unused",
+   "confidence": "unused",
+   "method": "unused",
+   "reason": "unused — no player left to assign (No option left to assign; marked unused at the user's request.)",
+   "dates": [
+    "7/13/2020"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2021|R2|jarvisevans"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2021,
+   "round": 2,
+   "orig": "kronik",
+   "team": "tokenwhiteguy",
+   "player": "pick unused",
+   "confidence": "unused",
+   "method": "unused",
+   "reason": "unused — no player left to assign (No option left to assign; marked unused at the user's request.)",
+   "dates": [
+    "10/25/2019"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2021|R2|kronik"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2021,
+   "round": 2,
+   "orig": "miksimus80",
+   "team": "smokers haven",
+   "player": "pick unused",
+   "confidence": "unused",
+   "method": "unused",
+   "reason": "unused — no player left to assign (No option left to assign; marked unused at the user's request.)",
+   "dates": [
+    "6/17/2020"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2021|R2|miksimus80"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2021,
+   "round": 3,
+   "orig": "burntcooks",
+   "team": "jarvisevans",
+   "player": "pick unused",
+   "confidence": "unused",
+   "method": "unused",
+   "reason": "unused — no player left to assign (No option left to assign; marked unused at the user's request.)",
+   "dates": [
+    "6/9/2020"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2021|R3|burntcooks"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2021,
+   "round": 3,
+   "orig": "jarvisevans",
+   "team": "tokenwhiteguy",
+   "player": "pick unused",
+   "confidence": "unused",
+   "method": "unused",
+   "reason": "unused — no player left to assign (No option left to assign; marked unused at the user's request.)",
+   "dates": [
+    "6/19/2020",
+    "1/26/2021"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2021|R3|jarvisevans|2"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2021,
+   "round": 3,
+   "orig": "lilfishy",
+   "team": "smokers haven",
+   "player": "pick unused",
+   "confidence": "unused",
+   "method": "unused",
+   "reason": "unused — no player left to assign (No option left to assign; marked unused at the user's request.)",
+   "dates": [
+    "11/2/2020"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2021|R3|lilfishy"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2021,
+   "round": 3,
+   "orig": "smokers haven",
+   "team": "jarvisevans",
+   "player": "pick unused",
+   "confidence": "unused",
+   "method": "unused",
+   "reason": "unused — no player left to assign (No option left to assign; marked unused at the user's request.)",
+   "dates": [
+    "5/12/2020"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2021|R3|smokers-haven"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2021,
+   "round": 4,
+   "orig": "burntcooks",
+   "team": "jarvisevans",
+   "player": "pick unused",
+   "confidence": "unused",
+   "method": "unused",
+   "reason": "unused — no player left to assign (No option left to assign; marked unused at the user's request.)",
+   "dates": [
+    "6/9/2020"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2021|R4|burntcooks"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2021,
+   "round": 4,
+   "orig": "jarvisevans",
+   "team": "jarvisevans",
+   "player": "pick unused",
+   "confidence": "unused",
+   "method": "unused",
+   "reason": "unused — no player left to assign (No option left to assign; marked unused at the user's request.)",
+   "dates": [
+    "6/29/2020",
+    "11/3/2020"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2021|R4|jarvisevans|2"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2021,
+   "round": 4,
+   "orig": "smokers haven",
+   "team": "jarvisevans",
+   "player": "pick unused",
+   "confidence": "unused",
+   "method": "unused",
+   "reason": "unused — no player left to assign (No option left to assign; marked unused at the user's request.)",
+   "dates": [
+    "8/21/2019"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2021|R4|smokers-haven"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2021,
+   "round": 5,
+   "orig": "jarvisevans",
+   "team": "burntcooks",
+   "player": "pick unused",
+   "confidence": "unused",
+   "method": "unused",
+   "reason": "unused — no player left to assign (No option left to assign; marked unused at the user's request.)",
+   "dates": [
+    "6/29/2020"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2021|R5|jarvisevans"
+  },
+  {
+   "league": "Hail Mary Jane Congregation",
+   "year": 2021,
+   "round": 5,
+   "orig": "smokers haven",
+   "team": "miksimus80",
+   "player": "pick unused",
+   "confidence": "unused",
+   "method": "unused",
+   "reason": "unused — no player left to assign (No option left to assign; marked unused at the user's request.)",
+   "dates": [
+    "6/17/2020"
+   ],
+   "pick_id": "hail-mary-jane-congregation|2021|R5|smokers-haven"
   }
  ]
 }

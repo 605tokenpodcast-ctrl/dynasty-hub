@@ -1261,6 +1261,364 @@
       "anchor_date": "12/6/2017",
       "notes": "",
       "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2017|R2|lilfishy",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2017,
+      "round": 2,
+      "orig": "lilfishy",
+      "holder": "Kronik",
+      "player": "Mitchell Trubisky (QB)",
+      "sleeper_id": "3976",
+      "sheet_name": "Mitchell Trubisky",
+      "dates": [
+        "5/14/2017"
+      ],
+      "anchor_date": "5/14/2017",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "branden-s-league|2018|R4|killercards",
+      "league": "Branden's League",
+      "year": 2018,
+      "round": 4,
+      "orig": "KillerCards",
+      "holder": "Branden2",
+      "player": "Benjamin Watson (TE)",
+      "sleeper_id": "663",
+      "sheet_name": "Benjamin Watson",
+      "dates": [
+        "5/16/2016"
+      ],
+      "anchor_date": "5/16/2016",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "branden-s-league|2018|R5|killercards",
+      "league": "Branden's League",
+      "year": 2018,
+      "round": 5,
+      "orig": "KillerCards",
+      "holder": "Branden2",
+      "player": "Albert Wilson (WR)",
+      "sleeper_id": "2025",
+      "sheet_name": "Albert Wilson",
+      "dates": [
+        "5/16/2016"
+      ],
+      "anchor_date": "5/16/2016",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2018|R1|michaelpacheco",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2018,
+      "round": 1,
+      "orig": "michaelpacheco",
+      "holder": "EarthWake",
+      "player": "John Brown (WR)",
+      "sleeper_id": "2238",
+      "sheet_name": "John Brown",
+      "dates": [
+        "7/18/2017"
+      ],
+      "anchor_date": "7/18/2017",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2018|R3|earthwake",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2018,
+      "round": 3,
+      "orig": "EarthWake",
+      "holder": "Smokers Haven",
+      "player": "Tyler Eifert (TE)",
+      "sleeper_id": "1388",
+      "sheet_name": "Tyler Eifert",
+      "dates": [
+        "5/9/2018"
+      ],
+      "anchor_date": "5/9/2018",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2018|R3|jayleno",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2018,
+      "round": 3,
+      "orig": "JayLeno",
+      "holder": "Smokers Haven",
+      "player": "Geronimo Allison (WR)",
+      "sleeper_id": "3503",
+      "sheet_name": "Geronimo Allison",
+      "dates": [
+        "10/21/2017"
+      ],
+      "anchor_date": "10/21/2017",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2021|R1|jarvisevans",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2021,
+      "round": 1,
+      "orig": "jarvisevans",
+      "holder": "Smokers Haven",
+      "player": "DeVonta Smith (WR)",
+      "sleeper_id": "7525",
+      "sheet_name": "Devonta Smith",
+      "dates": [
+        "6/19/2020"
+      ],
+      "anchor_date": "6/19/2020",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2021|R1|jayleno",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2021,
+      "round": 1,
+      "orig": "JayLeno",
+      "holder": "lilfishy",
+      "player": "Mac Jones (QB)",
+      "sleeper_id": "7527",
+      "sheet_name": "Mac Jones",
+      "dates": [
+        "6/11/2020"
+      ],
+      "anchor_date": "6/11/2020",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2021|R1|michaelpacheco",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2021,
+      "round": 1,
+      "orig": "michaelpacheco",
+      "holder": "JayLeno",
+      "player": "Jaylen Waddle (WR)",
+      "sleeper_id": "7526",
+      "sheet_name": "Jaylen Waddle",
+      "dates": [
+        "12/23/2019"
+      ],
+      "anchor_date": "12/23/2019",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2021|R1|miksimus80",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2021,
+      "round": 1,
+      "orig": "Miksimus80",
+      "holder": "Smokers Haven",
+      "player": "Khalil Herbert (RB)",
+      "sleeper_id": "7608",
+      "sheet_name": "Khalil Herbert",
+      "dates": [
+        "6/17/2020"
+      ],
+      "anchor_date": "6/17/2020",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2021|R1|smokers-haven",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2021,
+      "round": 1,
+      "orig": "Smokers Haven",
+      "holder": "tokenwhiteguy",
+      "player": "Trey Sermon (RB)",
+      "sleeper_id": "7593",
+      "sheet_name": "Trey Sermon",
+      "dates": [
+        "10/6/2020"
+      ],
+      "anchor_date": "10/6/2020",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2021|R2|burntcooks",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2021,
+      "round": 2,
+      "orig": "Burntcooks",
+      "holder": "jarvisevans",
+      "player": "Javonte Williams (RB)",
+      "sleeper_id": "7588",
+      "sheet_name": "Javonte Williams",
+      "dates": [
+        "6/8/2020"
+      ],
+      "anchor_date": "6/8/2020",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2021|R2|burntcooks|2",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2021,
+      "round": 2,
+      "orig": "Burntcooks",
+      "holder": "jarvisevans",
+      "player": "Kellen Mond (QB)",
+      "sleeper_id": "7581",
+      "sheet_name": "Kellen Mond",
+      "dates": [
+        "6/29/2020"
+      ],
+      "anchor_date": "6/29/2020",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2021|R2|derrickfish",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2021,
+      "round": 2,
+      "orig": "DerrickFish",
+      "holder": "JayLeno",
+      "player": "Michael Carter (RB)",
+      "sleeper_id": "7607",
+      "sheet_name": "Michael Carter",
+      "dates": [
+        "10/30/2019"
+      ],
+      "anchor_date": "10/30/2019",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2021|R2|jarvisevans|2",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2021,
+      "round": 2,
+      "orig": "jarvisevans",
+      "holder": "Burntcooks",
+      "player": "Najee Harris (RB)",
+      "sleeper_id": "7528",
+      "sheet_name": "Najee Harris",
+      "dates": [
+        "11/3/2020"
+      ],
+      "anchor_date": "11/3/2020",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2021|R2|killercards",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2021,
+      "round": 2,
+      "orig": "KillerCards",
+      "holder": "EarthWake",
+      "player": "Zach Wilson (QB)",
+      "sleeper_id": "7538",
+      "sheet_name": "Zach WIlson",
+      "dates": [
+        "10/2/2019"
+      ],
+      "anchor_date": "10/2/2019",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2021|R2|smokers-haven",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2021,
+      "round": 2,
+      "orig": "Smokers Haven",
+      "holder": "lilfishy",
+      "player": "Chuba Hubbard (RB)",
+      "sleeper_id": "7594",
+      "sheet_name": "Chuba Hubbard",
+      "dates": [
+        "6/14/2020"
+      ],
+      "anchor_date": "6/14/2020",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2021|R3|jarvisevans",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2021,
+      "round": 3,
+      "orig": "jarvisevans",
+      "holder": "Miksimus80",
+      "player": "Joshua Palmer (WR)",
+      "sleeper_id": "7670",
+      "sheet_name": "Josh Palmer",
+      "dates": [
+        "8/21/2019",
+        "6/17/2020"
+      ],
+      "anchor_date": "8/21/2019",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2021|R3|jarvisevans|3",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2021,
+      "round": 3,
+      "orig": "jarvisevans",
+      "holder": "Burntcooks",
+      "player": "Rashod Bateman (WR)",
+      "sleeper_id": "7571",
+      "sheet_name": "Rashod Bateman",
+      "dates": [
+        "11/3/2020"
+      ],
+      "anchor_date": "11/3/2020",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2021|R3|michaelpacheco",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2021,
+      "round": 3,
+      "orig": "michaelpacheco",
+      "holder": "KillerCards",
+      "player": "Kylen Granson (TE)",
+      "sleeper_id": "7602",
+      "sheet_name": "Kylen Granson",
+      "dates": [
+        "9/7/2020"
+      ],
+      "anchor_date": "9/7/2020",
+      "notes": "",
+      "method": "manual"
+    },
+    {
+      "pick_id": "hail-mary-jane-congregation|2021|R4|jarvisevans",
+      "league": "Hail Mary Jane Congregation",
+      "year": 2021,
+      "round": 4,
+      "orig": "jarvisevans",
+      "holder": "Burntcooks",
+      "player": "Rhamondre Stevenson (RB)",
+      "sleeper_id": "7611",
+      "sheet_name": "Rhamondre Stevenson",
+      "dates": [
+        "6/8/2020"
+      ],
+      "anchor_date": "6/8/2020",
+      "notes": "",
+      "method": "manual"
     }
   ]
 }

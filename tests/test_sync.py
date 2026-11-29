@@ -829,6 +829,20 @@ class DealValues(unittest.TestCase):
         # A 3rd in the same year is unaffected
         self.assertEqual(v("2025 Round 3rd Pick", snap, d(2025, 7, 23), None, True, cfg), third)
 
+    def test_unused_pick_is_a_pick_on_the_deal_and_zero_later(self):
+        d = sync_trade_values.dt.date
+        v = sync_trade_values.deal_item_value
+        unused = "2027 Round 1st Pick (originally from Team A (a)) -> pick unused"
+        early = self.snap.pick_tier(2027, 1, 'Early')
+        self.assertGreater(early, 0)
+        # Deal: the pick existed when it was traded
+        self.assertEqual(v(unused, self.snap, d(2026, 11, 1), 'Early', True), early)
+        # Outcome / later values: no player was drafted
+        self.assertEqual(v(unused, self.snap, d(2027, 7, 15), 'Early', False), 0)
+        self.assertEqual(v(unused, self.snap, d(2027, 10, 1), None, False), 0)
+        # An unlabeled open pick is still a pick through the summer
+        self.assertEqual(v("2027 Round 1st Pick", self.snap, d(2027, 7, 15), 'Early', False), early)
+
 
 class MaxRookieRounds(unittest.TestCase):
     def setUp(self):

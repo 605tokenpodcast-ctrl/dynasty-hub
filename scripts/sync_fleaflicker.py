@@ -520,7 +520,7 @@ def fetch_all_trades(league_id):
 # --------------------------------------------------------------------------- #
 # draft results (which player each traded pick turned into)
 # --------------------------------------------------------------------------- #
-PICK_RE = re.compile(r"(\d{4} Round \d+\w* Pick(?: \(originally from (?:[^()]|\([^()]*\))*\))?)( -> Resulted in drafting: [^,\]]*)?")
+PICK_RE = re.compile(r"(\d{4} Round \d+\w* Pick(?: \(originally from (?:[^()]|\([^()]*\))*\))?)( -> (?:Resulted in drafting: [^,\]]*|pick removed(?: \([^)]*\))?|pick unused))?")
 
 
 def parse_draft_board(data, season, traded=None, pickers=None):

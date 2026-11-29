@@ -71,6 +71,16 @@ class FillFromDraftHistory(unittest.TestCase):
         self.assertEqual(pick_lineage.fill_from_draft_history(rows, OWNER), [])
 
 
+    def test_already_labeled_unused_pick_is_not_open(self):
+        rows = block([['2021', '8/15/2021', 'Week 1', 'A & B',
+                       'Team A (a) received: [Nothing] <---> Team B (b) received: [2021 Round 5th Pick -> pick unused]']],
+                     [['2021', 'Rookie', '5', '1', 'Team B (b)', 'Late Guy (WR)', '', '']])
+        self.assertEqual(pick_lineage.fill_from_draft_history(rows, OWNER), [])
+        self.assertIn('-> pick unused', rows[2][4])
+        self.assertNotIn('Resulted in drafting', rows[2][4])
+
+
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -264,15 +264,20 @@ def deal_item_value(label, snapshot, as_of, tier=None, at_trade=True, cfg=None):
     - a player DynastyProcess lists under another name is found through his Sleeper id (player_any);
     - a pick past a league's max_rookie_rounds is 0 for the outcome (it was never drafted). For the deal
       grade it is 0 only if the cap was already in effect on the trade date; earlier trades keep the
-      pick value, which is what was believed then."""
+      pick value, which is what was believed then;
+    - a pick labeled "-> pick unused" (it existed, but no player was drafted) is still a pick on the
+      trade date and 0 for the outcome and later values. That is distinct from "pick removed"."""
     s = label.strip()
     pick = re.match(r'^(\d{4})\s+Round\s+(\d+)', s, re.I)
     drafted = re.search(r'Resulted in drafting:\s*(.+?)\s*(?:\(([A-Z/]+)\))?\s*$', s)
+    unused = bool(re.search(r'->\s*pick unused', s, re.I))
     if pick:
         year, rnd = int(pick[1]), int(pick[2])
         if league_config.pick_is_removed(cfg, year, rnd):
             if not at_trade or league_config.pick_removed_as_of(cfg, year, rnd, as_of):
                 return 0
+        if unused and not at_trade:
+            return 0
         if at_trade or as_of < dt.date(year, 6, 1) or (not drafted and as_of < dt.date(year, 9, 1)):
             return snapshot.pick_tier(year, rnd, tier)
     if drafted:

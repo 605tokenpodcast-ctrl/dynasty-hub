@@ -70,7 +70,7 @@ def count_rows(rows, section_word, season, with_tx_id=False, played_only=False):
             count += 1
     return count
 
-LINEAGE_RE = re.compile(r' -> (?:Resulted in drafting:[^,\]]*|pick removed \([^)]*\))')
+LINEAGE_RE = re.compile(r' -> (?:Resulted in drafting:[^,\]]*|pick removed(?: \([^)]*\))?|pick unused)')
 
 def trade_content_key(row):
     """Season + breakdown with lineage notes, whitespace and item order normalized."""
@@ -298,7 +298,7 @@ def backfill_past_trades(league_info, done_seasons, players_data):
 
 DRAFTS_KEY = "Draft Results Checked"  # profile row: seasons whose finished rookie draft was read
 # A traded Sleeper pick that names its original owner and has no draft result yet
-OPEN_PICK_RE = re.compile(r'\b(\d{4}) Round (\d+)\w* Pick \(originally from ((?:[^()]|\([^()]*\))*)\)(?! -> (?:Resulted in drafting|pick removed))')
+OPEN_PICK_RE = re.compile(r'\b(\d{4}) Round (\d+)\w* Pick \(originally from ((?:[^()]|\([^()]*\))*)\)(?! -> (?:Resulted in drafting|pick removed|pick unused))')
 
 def open_pick_years(trades, season, cfg=None):
     """Draft years up to `season` that traded picks without a draft result are waiting on.

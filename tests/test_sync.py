@@ -43,6 +43,16 @@ class CountRows(unittest.TestCase):
         self.assertEqual(sync_leagues.count_rows(rows, "LINEUPS", "2026"), 2)
         self.assertEqual(sync_leagues.count_rows(rows, "LINEUPS", "2026", played_only=True), 1)
 
+    def test_played_only_skips_unplayed_matchups(self):
+        # Playoff weeks start as 0-0 placeholders for every team; Sleeper later drops eliminated
+        # teams, so only games with points count toward the shrink guard.
+        rows = [SEC("ALL-TIME MATCHUPS"), ["Season"],
+                ["2026", "Week 14", "1", "A", "120.10", "B", "99.00"],
+                ["2026", "Week 15", "1", "A", "0.00", "B", "12.40"],
+                ["2026", "Week 16", "1", "A", "0.00", "B", "0.00"]]
+        self.assertEqual(sync_leagues.count_rows(rows, "MATCHUPS", "2026"), 3)
+        self.assertEqual(sync_leagues.count_rows(rows, "MATCHUPS", "2026", played_only=True), 2)
+
 
 class Placements(unittest.TestCase):
     labels = {1: "Alpha Dogs (alpha)", 2: "beta", 3: "Gamma (gamma)", 4: "Delta (delta)"}

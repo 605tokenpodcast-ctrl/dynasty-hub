@@ -55,10 +55,23 @@ def played_score(row):
     except (IndexError, TypeError, ValueError):
         return 0.0
 
+def matchup_played(row):
+    """True once either side of a matchup row (scores in columns 5 and 7) has points.
+    Unplayed weeks are saved as 0.00 vs 0.00 placeholders, and Sleeper re-pairs (or drops)
+    those when the playoff bracket fills in, so they can legitimately shrink."""
+    for i in (4, 6):
+        try:
+            if float(row[i]) > 0:
+                return True
+        except (IndexError, TypeError, ValueError):
+            pass
+    return False
+
 def count_rows(rows, section_word, season, with_tx_id=False, played_only=False):
     """Count data rows for `season` inside the section whose header contains `section_word`.
     With with_tx_id, only rows carrying a Sleeper transaction_id (column 6) are counted.
-    With played_only, only lineup rows with points are counted."""
+    With played_only, only played rows are counted: lineups with points, or matchups where
+    either team has points."""
     count, active = 0, False
     for row in rows or []:
         c0 = str(row[0] if row else '').strip()
@@ -66,7 +79,8 @@ def count_rows(rows, section_word, season, with_tx_id=False, played_only=False):
             active = section_word in c0.upper()
             continue
         if active and c0 == season and (not with_tx_id or (len(row) > 5 and str(row[5]).strip())) \
-                and (not played_only or played_score(row) > 0):
+                and (not played_only or (matchup_played(row) if section_word == 'MATCHUPS'
+                                         else played_score(row) > 0)):
             count += 1
     return count
 
@@ -989,11 +1003,12 @@ def build_master_data():
         # Never replace current-season data with less of it: a shrinking row count means
         # some API call silently returned nothing.
         # Trades count only ID-backed rows, so removing legacy duplicates doesn't trip the guard.
-        # Lineups count only played weeks (older files also stored unplayed weeks as zeros).
+        # Lineups and matchups count only played weeks: unplayed weeks are 0-0 placeholders, and
+        # Sleeper drops eliminated / bye teams from future playoff weeks once the bracket fills in.
         shrunk = [
             sec for sec, ids_only in (('MATCHUPS', False), ('TRADE', True), ('LINEUPS', False), ('FREE AGENT', False))
-            if count_rows(compiled_rows, sec, season, ids_only, sec == 'LINEUPS')
-            < count_rows(existing_rows, sec, season, ids_only, sec == 'LINEUPS')
+            if count_rows(compiled_rows, sec, season, ids_only, sec in ('LINEUPS', 'MATCHUPS'))
+            < count_rows(existing_rows, sec, season, ids_only, sec in ('LINEUPS', 'MATCHUPS'))
         ]
         if shrunk:
             print(f"ERROR: {league_key}: {season} rows shrank in {shrunk}; keeping existing data.")

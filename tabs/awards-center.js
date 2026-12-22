@@ -34,5 +34,58 @@ function renderAwardsCenter() {
     document.getElementById('career-awards-grid').innerHTML = careerAwardCards(league).join('');
     document.getElementById('weekly-awards-title').innerText = `📅 Weekly Awards • ${season} Week ${week || '?'}`;
     document.getElementById('annual-awards-title').innerText = `🗓️ Annual Awards • ${season}`;
+    renderOverallCoach(season);
     renderSleeperPosts(league, season, week);
+}
+
+// Overall Best Coach: full standings for the season, how the score works, and every past winner
+function renderOverallCoach(season) {
+    const box = document.getElementById('overall-coach');
+    if (!box) return;
+    const S = overallCoachStandings(season);
+    const W = OVERALL_COACH_WEIGHTS;
+    const status = S.complete
+        ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-300">Final</span>'
+        : '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-800 border border-slate-600 text-slate-300">Race so far • awarded after Week 17</span>';
+    const leagueChip = x => `<span class="whitespace-nowrap">${x.champ ? '🏆' : x.runner ? '🥈' : x.po ? '🎟️' : '➖'} ${escHtml(x.league)} <span class="text-slate-500">#${x.seed}/${x.n}</span></span>`;
+    const rows = S.rows.map((r, i) => `
+        <tr class="${i === 0 ? 'bg-amber-500/5' : ''}">
+            <td class="p-2 text-slate-500 font-bold align-top">${i === 0 && S.complete ? '👑' : i + 1}</td>
+            <td class="p-2 align-top">
+                <p class="font-bold ${i === 0 ? 'text-amber-300' : 'text-accent'}">${escHtml(r.owner)}</p>
+                <p class="text-[11px] text-slate-400 leading-5 flex flex-wrap gap-x-3">${r.leagues.map(leagueChip).join('')}</p>
+                <p class="sm:hidden text-[11px] text-slate-300 font-mono mt-1">Finish ${r.record.toFixed(1)} • Pts ${r.points.toFixed(1)} • Playoffs ${r.playoffs.toFixed(1)} (${r.playoffCount}/${r.leagues.length}) • Titles ${r.titles ? `+${r.titleBonus}` : '0'}</p>
+            </td>
+            <td class="hidden sm:table-cell p-2 font-mono text-xs text-right align-top">${r.record.toFixed(1)}</td>
+            <td class="hidden sm:table-cell p-2 font-mono text-xs text-right align-top">${r.points.toFixed(1)}</td>
+            <td class="hidden sm:table-cell p-2 font-mono text-xs text-right align-top">${r.playoffs.toFixed(1)}<span class="block text-[10px] text-slate-500">${r.playoffCount}/${r.leagues.length}</span></td>
+            <td class="hidden sm:table-cell p-2 font-mono text-xs text-right align-top">${r.titles ? `+${r.titleBonus}` : '0'}<span class="block text-[10px] text-slate-500">${r.titles ? '🏆'.repeat(r.titles) : ''}</span></td>
+            <td class="p-2 font-mono font-bold text-right align-top ${i === 0 ? 'text-emerald-400' : 'text-slate-200'}">${r.score.toFixed(1)}</td>
+        </tr>`).join('');
+    const winners = overallCoachWinners().map(x => `
+        <div class="bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-xs">
+            <p class="text-slate-500 font-bold">${x.season}</p>
+            <p class="font-bold text-amber-300">👑 ${escHtml(x.row.owner)}</p>
+            <p class="text-slate-400">${x.row.score.toFixed(1)}${x.row.titles ? ` • ${'🏆'.repeat(x.row.titles)}` : ''}${x.runnerUp ? ` <span class="text-slate-500">• 2nd ${escHtml(x.runnerUp.owner)}</span>` : ''}</p>
+        </div>`).join('');
+    box.innerHTML = `
+        <div class="flex flex-wrap items-center gap-2 justify-between">
+            <h3 class="text-lg font-bold text-slate-200">👑 Overall Best Coach • ${season}</h3>
+            ${status}
+        </div>
+        <p class="text-xs text-slate-400">One award across every league, for coaches in ${OVERALL_COACH_MIN_LEAGUES}+ leagues that season.
+            Each league is worth up to 75: regular-season finish (up to ${W.record}), points for rank (up to ${W.points}) and making the playoffs (${W.playoffs}),
+            measured against that league so every league counts the same. Your average across your leagues, plus <span class="text-amber-300 font-semibold">${W.title} for every title</span>, is your Coach Score.
+            It ignores the league filter, and it is not the per-league 🧠 Coach of the Year (Lineup IQ).</p>
+        ${S.rows.length ? `<div class="overflow-x-auto -mx-1">
+            <table class="keep-table w-full text-left text-sm border-collapse">
+                <thead class="text-slate-400 text-[11px] uppercase"><tr>
+                    <th class="p-2">#</th><th class="p-2">Coach</th><th class="hidden sm:table-cell p-2 text-right">Finish</th><th class="hidden sm:table-cell p-2 text-right">Points</th>
+                    <th class="hidden sm:table-cell p-2 text-right">Playoffs</th><th class="hidden sm:table-cell p-2 text-right">Titles</th><th class="p-2 text-right">Score</th></tr></thead>
+                <tbody class="divide-y divide-slate-800">${rows}</tbody>
+            </table></div>
+            <p class="text-[11px] text-slate-500">🏆 champion • 🥈 runner-up • 🎟️ made the playoffs • ➖ missed • #seed/teams</p>`
+        : `<p class="text-xs text-slate-500">Nobody played in ${OVERALL_COACH_MIN_LEAGUES}+ leagues in ${season}.</p>`}
+        ${winners ? `<div class="space-y-2"><p class="text-xs font-bold uppercase text-slate-400">Past winners</p>
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">${winners}</div></div>` : ''}`;
 }

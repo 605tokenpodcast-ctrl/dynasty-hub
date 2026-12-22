@@ -247,6 +247,11 @@ function chatAwardLines() {
         'Season: Fraud = #1 seed that lost its first playoff game; Cinderella = champion from the lowest seed; Cursed = most points against; Improved = biggest jump in win%; Mr. Average = closest to .500 and median points; Trade Baron = most trades (with their net grade margin); Coach = best Lineup IQ; MVP = most starting points by one player for one team; Waiver Wizard = most starting points from pickups; Big Spender = most FAAB. Last place is in the season finishes above.',
         'Weekly: Belt = top score; Toilet = lowest score; Robbed = 2nd-best score and still lost; Lucky = won with a bottom-3 score; Upset = beat a team averaging more; Army = biggest share of a team score from one player; Blunder = lost, but the best lineup on the bench would have won; Waiver Hero = best game from a pickup.',
         '### Career, all leagues (top 3)', ...pick(careerAwards('ALL'), career, 3)];
+    // Overall Best Coach: one winner per season across every league (coaches in 3+ leagues)
+    const coachSeasons = [...new Set(Object.values(hub.seasons).map(s => s.season))].filter(Boolean).sort((a, b) => a - b)
+        .map(overallCoachStandings).filter(x => x.rows.length);
+    if (coachSeasons.length) lines.push('Overall Best Coach (one per season across all leagues, coaches in 3+ leagues; Coach Score = average of standings finish, points rank and playoffs per league, +15 per title): '
+        + coachSeasons.map(x => `${x.season}${x.complete ? '' : ' (race so far)'} ${x.rows[0].owner} ${x.rows[0].score.toFixed(1)}${x.rows[1] ? `, 2nd ${x.rows[1].owner} ${x.rows[1].score.toFixed(1)}` : ''}`).join(' | '));
     leagues.forEach(lg => {
         lines.push(`### ${lg}`, 'Career (top 2): ' + pick(careerAwards(lg), career, 2).join(' || '));
         const seasons = Object.values(hub.seasons).filter(s => s.league === lg && s.season).map(s => s.season).sort((a, b) => a - b);

@@ -55,6 +55,10 @@ try {
   // Projected rookie draft order: one row per team in round 1, and a tank watch while the season is on
   const draftOrder = await page.evaluate(() => { switchTab('picks'); return document.querySelectorAll('#draft-order-list > div').length; });
   if (draftOrder < 8) failures.push(`projected draft order shows ${draftOrder} picks`);
+  // Overall Best Coach: a ranked table of 3+ league coaches and at least one past winner
+  const coach = await page.evaluate(() => { switchTab('awardcenter'); const b = document.getElementById('overall-coach'); return { rows: b.querySelectorAll('tbody tr').length, text: b.textContent }; });
+  if (coach.rows < 2) failures.push(`Overall Best Coach shows ${coach.rows} coaches`);
+  if (!/Past winners/.test(coach.text)) failures.push('Overall Best Coach shows no past winners');
   // Trade Partners pair modal shows a grade for every trade, like the Trade Log
   await page.evaluate(() => { switchTab('synergy'); openTradeModal(0); });
   const modal = await page.evaluate(() => {

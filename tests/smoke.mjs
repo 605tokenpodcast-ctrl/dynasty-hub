@@ -59,6 +59,9 @@ try {
   const coach = await page.evaluate(() => { switchTab('awardcenter'); const b = document.getElementById('overall-coach'); return { rows: b.querySelectorAll('tbody tr').length, text: b.textContent }; });
   if (coach.rows < 2) failures.push(`Overall Best Coach shows ${coach.rows} coaches`);
   if (!/Past winners/.test(coach.text)) failures.push('Overall Best Coach shows no past winners');
+  const regular = await page.evaluate(() => { const b = document.getElementById('regular-coach'); return { rows: b.querySelectorAll('tbody tr').length, text: b.textContent }; });
+  if (regular.rows < 2) failures.push(`Regular Season Coach shows ${regular.rows} coaches`);
+  if (!/Past winners/.test(regular.text) || /Playoffs/.test(regular.text.split('Past winners')[0].replace(/no playoff results/, ''))) failures.push('Regular Season Coach is missing past winners or shows playoff columns');
   // Trade Partners pair modal shows a grade for every trade, like the Trade Log
   await page.evaluate(() => { switchTab('synergy'); openTradeModal(0); });
   const modal = await page.evaluate(() => {

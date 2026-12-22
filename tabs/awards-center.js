@@ -92,10 +92,10 @@ function renderCoachSection(boxId, season, mode) {
             <p class="text-slate-400">${x.row.score.toFixed(1)}${x.row.titles ? ` • ${'🏆'.repeat(x.row.titles)}` : ''}${x.runnerUp ? ` <span class="text-slate-500">• 2nd ${escHtml(x.runnerUp.owner)}</span>` : ''}</p>
         </div>`).join('');
     const about = reg
-        ? `The regular-season version: no playoff results at all. For coaches in ${OVERALL_COACH_MIN_LEAGUES}+ leagues that season, each league is worth up to 100:
+        ? `The regular-season version: no playoff results at all. For coaches in ${leagueWord(S.minLeagues)} that season, each league is worth up to 100:
             regular-season standings finish (up to ${W.record}) and points for rank (up to ${W.points}), measured against that league so every league counts the same.
             Your average across your leagues is your score.`
-        : `One award across every league, for coaches in ${OVERALL_COACH_MIN_LEAGUES}+ leagues that season.
+        : `One award across every league, for coaches in ${leagueWord(S.minLeagues)} that season.
             Each league is worth up to 75: regular-season finish (up to ${W.record}), points for rank (up to ${W.points}) and making the playoffs (${W.playoffs}),
             measured against that league so every league counts the same. Your average across your leagues, plus <span class="text-amber-300 font-semibold">${W.title} for every title</span>, is your Coach Score.`;
     const head = h => `<th class="hidden sm:table-cell p-2 text-right">${h}</th>`;
@@ -112,7 +112,7 @@ function renderCoachSection(boxId, season, mode) {
                 <tbody class="divide-y divide-slate-800">${rows}</tbody>
             </table></div>
             <p class="text-[11px] text-slate-500">${reg ? '🥇 #1 seed • 🔥 most points in the league • #seed/teams • PF # = points-for rank' : '🏆 champion • 🥈 runner-up • 🎟️ made the playoffs • ➖ missed • #seed/teams'}</p>`
-        : `<p class="text-xs text-slate-500">Nobody played in ${OVERALL_COACH_MIN_LEAGUES}+ leagues in ${season}.</p>`}
+        : `<p class="text-xs text-slate-500">Nobody played in ${leagueWord(S.minLeagues)} in ${season}.</p>`}
         ${winners ? `<div class="space-y-2"><p class="text-xs font-bold uppercase text-slate-400">Past winners</p>
             <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">${winners}</div></div>` : ''}`;
 }

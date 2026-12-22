@@ -350,12 +350,12 @@ function annualAwardCards(league, season) {
 function overallCoachCard(season, mode = 'overall') {
     const S = overallCoachStandings(season, mode);
     const M = OVERALL_COACH_MODES[mode];
-    const blurb = S.complete ? M.blurb : `Race so far across all leagues (${OVERALL_COACH_MIN_LEAGUES}+ leagues). ${M.when}`;
-    return awardCard(M.icon, M.title, blurb, overallCoachEntries(season, mode), '', `Nobody played in ${OVERALL_COACH_MIN_LEAGUES}+ leagues this season.`);
+    const blurb = S.complete ? M.blurb(S.minLeagues) : `Race so far across all leagues (${leagueWord(S.minLeagues)}). ${M.when}`;
+    return awardCard(M.icon, M.title, blurb, overallCoachEntries(season, mode), '', `Nobody played in ${leagueWord(S.minLeagues)} this season.`);
 }
 
 // --- OVERALL BEST COACH + REGULAR SEASON COACH (one winner per season across every league) ---
-// For coaches in OVERALL_COACH_MIN_LEAGUES+ leagues that season. Every part is measured as a share of the
+// For coaches in OVERALL_COACH_MIN_LEAGUES+ leagues that season (Overall: 1+ in 2015-2017, see below). Every part is measured as a share of the
 // league (1 for first, 0 for last), so 10- and 12-team leagues compare fairly, and the coach's score is the
 // average over their leagues.
 //  - overall: per league up to 75 = regular-season standings place (30) + points-for rank (20) + made the
@@ -365,15 +365,22 @@ function overallCoachCard(season, mode = 'overall') {
 //    every league's regular season is over.
 // Neither is the per-league Coach of the Year (Lineup IQ).
 const OVERALL_COACH_MIN_LEAGUES = 3;
+// Early seasons with fewer leagues tracked: Overall Best Coach takes anyone in this many leagues instead
+const OVERALL_COACH_MIN_LEAGUES_BY_SEASON = { overall: { 2015: 1, 2016: 1, 2017: 1 } };
+function overallCoachMinLeagues(season, mode = 'overall') {
+    const m = OVERALL_COACH_MIN_LEAGUES_BY_SEASON[mode];
+    return m && m[season] !== undefined ? m[season] : OVERALL_COACH_MIN_LEAGUES;
+}
+const leagueWord = n => `${n}+ league${n === 1 ? '' : 's'}`;
 const OVERALL_COACH_WEIGHTS = { record: 30, points: 20, playoffs: 25, title: 15 };
 const OVERALL_COACH_MODES = {
     overall: {
         icon: '👑', title: 'Overall Best Coach', weights: OVERALL_COACH_WEIGHTS, when: 'Awarded after Week 17',
-        blurb: `Best coach across all leagues (${OVERALL_COACH_MIN_LEAGUES}+ leagues): record, points, playoffs, titles`
+        blurb: min => `Best coach across all leagues (${leagueWord(min)}): record, points, playoffs, titles`
     },
     regular: {
         icon: '📋', title: 'Regular Season Coach', weights: { record: 60, points: 40, playoffs: 0, title: 0 }, when: 'Awarded when the regular season ends',
-        blurb: `Best regular season across all leagues (${OVERALL_COACH_MIN_LEAGUES}+ leagues): standings finish and points, no playoffs`
+        blurb: min => `Best regular season across all leagues (${leagueWord(min)}): standings finish and points, no playoffs`
     }
 };
 
@@ -386,6 +393,7 @@ function regularSeasonDone(st) {
 
 function overallCoachStandings(season, mode = 'overall') {
     const W = OVERALL_COACH_MODES[mode].weights;
+    const minLeagues = overallCoachMinLeagues(season, mode);
     const per = {};
     const sts = Object.values(buildHubData().seasons).filter(st => st.season === season && st.ranked.filter(t => t.w + t.l + t.t > 0).length >= 4);
     sts.forEach(st => {
@@ -405,7 +413,7 @@ function overallCoachStandings(season, mode = 'overall') {
     });
     const complete = sts.length > 0 && sts.every(st => mode === 'regular' ? regularSeasonDone(st) : st.complete);
     const avg = (list, k) => list.reduce((a, x) => a + x[k], 0) / list.length;
-    const rows = Object.entries(per).filter(([, list]) => list.length >= OVERALL_COACH_MIN_LEAGUES).map(([owner, list]) => {
+    const rows = Object.entries(per).filter(([, list]) => list.length >= minLeagues).map(([owner, list]) => {
         const titles = W.title ? list.filter(x => x.champ).length : 0;
         const record = avg(list, 'record'), points = avg(list, 'points'), playoffs = avg(list, 'playoffs');
         const w = list.reduce((a, x) => a + x.w, 0), l = list.reduce((a, x) => a + x.l, 0), t = list.reduce((a, x) => a + x.t, 0);
@@ -417,7 +425,7 @@ function overallCoachStandings(season, mode = 'overall') {
             score: record + points + playoffs + titles * W.title
         };
     }).sort((a, b) => b.score - a.score || b.titles - a.titles || b.playoffCount - a.playoffCount || (b.w - b.l) - (a.w - a.l));
-    return { season, mode, complete, leagues: sts.length, rows };
+    return { season, mode, complete, leagues: sts.length, minLeagues, rows };
 }
 
 function overallCoachDetail(r, mode = 'overall') {

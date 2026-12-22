@@ -2,7 +2,7 @@
 //
 //   GET /card?icon=🥊&title=High Score Belt&name=Kronik&value=167.54 pts&detail=...  -> 1200x630 PNG
 //   GET /share?<same params>  -> a tiny page whose link preview (Discord, iMessage, GroupMe...) is the
-//                                card, and which sends people on to the site's Awards Center
+//                                card, and which sends people on to the site's Annual Awards tab
 //
 // The site's "📤 Share card" links point at /share (AWARD_CARD_ENDPOINT in index.html).
 // Text comes from the link itself, so every field is length-limited and escaped.

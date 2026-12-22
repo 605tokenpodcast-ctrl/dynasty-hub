@@ -1,4 +1,4 @@
-// awards.js: award builders and award display, shared by the Awards Center, Season Review, Weekly Awards,
+// awards.js: award builders and award display, shared by the Weekly Awards and Annual Awards tabs, Season Review,
 // podcast show notes and the league chatbot.
 //  - awardCard / openAwardModal: the award card + detail modal (owns awardDetailStore)
 //  - awardShareUrl / copyAwardLink: shareable award-card links (AWARD_CARD_ENDPOINT in config.js)
@@ -112,7 +112,7 @@ function sleeperAwardsText(league, season, week) {
         ['🤡', 'Lineup Blunder', A.blunder], ['🎣', 'Waiver Hero', A.hero]
     ].filter(r => r[2][0]).map(([icon, title, e]) => `${icon} ${title}: ${e[0].name} • ${e[0].value}`);
     if (!rows.length) return '';
-    return `🏆 ${league} • Week ${week} Awards\n${rows.join('\n')}\n\nFull awards: ${siteLink('awardcenter', league, season, week)}`;
+    return `🏆 ${league} • Week ${week} Awards\n${rows.join('\n')}\n\nFull awards: ${siteLink('weeklyawards', league, season, week)}`;
 }
 
 // gazettePlainText: moved to utils.js

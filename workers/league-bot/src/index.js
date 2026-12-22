@@ -326,7 +326,7 @@ function factsFor(week, games) {
 
 async function weeklyRecap(lg, season, stateWeek, env, say) {
   const r = await weeklyFacts(lg, season, stateWeek);
-  if (r) say(`📰 **${lg.name} • Week ${r.week} Recap**\n${r.facts.join('\n')}\n${env.SITE_URL}?tab=awardcenter`);
+  if (r) say(`📰 **${lg.name} • Week ${r.week} Recap**\n${r.facts.join('\n')}\n${env.SITE_URL}?tab=weeklyawards`);
 }
 
 // Writes and posts one article per league per week, and says what it did (shown by /run).

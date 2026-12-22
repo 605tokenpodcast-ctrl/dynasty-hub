@@ -155,8 +155,9 @@
                     <button onclick="switchTab('owners')" id="nav-owners" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">👔 Managers</button>
                     <button onclick="switchTab('exposure')" id="nav-exposure" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">🧬 Player Exposure</button>
                     <button onclick="switchTab('journey')" id="nav-journey" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">🔎 Player Journey</button>
-                    <button onclick="switchTab('awards')" id="nav-awards" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">🔥 Bench & Awards</button>
-                    <button onclick="switchTab('awardcenter')" id="nav-awardcenter" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">🎖️ Awards Center</button>
+                    <button onclick="switchTab('weeklyawards')" id="nav-weeklyawards" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">📅 Weekly Awards</button>
+                    <button onclick="switchTab('awardcenter')" id="nav-awardcenter" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">🗓️ Annual Awards</button>
+                    <button onclick="switchTab('awards')" id="nav-awards" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">🔥 High Rollers & Bench</button>
                     <button onclick="switchTab('analytics')" id="nav-analytics" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">📊 Analytics</button>
                     <button onclick="switchTab('review')" id="nav-review" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">📰 Season Review</button>
                     <button onclick="switchTab('wrapped')" id="nav-wrapped" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">🎁 Season Wrapped</button>
@@ -367,24 +368,39 @@
                     </div>
                 </div>
 
-                <!-- TAB: AWARDS CENTER -->
-                <div id="tab-awardcenter" class="hidden space-y-8">
+                <!-- TAB: WEEKLY AWARDS (one league week at a time, plus the paste-ready Sleeper posts) -->
+                <div id="tab-weeklyawards" class="hidden space-y-8">
                     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
                         <div>
-                            <h2 class="text-2xl font-bold">🎖️ Awards Center</h2>
-                            <p class="text-slate-400 text-sm">Weekly, annual and career awards for every league. Click a card for the full top list.</p>
+                            <h2 class="text-2xl font-bold">📅 Weekly Awards</h2>
+                            <p class="text-slate-400 text-sm">Every week's belts, blunders and upsets for every league. Click a card for the full top list.</p>
                         </div>
                         <div class="flex flex-wrap gap-2">
-                            <select id="awardcenter-league" onchange="onAwardsLeagueChange()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-accent focus:outline-none"><option value="ALL">All Leagues</option></select>
-                            <select id="awardcenter-season" onchange="onAwardsSeasonChange()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-accent focus:outline-none"></select>
-                            <select id="awardcenter-week" onchange="renderAwardsCenter()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-accent focus:outline-none"></select>
+                            <select id="weeklyawards-league" onchange="onWeeklyAwardsLeagueChange()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-accent focus:outline-none"><option value="ALL">All Leagues</option></select>
+                            <select id="weeklyawards-season" onchange="onWeeklyAwardsSeasonChange()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-accent focus:outline-none"></select>
+                            <select id="weeklyawards-week" onchange="renderWeeklyAwardsTab()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-accent focus:outline-none"></select>
                         </div>
                     </div>
-                    <section id="sleeper-posts" class="hidden bg-cardbg border border-slate-700 rounded-xl p-4 space-y-3"></section>
                     <section class="space-y-3">
                         <h3 id="weekly-awards-title" class="text-lg font-bold text-slate-200">📅 Weekly Awards</h3>
                         <div id="weekly-awards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
                     </section>
+                    <section id="sleeper-posts" class="hidden bg-cardbg border border-slate-700 rounded-xl p-4 space-y-3"></section>
+                    <p class="text-xs text-slate-500">Season-long belt and bench totals are on <button type="button" onclick="switchTab('awards')" class="font-bold text-accent hover:underline">🔥 High Rollers & Bench</button>. Season and career awards are on <button type="button" onclick="switchTab('awardcenter')" class="font-bold text-accent hover:underline">🗓️ Annual Awards</button>.</p>
+                </div>
+
+                <!-- TAB: ANNUAL AWARDS (tab id stays 'awardcenter' so old links keep working) -->
+                <div id="tab-awardcenter" class="hidden space-y-8">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
+                        <div>
+                            <h2 class="text-2xl font-bold">🗓️ Annual Awards</h2>
+                            <p class="text-slate-400 text-sm">Season awards for every league, the cross-league coach awards and career awards. Click a card for the full top list.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <select id="awardcenter-league" onchange="onAwardsLeagueChange()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-accent focus:outline-none"><option value="ALL">All Leagues</option></select>
+                            <select id="awardcenter-season" onchange="renderAwardsCenter()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-accent focus:outline-none"></select>
+                        </div>
+                    </div>
                     <section class="space-y-3">
                         <h3 id="annual-awards-title" class="text-lg font-bold text-slate-200">🗓️ Annual Awards</h3>
                         <div id="annual-awards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
@@ -395,6 +411,7 @@
                         <h3 class="text-lg font-bold text-slate-200">🏛️ Career Awards</h3>
                         <div id="career-awards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
                     </section>
+                    <p class="text-xs text-slate-500">Looking for a single week? See <button type="button" onclick="switchTab('weeklyawards')" class="font-bold text-accent hover:underline">📅 Weekly Awards</button>.</p>
                 </div>
 
                 <!-- TAB: ANALYTICS -->

@@ -3,7 +3,7 @@
 // declares functions/state; calls into app.js functions happen at runtime, after every script has loaded.
 
 // --- SHARED STATS LAYER: lineups, waiver moves, season tables, Elo, hindsight trade values ---
-// Built once from the master JSON and reused by the Analytics, Awards Center and Season Review tabs.
+// Built once from the master JSON and reused by the Analytics, award and Season Review tabs.
 let hubCache = null;
 let playerMetaNorm = null;
 function playerMetaByNorm() {

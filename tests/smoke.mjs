@@ -62,6 +62,17 @@ try {
   const regular = await page.evaluate(() => { const b = document.getElementById('regular-coach'); return { rows: b.querySelectorAll('tbody tr').length, text: b.textContent }; });
   if (regular.rows < 2) failures.push(`Regular Season Coach shows ${regular.rows} coaches`);
   if (!/Past winners/.test(regular.text) || /Playoffs/.test(regular.text.split('Past winners')[0].replace(/no playoff results/, ''))) failures.push('Regular Season Coach is missing past winners or shows playoff columns');
+  // Weekly and annual awards are on separate tabs, and an old Awards Center week link still lands on Weekly Awards
+  const split = await page.evaluate(() => {
+    switchTab('weeklyawards');
+    const w = document.getElementById('tab-weeklyawards');
+    const weekly = { cards: w.querySelectorAll('#weekly-awards-grid > *').length, annual: !!w.querySelector('#annual-awards-grid, #overall-coach') };
+    switchTab('awardcenter');
+    const a = document.getElementById('tab-awardcenter');
+    return { weekly, annualCards: a.querySelectorAll('#annual-awards-grid > *').length, weekSel: !!a.querySelector('select[id$="-week"]') };
+  });
+  if (!split.weekly.cards || split.weekly.annual) failures.push(`Weekly Awards tab: ${split.weekly.cards} cards, annual content ${split.weekly.annual}`);
+  if (!split.annualCards || split.weekSel) failures.push(`Annual Awards tab: ${split.annualCards} cards, week picker ${split.weekSel}`);
   // Trade Partners pair modal shows a grade for every trade, like the Trade Log
   await page.evaluate(() => { switchTab('synergy'); openTradeModal(0); });
   const modal = await page.evaluate(() => {

@@ -1,41 +1,54 @@
-// tabs/awards-center.js: Awards Center tab (weekly, annual, career). Award builders stay in app.js (shared with show notes and chat).
+// tabs/awards-center.js: the two award tabs. 📅 Weekly Awards (tab id 'weeklyawards': one league week, plus the
+// Post to Sleeper messages) and 🗓️ Annual Awards (tab id 'awardcenter', kept from the old Awards Center so links still work:
+// season awards, the cross-league coach awards and career awards). Award builders live in awards.js.
 // Classic script, loaded after utils.js and before app.js (see index.html). Top-level code here only
 // declares functions/state; calls into app.js functions happen at runtime, after every script has loaded.
 
-// --- TAB: AWARDS CENTER (weekly, annual, career) ---
+// --- TAB: WEEKLY AWARDS ---
 function populateAwardWeeks() {
-    const sel = document.getElementById('awardcenter-week');
+    const sel = document.getElementById('weeklyawards-week');
     if (!sel) return;
-    const league = document.getElementById('awardcenter-league').value;
-    const season = parseInt(document.getElementById('awardcenter-season').value, 10);
+    const league = document.getElementById('weeklyawards-league').value;
+    const season = parseInt(document.getElementById('weeklyawards-season').value, 10);
     const weeks = [...new Set(buildHubData().games.filter(g => g.season === season && (league === 'ALL' || g.league === league)).map(g => g.weekNum))].sort((a, b) => a - b);
     sel.innerHTML = '';
     weeks.forEach(w => sel.appendChild(new Option(`Week ${w}`, w)));
     if (weeks.length) sel.value = String(weeks[weeks.length - 1]);
 }
 
-function onAwardsLeagueChange() {
-    populateSeasonSelect('awardcenter-season', 'awardcenter-league', false);
+function onWeeklyAwardsLeagueChange() {
+    populateSeasonSelect('weeklyawards-season', 'weeklyawards-league', false);
     populateAwardWeeks();
-    renderAwardsCenter();
+    renderWeeklyAwardsTab();
 }
 
-function onAwardsSeasonChange() {
+function onWeeklyAwardsSeasonChange() {
     populateAwardWeeks();
+    renderWeeklyAwardsTab();
+}
+
+function renderWeeklyAwardsTab() {
+    const league = document.getElementById('weeklyawards-league').value;
+    const season = parseInt(document.getElementById('weeklyawards-season').value, 10);
+    const week = parseInt(document.getElementById('weeklyawards-week').value, 10);
+    document.getElementById('weekly-awards-grid').innerHTML = weeklyAwardCards(league, season, week).join('');
+    document.getElementById('weekly-awards-title').innerText = `📅 ${season} Week ${week || '?'}`;
+    renderSleeperPosts(league, season, week);
+}
+
+// --- TAB: ANNUAL AWARDS (season, cross-league coach and career) ---
+function onAwardsLeagueChange() {
+    populateSeasonSelect('awardcenter-season', 'awardcenter-league', false);
     renderAwardsCenter();
 }
 
 function renderAwardsCenter() {
     const league = document.getElementById('awardcenter-league').value;
     const season = parseInt(document.getElementById('awardcenter-season').value, 10);
-    const week = parseInt(document.getElementById('awardcenter-week').value, 10);
-    document.getElementById('weekly-awards-grid').innerHTML = weeklyAwardCards(league, season, week).join('');
     document.getElementById('annual-awards-grid').innerHTML = annualAwardCards(league, season).join('');
     document.getElementById('career-awards-grid').innerHTML = careerAwardCards(league).join('');
-    document.getElementById('weekly-awards-title').innerText = `📅 Weekly Awards • ${season} Week ${week || '?'}`;
-    document.getElementById('annual-awards-title').innerText = `🗓️ Annual Awards • ${season}`;
+    document.getElementById('annual-awards-title').innerText = `🗓️ ${season} Season Awards`;
     renderOverallCoach(season);
-    renderSleeperPosts(league, season, week);
 }
 
 // Overall Best Coach / Regular Season Coach: full standings for the season, how the score works, and every past winner

@@ -6,7 +6,7 @@
 function initAnalyticsTab() {
     const hub = buildHubData();
     const leagues = [...new Set(Object.values(hub.seasons).map(s => s.league))].sort();
-    ['analytics-league', 'awardcenter-league', 'review-league'].forEach(id => {
+    ['analytics-league', 'awardcenter-league', 'weeklyawards-league', 'review-league'].forEach(id => {
         const sel = document.getElementById(id);
         if (!sel) return;
         const first = id === 'review-league' ? null : sel.options[0];
@@ -16,12 +16,13 @@ function initAnalyticsTab() {
     });
     populateSeasonSelect('analytics-season', 'analytics-league', true);
     populateSeasonSelect('awardcenter-season', 'awardcenter-league', false);
+    populateSeasonSelect('weeklyawards-season', 'weeklyawards-league', false);
     populateSeasonSelect('review-season', 'review-league', false);
     populateAwardWeeks();
     applyLeagueDeepLink();
 }
 
-// ?league=&season=&week= (from the Post to Sleeper links) pick that league on the award and review tabs
+// ?league=&season=&week= (from the Post to Sleeper links) pick that league on the two award tabs and the review tab
 // Read once at load: the tabs' own URL updates drop these params
 const LEAGUE_LINK_PARAMS = new URLSearchParams(window.location.search);
 function applyLeagueDeepLink() {
@@ -34,8 +35,10 @@ function applyLeagueDeepLink() {
     };
     const league = params.get('league'), season = params.get('season'), week = params.get('week');
     if (pick('awardcenter-league', league)) populateSeasonSelect('awardcenter-season', 'awardcenter-league', false);
-    if (pick('awardcenter-season', season) || league) populateAwardWeeks();
-    pick('awardcenter-week', week);
+    pick('awardcenter-season', season);
+    if (pick('weeklyawards-league', league)) populateSeasonSelect('weeklyawards-season', 'weeklyawards-league', false);
+    if (pick('weeklyawards-season', season) || league) populateAwardWeeks();
+    pick('weeklyawards-week', week);
     if (pick('review-league', league)) populateSeasonSelect('review-season', 'review-league', false);
     pick('review-season', season);
 }

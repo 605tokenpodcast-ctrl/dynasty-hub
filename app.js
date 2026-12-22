@@ -170,7 +170,7 @@ window.addEventListener('DOMContentLoaded', async () => {
             currentActiveTab = tabId;
             // Before rendering: some tabs update the URL while they render, which must not replace this entry
             if (!skipUrlUpdate) updateUrlParams(true);
-            ['dashboard', 'power', 'owners', 'exposure', 'journey', 'wrapped', 'awards', 'awardcenter', 'analytics', 'review', 'records', 'luck', 'picks', 'drafts', 'trades', 'h2h', 'matchups', 'playoffs', 'synergy', 'leagues'].forEach(t => {
+            ['dashboard', 'power', 'owners', 'exposure', 'journey', 'wrapped', 'awards', 'weeklyawards', 'awardcenter', 'analytics', 'review', 'records', 'luck', 'picks', 'drafts', 'trades', 'h2h', 'matchups', 'playoffs', 'synergy', 'leagues'].forEach(t => {
                 const el = document.getElementById(`tab-${t}`);
                 const nav = document.getElementById(`nav-${t}`);
                 if (el) el.classList.add('hidden');
@@ -194,8 +194,9 @@ window.addEventListener('DOMContentLoaded', async () => {
             if (tabId === 'matchups') renderMatchups();
             else stopMatchupRefresh();
             if (tabId === 'playoffs') renderPlayoffOdds();
-            if (['analytics', 'awardcenter', 'review'].includes(tabId)) ensureAnalyticsTab();
+            if (['analytics', 'weeklyawards', 'awardcenter', 'review'].includes(tabId)) ensureAnalyticsTab();
             if (tabId === 'analytics') renderAnalytics();
+            if (tabId === 'weeklyawards') renderWeeklyAwardsTab();
             if (tabId === 'awardcenter') renderAwardsCenter();
             if (tabId === 'review') renderSeasonReview();
         }
@@ -324,7 +325,9 @@ window.addEventListener('DOMContentLoaded', async () => {
             renderedTabs.clear();
 
             // Check deep link params on initial load
-            const tabParam = params.get('tab');
+            let tabParam = params.get('tab');
+            // Links from before the award tabs split (pasted Sleeper posts) point a week at the old Awards Center
+            if (tabParam === 'awardcenter' && params.get('week')) tabParam = 'weeklyawards';
             const m1Param = params.get('m1');
             const m2Param = params.get('m2');
             if (m1Param && document.getElementById('h2h-mgr-1')) {
@@ -338,7 +341,7 @@ window.addEventListener('DOMContentLoaded', async () => {
             if (params.get('notes')) openShowNotes();
         }
 
-        // The Analytics, Awards Center and Season Review dropdowns need the shared stats layer
+        // The Analytics, Weekly Awards, Annual Awards and Season Review dropdowns need the shared stats layer
         // (every lineup and waiver move), so it is built the first time one of those tabs opens.
         let analyticsReady = false;
         function ensureAnalyticsTab() {
@@ -355,7 +358,7 @@ window.addEventListener('DOMContentLoaded', async () => {
         // exposure -> renderPlayerExposure   awards -> renderWeeklyAwards   luck -> renderLuckIndex
         // records -> renderRecords   picks -> renderDraftPicksMatrix + renderDraftOrder   drafts -> renderDraftHistory
         // trades -> renderTrades   synergy -> renderTradeSynergy   leagues -> renderSelectedLeague
-        // journey / wrapped / matchups / playoffs / analytics / awardcenter / review: see their TAB sections below
+        // journey / wrapped / matchups / playoffs / analytics / weeklyawards / awardcenter / review: see their TAB sections below
         const TAB_RENDERERS = {
             dashboard: () => {
                 const names = Object.keys(globalMasterData).filter(k => Array.isArray(globalMasterData[k]));

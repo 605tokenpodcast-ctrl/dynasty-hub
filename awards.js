@@ -355,7 +355,7 @@ function overallCoachCard(season, mode = 'overall') {
 }
 
 // --- OVERALL BEST COACH + REGULAR SEASON COACH (one winner per season across every league) ---
-// For coaches in OVERALL_COACH_MIN_LEAGUES+ leagues that season (Overall: 1+ in 2015-2017, see below). Every part is measured as a share of the
+// For coaches in OVERALL_COACH_MIN_LEAGUES+ leagues that season (1+ in 2015-2017, see below). Every part is measured as a share of the
 // league (1 for first, 0 for last), so 10- and 12-team leagues compare fairly, and the coach's score is the
 // average over their leagues.
 //  - overall: per league up to 75 = regular-season standings place (30) + points-for rank (20) + made the
@@ -365,8 +365,8 @@ function overallCoachCard(season, mode = 'overall') {
 //    every league's regular season is over.
 // Neither is the per-league Coach of the Year (Lineup IQ).
 const OVERALL_COACH_MIN_LEAGUES = 3;
-// Early seasons with fewer leagues tracked: Overall Best Coach takes anyone in this many leagues instead
-const OVERALL_COACH_MIN_LEAGUES_BY_SEASON = { overall: { 2015: 1, 2016: 1, 2017: 1 } };
+// Early seasons with fewer leagues tracked: both coach awards take anyone in this many leagues instead
+const OVERALL_COACH_MIN_LEAGUES_BY_SEASON = { overall: { 2015: 1, 2016: 1, 2017: 1 }, regular: { 2015: 1, 2016: 1, 2017: 1 } };
 function overallCoachMinLeagues(season, mode = 'overall') {
     const m = OVERALL_COACH_MIN_LEAGUES_BY_SEASON[mode];
     return m && m[season] !== undefined ? m[season] : OVERALL_COACH_MIN_LEAGUES;

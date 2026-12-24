@@ -9,7 +9,7 @@ let showNotesToken = 0;    // a newer render cancels Gazette lookups from an old
 
 function podcastLeagues() {
     return Object.keys(globalMasterData).filter(k => Array.isArray(globalMasterData[k]))
-        .filter(l => !PODCAST_SKIP.test(l) && !leagueRules(l).exclude_from_podcast && !isAwardExcluded(l))
+        .filter(l => !PODCAST_SKIP.test(l) && !leagueRules(l).exclude_from_podcast && !isAwardExcluded(l) && !isHistoryOnly(l))
         .sort((a, b) => a.localeCompare(b));
 }
 

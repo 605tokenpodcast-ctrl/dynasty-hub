@@ -73,7 +73,8 @@ function collectRecordsData(leagueFilter) {
     });
 
     // Work out who made the playoffs each season: the top playoffTeamCount() teams by record,
-    // ties broken by points for. Anyone with a champion/runner-up/3rd finish also counts.
+    // ties broken by points for. Anyone with a champion/runner-up/3rd finish also counts, and a finish of
+    // "Missed Playoffs" (RSO, where the last spots can skip a team) never does.
     const groups = {};
     standings.forEach(s => { (groups[s.league + '||' + s.season] = groups[s.league + '||' + s.season] || []).push(s); });
     const madeMap = {};
@@ -82,7 +83,7 @@ function collectRecordsData(leagueFilter) {
         const cutoff = playoffTeamCount(league, season);
         const complete = groups[k].some(s => /league champion/i.test(s.placement));
         [...groups[k]].sort((a, b) => (b.w - a.w) || (a.l - b.l) || (b.pf - a.pf)).forEach((s, i) => {
-            s.madePlayoffs = i < cutoff || madePlayoffs(s.placement);
+            s.madePlayoffs = !/missed/i.test(s.placement) && (i < cutoff || madePlayoffs(s.placement));
             s.complete = complete;
             madeMap[`${s.league}||${s.season}||${s.owner}`] = s.madePlayoffs;
         });
@@ -199,7 +200,8 @@ function renderRecordWatch(games, filter) {
     if (!box) return;
     const cur = Math.max(0, ...games.map(g => g.season));
     // All Leagues: each league against its own history (one league's records mean little in another)
-    const leagues = filter === 'ALL' ? [...new Set(games.filter(g => g.season === cur).map(g => g.league))].sort() : [filter];
+    // History-only leagues don't update during the season, so they only show when picked
+    const leagues = filter === 'ALL' ? [...new Set(games.filter(g => g.season === cur).map(g => g.league))].filter(l => !isHistoryOnly(l)).sort() : [filter];
     const items = leagues.flatMap(lg => recordWatchItems(games.filter(g => g.league === lg), cur)
         .map(it => ({ ...it, title: filter === 'ALL' ? `${lg}: ${it.title}` : it.title })));
     const chip = st => st === 'broken'

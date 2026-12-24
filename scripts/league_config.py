@@ -34,6 +34,13 @@ def set_league_id(old_id, new_id):
     save(config)
 
 
+def playoff_start(cfg, season):
+    """First playoff week of a season from cfg['playoff_start_week'] {first season: week}: the latest key <= season wins."""
+    weeks = (cfg or {}).get('playoff_start_week') or {}
+    keys = [int(k) for k in weeks if int(k) <= season]
+    return int(weeks[str(max(keys))]) if keys else 15
+
+
 def record_str(wins, losses, ties=0):
     """A standings record: 'W-L', or 'W-L-T' when there are ties (the site reads both)."""
     return f"{wins}-{losses}-{ties}" if ties else f"{wins}-{losses}"

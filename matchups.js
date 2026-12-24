@@ -50,7 +50,7 @@ function buildMatchupGames() {
             });
         });
 
-        const weekStats = {}, lastScored = {};
+        const weekStats = {}, lastScored = {}, current = latestSeason();
         raw.forEach(g => {
             const k = `${g.season}|${g.week}`;
             const st = weekStats[k] = weekStats[k] || { teams: 0, scored: 0 };
@@ -61,12 +61,12 @@ function buildMatchupGames() {
         raw.forEach(g => {
             if (g.week > LAST_PLAYOFF_WEEK) return; // no league uses week 18
             const st = weekStats[`${g.season}|${g.week}`];
-            // Played = the sync's Open Week is already past it (Sleeper has closed the week), a later
-            // week already has scores, or every team in the week has scored. The latest week can be
+            // Played = the season is over or the sync's Open Week is already past it (Sleeper has closed the week), a
+            // later week already has scores, or every team in the week has scored. The latest week can be
             // half-played (e.g. only Thursday night), so without the Open Week it needs all teams;
             // a team that really scored 0 (empty lineup) would otherwise hold the week open forever.
             const later = g.week < (lastScored[g.season] || 0);
-            const closed = openWeek(g.season) > g.week && (g.s1 > 0 || g.s2 > 0 || st.scored > 0);
+            const closed = (g.season < current || openWeek(g.season) > g.week) && (g.s1 > 0 || g.s2 > 0 || st.scored > 0);
             g.played = (closed || (later ? st.scored / st.teams >= 0.75 : st.scored === st.teams)) && !isOpenWeek(g.season, g.week);
             // Playoff-week pairings exist before the bracket is set; they only become real once the
             // regular season is over, so hide unplayed ones until the week before has scores

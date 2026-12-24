@@ -220,12 +220,12 @@
                     <div id="title-race" class="space-y-4"></div>
                 </div>
 
-                <!-- WEEKLY AWARDS (one league week at a time, plus the paste-ready Sleeper posts) -->
+                <!-- WEEKLY AWARDS (one week at a time, plus messages to paste into Sleeper) -->
                 <div id="tab-weeklyawards" class="hidden space-y-8">
                     <div class="page-head">
                         <div>
                             <h1 class="page-title">Weekly Awards</h1>
-                            <p class="page-sub">The best, worst and luckiest performances of each week. Open a card for the full list.</p>
+                            <p class="page-sub">Each week's best, worst and luckiest results. Open a card to see the full list or share it.</p>
                         </div>
                         <div class="toolbar">
                             <label class="field field-wide"><span>League</span><select id="weeklyawards-league" onchange="onWeeklyAwardsLeagueChange()" class="control"><option value="ALL">All leagues</option></select></label>
@@ -234,10 +234,19 @@
                         </div>
                     </div>
                     <section class="space-y-4">
-                        <h2 id="weekly-awards-title" class="section-title">Weekly awards</h2>
-                        <div id="weekly-awards-grid" class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"></div>
+                        <div class="flex items-start justify-between gap-4">
+                            <div>
+                                <h2 id="weekly-awards-title" class="section-title"></h2>
+                                <p id="weekly-awards-note" class="section-sub"></p>
+                            </div>
+                            <div class="flex shrink-0 gap-2">
+                                <button type="button" id="weekly-awards-prev" onclick="stepAwardWeek(-1)" aria-label="Previous week" class="btn btn-icon"><svg class="icon" aria-hidden="true"><use href="#i-left"></use></svg></button>
+                                <button type="button" id="weekly-awards-next" onclick="stepAwardWeek(1)" aria-label="Next week" class="btn btn-icon"><svg class="icon" aria-hidden="true"><use href="#i-right"></use></svg></button>
+                            </div>
+                        </div>
+                        <div id="weekly-awards-grid" class="grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4 xl:grid-cols-3"></div>
                     </section>
-                    <section id="sleeper-posts" class="card card-pad hidden space-y-3"></section>
+                    <section id="sleeper-posts" class="hide-on-broadcast hidden"></section>
                     <p class="flex flex-wrap gap-x-6 gap-y-2">
                         <a href="?tab=awards" data-go="awards" class="link-row">Season totals for high scores and bench points</a>
                         <a href="?tab=awardcenter" data-go="awardcenter" class="link-row">Season and career awards</a>
@@ -639,7 +648,7 @@
                     <div class="page-head">
                         <div>
                             <h1 class="page-title">Annual Awards</h1>
-                            <p class="page-sub">Season awards, the two coaching awards, past winners and career awards.</p>
+                            <p class="page-sub">Who won what each season, the best coaches across every league, and the career awards.</p>
                         </div>
                         <div class="toolbar">
                             <label class="field"><span>League</span><select id="awardcenter-league" onchange="onAwardsLeagueChange()" class="control"><option value="ALL">All leagues</option></select></label>
@@ -647,24 +656,35 @@
                         </div>
                     </div>
                     <section class="space-y-4">
-                        <h2 id="annual-awards-title" class="section-title">Annual awards</h2>
-                        <div id="annual-awards-grid" class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"></div>
+                        <div class="pill-row">
+                            <button type="button" onclick="spotlight(document.getElementById('overall-coach'))" class="pill">Best coach</button>
+                            <button type="button" onclick="spotlight(document.getElementById('award-history'))" class="pill">Past winners</button>
+                            <button type="button" onclick="spotlight(document.getElementById('career-awards'))" class="pill">Career</button>
+                        </div>
+                        <div>
+                            <h2 id="annual-awards-title" class="section-title"></h2>
+                            <p id="annual-awards-note" class="section-sub"></p>
+                        </div>
+                        <div id="annual-awards-grid" class="grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4 xl:grid-cols-3"></div>
                     </section>
-                    <section id="award-history" class="card card-pad space-y-4">
+                    <section id="overall-coach" class="space-y-4"></section>
+                    <section id="regular-coach" class="space-y-4"></section>
+                    <section id="award-history" class="space-y-4">
                         <div class="section-head">
                             <div>
                                 <h2 class="section-title">Past winners</h2>
-                                <p id="award-history-note" class="section-sub">Pick an award to see who won it every season.</p>
+                                <p id="award-history-note" class="section-sub"></p>
                             </div>
                             <label class="field w-full sm:w-auto"><span>Award</span><select id="award-history-pick" onchange="renderAwardHistory()" class="control"></select></label>
                         </div>
                         <div id="award-history-list" class="space-y-3"></div>
                     </section>
-                    <section id="overall-coach" class="card card-pad space-y-4"></section>
-                    <section id="regular-coach" class="card card-pad space-y-4"></section>
-                    <section class="space-y-4">
-                        <h2 class="section-title">Career awards</h2>
-                        <div id="career-awards-grid" class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"></div>
+                    <section id="career-awards" class="space-y-4">
+                        <div>
+                            <h2 class="section-title">Career awards</h2>
+                            <p class="section-sub">Every season together, in the league picked above or in all of them.</p>
+                        </div>
+                        <div id="career-awards-grid"></div>
                     </section>
                     <p><a href="?tab=weeklyawards" data-go="weeklyawards" class="link-row">Looking for a single week? See Weekly Awards</a></p>
                 </div>

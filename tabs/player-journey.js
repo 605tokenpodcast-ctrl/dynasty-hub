@@ -137,7 +137,6 @@ function journeyStays(e, league, weeks) {
     return stays;
 }
 
-const journeyList = (names, type) => new Intl.ListFormat('en-GB', { type }).format(names); // "A, B and C", or "or" for a disjunction
 const journeyPoints = n => n.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const journeyYears = s => !s.from ? 'now' : s.now ? `${s.from}–now` : s.from === s.to ? String(s.from) : `${s.from}–${String(s.to).slice(2)}`;
 const journeyTrade = (x, label) => tradeLink(buildHubData().trades.findIndex(t => t.row === x.row), label, { cls: 'link font-medium' });
@@ -231,7 +230,7 @@ function journeyPlayerHtml(e) {
                 <div class="mt-3 grid grid-cols-2 gap-2 md:grid-cols-4">${leagues.filter(l => l.now).map(l => `
                     <div class="well min-w-0 px-3 py-2 text-sm"><p class="break-words">${managerLink(l.now.owner)}</p><p class="note">${escHtml(l.league)}${playerValueByName(e.name, l.league) ? `<br>worth ${playerValueByName(e.name, l.league).toLocaleString()}` : ''}</p></div>`).join('')}</div>
             </div>` : ''}
-            ${free.length ? `<p class="note">${e.rostered.length ? `Not on a team in ${escHtml(journeyList(free, 'disjunction'))}.` : 'Not on a team in any league now.'}</p>` : ''}
+            ${free.length ? `<p class="note">${e.rostered.length ? `Not on a team in ${escHtml(new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(free))}.` : 'Not on a team in any league now.'}</p>` : ''}
         </section>
         <section class="space-y-4">
             <div>
@@ -389,7 +388,7 @@ function journeyCoverHtml() {
     return expander('What this page knows', `
         <p>Drafts, trades, waiver moves and weekly lineups: ${Object.entries(since).sort((a, b) => a[1] - b[1]).map(([l, y]) => `${escHtml(l)} since ${y}`).join(', ')}.</p>
         <p>When a pickup was never saved, or a new manager took over a team, the first lineup a player was in stands for the day they arrived.</p>
-        ${none.length ? `<p>${escHtml(journeyList(none, 'conjunction'))} ${none.length === 1 ? 'has' : 'have'} scores and standings only, so no players.</p>` : ''}`);
+        ${none.length ? `<p>${escHtml(notesList(none))} ${none.length === 1 ? 'has' : 'have'} scores and standings only, so no players.</p>` : ''}`);
 }
 
 // --- The page ---

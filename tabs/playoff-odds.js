@@ -13,6 +13,14 @@ function initPlayoffsTab() {
     if (prev && leagues.includes(prev)) sel.value = prev;
 }
 
+// Simulates the picked league again, with new random numbers
+function rerunPlayoffOdds() {
+    const league = document.getElementById('playoffs-league').value;
+    delete playoffSimCache[league];
+    delete (buildHubData().races || {})[`${league}||${matchupCurrentSeason()}`]; // its newest week comes from this simulation
+    renderPlayoffOdds();
+}
+
 function renderPlayoffOdds() {
     if (!matchupGames) return;
     const league = document.getElementById('playoffs-league').value;
@@ -20,8 +28,14 @@ function renderPlayoffOdds() {
     const box = document.getElementById('playoffs-table');
     const note = document.getElementById('playoffs-footnote');
     const sim = simulateLeague(league);
+    renderTitleRace();
+    document.getElementById('playoffs-rerun').classList.toggle('hidden', !sim);
     if (!sim) {
-        box.innerHTML = `<p class="p-6 text-sm text-slate-400">Nothing to simulate for ${escHtml(league)}: either the regular season is over or the rest of the schedule isn't in the data yet.</p>`;
+        const season = matchupCurrentSeason(), cfg = playoffConfig(league);
+        const over = matchupGames.some(g => g.league === league && g.season === season && g.week === cfg.start - 1 && isFinal(g));
+        box.innerHTML = `<p class="p-5 text-sm text-slate-400">${over
+            ? `The ${escHtml(season)} regular season is over in ${escHtml(league)}, so the playoff spots are settled. The replay below shows how the race went.`
+            : `Nothing to simulate for ${escHtml(league)}: the rest of the schedule isn't in the data yet.`}</p>`;
         note.innerText = '';
         return;
     }

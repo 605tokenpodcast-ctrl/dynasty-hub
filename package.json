@@ -4,12 +4,13 @@
   "description": "Builds styles.css and runs the tests. The site itself needs no build step.",
   "scripts": {
     "build:css": "tailwindcss -i styles/tailwind.css -o styles.css --minify",
-    "test:page": "node tests/scripts.mjs && node tests/headers.mjs && node tests/grades.mjs && node tests/playoffs.mjs && node tests/games.mjs && node tests/search.mjs && node tests/smoke.mjs",
+    "test:page": "node tests/scripts.mjs && node tests/headers.mjs && node tests/grades.mjs && node tests/playoffs.mjs && node tests/games.mjs && node tests/title-race.mjs && node tests/search.mjs && node tests/smoke.mjs",
     "test:scripts": "node tests/scripts.mjs",
     "test:headers": "node tests/headers.mjs",
     "test:grades": "node tests/grades.mjs",
     "test:playoffs": "node tests/playoffs.mjs",
     "test:games": "node tests/games.mjs",
+    "test:race": "node tests/title-race.mjs",
     "test:search": "node tests/search.mjs"
   },
   "devDependencies": {

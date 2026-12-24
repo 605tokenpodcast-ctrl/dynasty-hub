@@ -195,6 +195,7 @@ window.addEventListener('DOMContentLoaded', async () => {
             else stopMatchupRefresh();
             if (tabId === 'h2h') calculateH2H();
             if (tabId === 'playoffs') renderPlayoffOdds();
+            else stopRace();
             if (['analytics', 'weeklyawards', 'awardcenter', 'review'].includes(tabId)) ensureAnalyticsTab();
             if (tabId === 'analytics') renderAnalytics();
             if (tabId === 'weeklyawards') renderWeeklyAwardsTab();
@@ -215,6 +216,7 @@ window.addEventListener('DOMContentLoaded', async () => {
                 document.getElementById('journey-search').value = params.get('player') || '';
                 if (renderedTabs.has('journey')) renderPlayerJourney();
             }
+            if (tab === 'playoffs') pickTitleRace(params);
             closeSearch();
             switchTab(tab, true);
         });
@@ -233,6 +235,7 @@ window.addEventListener('DOMContentLoaded', async () => {
             if (window.innerWidth === chartWidth) return; // phones also fire this when the address bar hides
             chartWidth = window.innerWidth;
             if (currentActiveTab === 'h2h') drawRivalryChart();
+            if (currentActiveTab === 'playoffs') drawTitleRace();
         });
         if (window.visualViewport) window.visualViewport.addEventListener('resize', fitSearchPanel);
 
@@ -262,6 +265,11 @@ window.addEventListener('DOMContentLoaded', async () => {
             if (currentActiveTab === 'matchups' && mOwner) url.searchParams.set('owner', mOwner);
             else url.searchParams.delete('owner');
             ['league', 'season', 'week'].forEach(k => url.searchParams.delete(k));
+            if (currentActiveTab === 'playoffs') {
+                url.searchParams.set('league', document.getElementById('playoffs-league').value);
+                const season = document.getElementById('race-season');
+                if (season && season.selectedIndex > 0) url.searchParams.set('season', season.value); // the newest one goes without saying
+            }
             if (newEntry && url.href !== window.location.href) window.history.pushState({}, '', url);
             else window.history.replaceState({}, '', url);
         }
@@ -349,6 +357,7 @@ window.addEventListener('DOMContentLoaded', async () => {
             pickOption('h2h-mgr-1', params.get('m1'));
             pickOption('h2h-mgr-2', params.get('m2'));
             document.getElementById('journey-search').value = params.get('player') || '';
+            if (tabParam === 'playoffs') pickTitleRace(params);
             switchTab(tabParam || currentActiveTab, true);
             if (params.get('notes')) openShowNotes();
         }

@@ -216,6 +216,44 @@ try {
     return off.slice(0, 5);
   });
   if (regret.length) failures.push(`Bench Regret Hall: ${regret.join('; ')}`);
+  // Title Race replay: every saved season plays out to its real playoff field and champion, and the card works
+  const races = await page.evaluate(async () => {
+    const off = [], wait = ms => new Promise(r => setTimeout(r, ms));
+    for (const st of Object.values(buildHubData().seasons)) {
+      const r = titleRace(st.league, st.season, 60), name = `${st.league} ${st.season}`;
+      if (!r) { if (st.complete) off.push(`${name}: no race`); continue; }
+      if (st.complete && r.points[r.points.length - 1].title[r.owners.indexOf(st.champ)] !== 1) off.push(`${name}: ${st.champ} doesn't end on 100%`);
+      if (!r.over) continue;
+      const end = r.points.find(p => p.week === r.regularWeeks), made = Object.keys(st.teams).filter(o => st.teams[o].madePlayoffs).sort().join();
+      const field = r.owners.filter((o, i) => end.playoff[i] === 1).sort().join();
+      if (field !== made) off.push(`${name}: playoff teams ${field} not ${made}`);
+    }
+    const ready = async () => { for (let i = 0; i < 100 && !document.querySelector('#race-list button'); i++) await wait(50); };
+    const league = document.getElementById('playoffs-league').options[0].value;
+    const st = Object.values(buildHubData().seasons).filter(x => x.league === league && x.complete).sort((a, b) => b.season - a.season)[0];
+    switchTab('dashboard');
+    history.pushState({}, '', `?tab=playoffs&league=${encodeURIComponent(league)}&season=${st.season}`);
+    dispatchEvent(new PopStateEvent('popstate'));
+    await ready();
+    const teams = Object.keys(st.teams).length, rows = () => [...document.querySelectorAll('#race-list button')], slider = document.getElementById('race-slider');
+    if (race.data.season !== Number(st.season)) off.push(`the ${st.season} link opened ${race.data.season}`);
+    if (rows().length !== teams || document.querySelectorAll('#race-chart path').length !== teams * 2) off.push(`${rows().length} teams listed and ${document.querySelectorAll('#race-chart path').length} lines for ${teams} teams`);
+    if (rows()[0].dataset.owner !== st.champ || !rows()[0].textContent.includes('🏆')) off.push(`the list ends with ${rows()[0].dataset.owner} on top, not ${st.champ}`);
+    if (document.querySelectorAll('#race-stories button').length !== 3) off.push('the three stories are missing');
+    if (/\bundefined\b|\bNaN\b/.test(document.getElementById('title-race').innerText)) off.push('it shows undefined or NaN');
+    toggleRacePlay();
+    await wait(RACE_STEP_MS * 1.6);
+    if (!race.playing || race.at !== 1) off.push(`after a step and a half the replay is at ${race.at}`);
+    slider.value = 5; slider.dispatchEvent(new Event('input'));
+    if (race.playing || race.at !== 5 || document.getElementById('race-when').textContent !== 'After Week 5') off.push('the slider doesn\'t stop the replay on its week');
+    rows()[teams - 1].click();
+    if (!document.getElementById('race-legend').textContent.includes(rows()[teams - 1].dataset.owner)) off.push('tapping a team doesn\'t follow it');
+    setRaceMode('playoff');
+    if (+slider.max === +document.getElementById('race-slider').max) off.push('playoff odds don\'t stop at the end of the regular season');
+    if (!location.search.includes(`season=${st.season}`)) off.push('the page link does not name the season');
+    return off.slice(0, 5);
+  });
+  if (races.length) failures.push(`Title Race replay: ${races.join('; ')}`);
   // Search box: finds managers, players, leagues, pages and rivalries, and picking a result opens the right place
   const search = await page.evaluate(async () => {
     const off = [];

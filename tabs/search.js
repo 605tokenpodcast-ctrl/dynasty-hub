@@ -28,6 +28,7 @@ const SEARCH_SECTIONS = [
     ['analytics', 'pickup-report', '🎣 Waiver Wire & FAAB Report', 'pickups budget'],
     ['drafts', 'drafts-skill', '🧠 Drafting Skill Leaderboard', 'best drafter'],
     ['drafts', 'drafts-hit-rates', '🎯 Rookie Pick Hit Rates', 'busts hits'],
+    ['playoffs', 'title-race', '🏁 Title Race replay', 'odds by week chart collapse comeback season'],
     ['records', 'records-watch', '👀 Record Watch', 'records in danger'],
     ['records', 'bench-regret', '😱 Bench Regret Hall', 'left on the bench playoff losses optimal lineup']
 ];

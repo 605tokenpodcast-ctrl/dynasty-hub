@@ -506,6 +506,152 @@ function simulateBracket(field, play, thirdGame) {
     return { champ: alive[0], ru, third };
 }
 
+// A small seeded random number generator (mulberry32): the same seed always gives the same numbers from 0 to 1
+function seededRandom(seed) {
+    let a = seed >>> 0;
+    return () => {
+        a = (a + 0x6D2B79F5) >>> 0;
+        let t = Math.imul(a ^ (a >>> 15), a | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+// Playoff and title odds of every team after each week of a season, using only what was known at that point: the
+// scores so far, the schedule still to come and, once it's set, the real bracket. The random numbers are drawn once
+// and shared by every week, so a team's odds only move when results moved them, and never change on a reload.
+//   n: how many teams (they are numbered 0 to n-1); spots: playoff spots; median: the league median is a second game
+//   regular: the whole regular season, [{ week, a, b, sa, sb, done }]
+//   later: finished postseason games, [{ week, a, b, sa, sb }], which only feed the scoring averages
+//   field: the playoff teams in seed order, or null while the regular season is still going
+//   rounds: [{ week, pairs: [[a, b]], out: [teams knocked out] }], with out empty for a round still to be played
+// Returns [{ week, playoff: [odds], title: [odds] }], from week 0 (before the season, everyone equal) on.
+function titleRaceOdds({ n, spots, median, regular, later = [], field = null, rounds = [] }, sims = RACE_SIMS) {
+    const ROUNDS = 5, perTeam = n * (1 + ROUNDS);
+    const schedule = [...regular].sort((x, y) => y.week - x.week); // last week first, so a game keeps its random numbers
+    const per = perTeam + 2 * schedule.length;
+    const z = new Float32Array(sims * per + 1), random = seededRandom(20150910);
+    for (let i = 0; i < sims * per; i += 2) {
+        const r = Math.sqrt(-2 * Math.log(1 - random())), angle = 2 * Math.PI * random();
+        z[i] = r * Math.cos(angle);
+        z[i + 1] = r * Math.sin(angle);
+    }
+
+    // What has really happened so far
+    const wins = new Float64Array(n), pf = new Float64Array(n), scores = Array.from({ length: n }, () => []), all = [];
+    const mean = new Float64Array(n), sd = new Float64Array(n), se = new Float64Array(n), strength = new Float64Array(n);
+    const learn = games => {
+        games.forEach(g => { scores[g.a].push(g.sa); scores[g.b].push(g.sb); all.push(g.sa, g.sb); });
+        scores.forEach((list, i) => { const m = scoreModel({ scores: list }, all); mean[i] = m.mean; sd[i] = m.sd; se[i] = m.se; });
+    };
+    const record = games => {
+        games.forEach(g => {
+            pf[g.a] += g.sa; pf[g.b] += g.sb;
+            if (g.sa > g.sb) wins[g.a]++; else if (g.sb > g.sa) wins[g.b]++; else { wins[g.a] += 0.5; wins[g.b] += 0.5; }
+        });
+        if (median) medianResults(games.flatMap(g => [[g.a, g.sa], [g.b, g.sb]])).forEach(([i, res]) => { wins[i] += res === 'w' ? 1 : res === 't' ? 0.5 : 0; });
+    };
+    const drawStrength = at => { for (let i = 0; i < n; i++) strength[i] = mean[i] + se[i] * z[at + i]; };
+
+    // Plays the bracket out from the first `left` teams of `live` (still in it, in seed order), starting in round r.
+    // pairs: that round's real games, when they are known; otherwise the best seeds left get any byes and the rest
+    // pair best against worst. Returns the champion. (Plain loops here: this runs tens of thousands of times.)
+    const live = new Int32Array(n), lost = new Uint8Array(n);
+    const playGame = (a, b, draw) => { lost[strength[a] + sd[a] * z[draw + a] >= strength[b] + sd[b] * z[draw + b] ? b : a] = 1; };
+    const playOut = (left, pairs, r, at) => {
+        for (; left > 1; r++, pairs = null) {
+            const draw = at + n * (1 + Math.min(r, ROUNDS - 1));
+            if (pairs && pairs.length) pairs.forEach(([a, b]) => playGame(a, b, draw));
+            else {
+                let size = 1;
+                while (size < left) size *= 2;
+                for (let i = size - left, j = left - 1; i < j; i++, j--) playGame(live[i], live[j], draw);
+            }
+            let still = 0;
+            for (let i = 0; i < left; i++) {
+                const t = live[i];
+                if (lost[t]) lost[t] = 0; else live[still++] = t;
+            }
+            left = still;
+        }
+        return live[0];
+    };
+
+    const home = Int32Array.from(schedule, g => g.a), away = Int32Array.from(schedule, g => g.b), weekOf = Int32Array.from(schedule, g => g.week);
+    const simWins = new Float64Array(n), simPf = new Float64Array(n), order = new Int32Array(n);
+    // One simulated week of the league median: everyone above it gets a win
+    const wkTeams = new Int32Array(2 * schedule.length), wkScores = new Float64Array(2 * schedule.length);
+    const medianWeek = k => {
+        const sorted = wkScores.slice(0, k).sort(), med = k % 2 ? sorted[(k - 1) / 2] : (sorted[k / 2 - 1] + sorted[k / 2]) / 2;
+        for (let i = 0; i < k; i++) simWins[wkTeams[i]] += wkScores[i] > med ? 1 : wkScores[i] === med ? 0.5 : 0;
+    };
+    // Odds after `week`, with the rest of the regular season still to play
+    const midSeason = week => {
+        const playoff = new Array(n).fill(0), title = new Array(n).fill(0);
+        const left = schedule.filter(g => g.week > week).length;
+        for (let s = 0; s < sims; s++) {
+            const at = s * per;
+            drawStrength(at);
+            simWins.set(wins); simPf.set(pf);
+            for (let k = 0, inWeek = 0; k < left; k++) {
+                const a = home[k], b = away[k], draw = at + perTeam + 2 * k;
+                const sa = strength[a] + sd[a] * z[draw], sb = strength[b] + sd[b] * z[draw + 1];
+                simPf[a] += sa; simPf[b] += sb;
+                simWins[sa > sb ? a : b]++;
+                if (!median) continue;
+                wkTeams[inWeek] = a; wkScores[inWeek++] = sa;
+                wkTeams[inWeek] = b; wkScores[inWeek++] = sb;
+                if (k + 1 === left || weekOf[k + 1] !== weekOf[k]) { medianWeek(inWeek); inWeek = 0; }
+            }
+            // Standings: record, then points for
+            for (let i = 0; i < n; i++) {
+                let j = i;
+                for (; j > 0; j--) {
+                    const t = order[j - 1];
+                    if (simWins[t] > simWins[i] || (simWins[t] === simWins[i] && simPf[t] >= simPf[i])) break;
+                    order[j] = t;
+                }
+                order[j] = i;
+            }
+            for (let i = 0; i < spots; i++) { live[i] = order[i]; playoff[order[i]]++; }
+            title[playOut(spots, null, 0, at)]++;
+        }
+        return { week, playoff: playoff.map(x => x / sims), title: title.map(x => x / sims) };
+    };
+    // Odds once the field is set, with `alive` left and round r next
+    const inBracket = (week, alive, r) => {
+        const title = new Array(n).fill(0);
+        for (let s = 0; s < sims; s++) {
+            drawStrength(s * per);
+            live.set(alive);
+            title[playOut(alive.length, rounds[r] && rounds[r].pairs, r, s * per)]++;
+        }
+        return { week, playoff: title.map((_, i) => field.includes(i) ? 1 : 0), title: title.map(x => x / sims) };
+    };
+
+    const out = [{ week: 0, playoff: new Array(n).fill(Math.min(1, spots / n)), title: new Array(n).fill(1 / n) }];
+    const weeks = [...new Set(regular.map(g => g.week))].sort((x, y) => x - y);
+    for (const week of weeks) {
+        const games = regular.filter(g => g.week === week);
+        if (games.some(g => !g.done)) break;
+        const real = games.filter(g => g.sa || g.sb); // 0-0: neither side played, and no league counts it
+        record(real);
+        learn(real);
+        const over = week === weeks[weeks.length - 1];
+        if (!over) out.push(midSeason(week));
+        else if (field) out.push(inBracket(week, [...field], 0));
+    }
+    if (!field) return out;
+    let alive = [...field];
+    rounds.forEach((round, r) => {
+        if (!round.out.length) return;
+        learn(later.filter(g => g.week === round.week && (g.sa || g.sb)));
+        alive = alive.filter(t => !round.out.includes(t));
+        out.push(inBracket(round.week, alive, r + 1));
+    });
+    return out;
+}
+
 // order: teams in regular-season standings order (best first); fin: { champ, ru, third }.
 // Returns teams in draft order (first pick first). Podium teams that aren't known yet are skipped.
 function rookieDraftOrder(order, fin, rule) {

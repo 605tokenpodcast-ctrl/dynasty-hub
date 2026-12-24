@@ -49,6 +49,7 @@ function renderAwardsCenter() {
     document.getElementById('career-awards-grid').innerHTML = careerAwardCards(league).join('');
     document.getElementById('annual-awards-title').innerText = `🗓️ ${season} Season Awards`;
     renderOverallCoach(season);
+    renderAwardHistory();
 }
 
 // Overall Best Coach / Regular Season Coach: full standings for the season, how the score works, and every past winner

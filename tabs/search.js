@@ -80,6 +80,7 @@ function searchIndex() {
     const nav = [...document.querySelectorAll('#main-nav button[id^="nav-"]')].map(b => ({ tab: b.id.slice(4), label: b.textContent.trim() }));
     const pages = nav.map(n => ({ ...n, el: '', key: searchKey(n.label), words: searchKey(SEARCH_TAB_WORDS[n.tab]) }))
         .concat(SEARCH_SECTIONS.filter(([, el]) => el !== 'offseason-home' || offseasonState().on).map(([tab, el, label, words]) => ({ tab, el, label, key: searchKey(label), words: searchKey(words), under: (nav.find(n => n.tab === tab) || {}).label })));
+    if (!isInstalled()) pages.push({ tab: '', el: 'install', label: '📲 Install as an app', key: 'install as an app', words: 'download home screen offline phone', note: 'opens full screen and works without a connection', go: installApp });
     return (searchIndexCache = { managers, players, leagues, pages, history: false });
 }
 
@@ -205,7 +206,7 @@ function leagueResult(l) {
 }
 
 function pageResult(p) {
-    return { ref: `page:${p.tab}:${p.el}`, icon: '📄', title: p.label, sub: p.under ? `on ${p.under}` : '', go: () => goToPage(p.tab, p.el), links: [] };
+    return { ref: `page:${p.tab}:${p.el}`, icon: '📄', title: p.label, sub: p.note || (p.under ? `on ${p.under}` : ''), go: p.go || (() => goToPage(p.tab, p.el)), links: [] };
 }
 
 function rivalryResult(a, b) {

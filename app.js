@@ -87,6 +87,7 @@ window.addEventListener('DOMContentLoaded', async () => {
                 if (masterRes.status === 'fulfilled' && masterRes.value.ok) {
                     globalMasterData = await masterRes.value.json();
                     initApp();
+                    onDataLoaded(masterRes.value);
                 } else {
                     throw new Error('Could not fetch sleeper_leagues_master.json');
                 }
@@ -228,6 +229,16 @@ window.addEventListener('DOMContentLoaded', async () => {
             closeTradeModal();
         });
         document.addEventListener('keydown', onSearchShortcut);
+
+        // The installed app (pwa.js)
+        window.addEventListener('beforeinstallprompt', e => {
+            e.preventDefault(); // offered in the page's own words instead (offerInstall)
+            pwa.installEvent = e;
+            setTimeout(offerInstall, INSTALL_OFFER_AFTER);
+        });
+        window.addEventListener('appinstalled', () => document.getElementById('install-link').classList.add('hidden'));
+        document.addEventListener('visibilitychange', checkForUpdate);
+        window.addEventListener('online', checkForUpdate);
 
         // Charts drawn at the screen's real width are drawn again when it changes (a phone turned sideways)
         let chartWidth = window.innerWidth;

@@ -40,7 +40,7 @@ const base = `http://localhost:${server.address().port}/`;
 const failures = [];
 const browser = await chromium.launch();
 try {
-  const page = await browser.newPage();
+  const page = await browser.newPage({ serviceWorkers: 'block' }); // the offline copy has its own test (pwa.mjs)
   page.on('pageerror', e => failures.push(`page error: ${e.message}`));
   await page.route(/^https?:\/\/(?!localhost)/, r => r.abort()); // no live APIs, CDNs or workers
   await page.goto(base);
@@ -288,7 +288,7 @@ try {
   });
   if (search.length) failures.push(`search: ${search.join('; ')}`);
   // Offseason home: on once the title games are in, off at kickoff, and right about champions, drafts, values and trades
-  const spring = await browser.newPage();
+  const spring = await browser.newPage({ serviceWorkers: 'block' });
   spring.on('pageerror', e => failures.push(`offseason page error: ${e.message}`));
   await spring.route(/^https?:\/\/(?!localhost)/, r => r.abort());
   await spring.goto(`${base}?offseason=1`);

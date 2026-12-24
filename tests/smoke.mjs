@@ -256,6 +256,25 @@ try {
     return off.slice(0, 5);
   });
   if (races.length) failures.push(`Title Race replay: ${races.join('; ')}`);
+  // Managers tab: only managers in a league now, until the button (or a search for someone who left) shows the rest
+  const owners = await page.evaluate(() => {
+    const off = [], btn = document.getElementById('owners-inactive-toggle');
+    switchTab('owners');
+    const all = [...document.getElementById('owners-grid').children], seen = () => all.filter(c => c.offsetParent).map(c => c.dataset.owner);
+    const active = Object.values(searchIndex().managers).filter(m => m.now.size).map(m => m.owner);
+    const onlyActive = when => { if (seen().sort().join() !== active.sort().join()) off.push(`${when}: ${seen().length} cards for ${active.length} active managers`); };
+    onlyActive('at first');
+    if (seen().includes('Keith')) off.push('a manager who left in 2020 shows at first');
+    btn.click();
+    if (seen().length !== all.length || all.length <= active.length) off.push(`the button shows ${seen().length} of ${all.length} managers`);
+    btn.click();
+    onlyActive('after hiding again');
+    goToManager('Keith');
+    if (!seen().includes('Keith')) off.push('a search for a manager who left does not show their card');
+    toggleInactiveOwners(false);
+    return off;
+  });
+  if (owners.length) failures.push(`Managers tab: ${owners.join('; ')}`);
   // Search box: finds managers, players, leagues, pages and rivalries, and picking a result opens the right place
   const search = await page.evaluate(async () => {
     const off = [];

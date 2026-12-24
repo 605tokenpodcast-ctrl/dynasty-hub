@@ -170,16 +170,24 @@
                     <div class="page-head">
                         <div>
                             <h1 class="page-title">Matchups</h1>
-                            <p class="page-sub">This week's games, with records, win odds and the history between the two teams.</p>
+                            <p class="page-sub">Live scores and win odds for every game.</p>
                         </div>
                         <div class="toolbar">
-                            <label class="field"><span>Show</span><select id="matchups-owner" onchange="renderMatchups()" class="control"></select></label>
+                            <div id="matchups-view" role="group" aria-label="Which games" class="seg col-span-2">
+                                <button type="button" data-value="manager" onclick="setMatchupView('manager')">One manager</button>
+                                <button type="button" data-value="close" onclick="setMatchupView('close')">Nail-Biters</button>
+                            </div>
+                            <label id="matchups-owner-field" class="field"><span>Manager</span><select id="matchups-owner" onchange="pickMatchups()" class="control"></select></label>
+                            <label id="matchups-league-field" class="field" hidden><span>League</span><select id="matchups-league" onchange="renderMatchups()" class="control"></select></label>
                             <label class="field"><span>Week</span><select id="matchups-week" onchange="renderMatchups()" class="control"></select></label>
                         </div>
                     </div>
-                    <div id="matchups-summary"></div>
-                    <div id="matchups-grid" class="grid grid-cols-1 gap-4 lg:grid-cols-2"></div>
-                    <p id="matchups-footnote" class="note"></p>
+                    <div>
+                        <div id="matchups-summary"></div>
+                        <p id="matchups-note" role="status" class="note mt-1 empty:hidden"></p>
+                    </div>
+                    <div id="matchups-grid"></div>
+                    <div id="matchups-help"></div>
                 </div>
 
                 <!-- POWER RANKINGS -->
@@ -205,20 +213,20 @@
                 </div>
 
                 <!-- PLAYOFF ODDS AND TITLE RACE -->
-                <div id="tab-playoffs" class="hidden space-y-6">
+                <div id="tab-playoffs" class="hidden space-y-8">
                     <div class="page-head">
                         <div>
                             <h1 class="page-title">Playoff Odds</h1>
-                            <p class="page-sub">The rest of the season, simulated 10,000 times.</p>
+                            <p class="page-sub">Every team's chance to make the playoffs and win the title.</p>
                         </div>
                         <div class="toolbar">
                             <label class="field"><span>League</span><select id="playoffs-league" onchange="renderPlayoffOdds()" class="control"></select></label>
-                            <button type="button" id="playoffs-rerun" onclick="rerunPlayoffOdds()" class="btn self-end"><svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg>Run again</button>
+                            <label class="field"><span>Season</span><select id="race-season" onchange="renderPlayoffOdds()" class="control"></select></label>
                         </div>
                     </div>
-                    <div class="card overflow-hidden"><div id="playoffs-table" class="overflow-x-auto"></div></div>
-                    <p id="playoffs-footnote" class="note"></p>
-                    <div id="title-race" class="space-y-4"></div>
+                    <section id="playoffs-now" class="space-y-4"></section>
+                    <section id="title-race" class="space-y-4"></section>
+                    <div id="playoffs-help"></div>
                 </div>
 
                 <!-- WEEKLY AWARDS (one league week at a time, plus the paste-ready Sleeper posts) -->

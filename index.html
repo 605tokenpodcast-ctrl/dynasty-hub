@@ -132,6 +132,9 @@
                         </div>
                     </div>
                     <div class="flex items-center gap-2">
+                        <button type="button" onclick="openSearch()" id="search-btn" title="Search (or press /)" class="hidden sm:flex items-center gap-2 w-40 lg:w-72 bg-slate-900 hover:border-accent text-slate-400 border border-slate-700 px-3 py-1.5 rounded-lg text-xs transition">
+                            <span aria-hidden="true">🔍</span><span class="flex-1 text-left truncate">Search managers, players, leagues</span><kbd class="hidden lg:inline border border-slate-700 rounded px-1.5 text-[10px] font-mono">/</kbd>
+                        </button>
                         <button onclick="copyDeepLink()" id="copy-link-btn" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-1.5 rounded-lg text-xs font-semibold transition">
                             🔗<span class="hidden sm:inline"> Copy View Link</span>
                         </button>
@@ -146,9 +149,12 @@
 
                 <!-- Navigation Tabs -->
                 <!-- Phones: a button that opens every tab as a two-column menu. Wrapped rows from the sm breakpoint up -->
-                <button type="button" id="nav-toggle" onclick="toggleNavMenu()" aria-expanded="false" class="sm:hidden flex justify-between items-center w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2.5 text-sm font-semibold text-white">
-                    <span id="nav-current">🏆 Trophy Room</span><span class="text-slate-400 text-xs">☰ All tabs</span>
-                </button>
+                <div class="sm:hidden flex gap-2">
+                    <button type="button" id="nav-toggle" onclick="toggleNavMenu()" aria-expanded="false" class="flex-1 min-w-0 flex justify-between items-center gap-2 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2.5 text-sm font-semibold text-white">
+                        <span id="nav-current" class="truncate">🏆 Trophy Room</span><span class="shrink-0 text-slate-400 text-xs">☰ All tabs</span>
+                    </button>
+                    <button type="button" onclick="openSearch()" id="search-btn-phone" class="shrink-0 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2.5 text-sm font-semibold text-white">🔍 Search</button>
+                </div>
                 <nav id="main-nav" class="flex flex-wrap gap-1 bg-slate-900 p-1.5 rounded-lg border border-slate-700 text-xs">
                     <button onclick="switchTab('dashboard')" id="nav-dashboard" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium bg-accent text-white transition">🏆 Trophy Room</button>
                     <button onclick="switchTab('power')" id="nav-power" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">📈 Power Rankings</button>
@@ -166,7 +172,7 @@
                     <button onclick="switchTab('picks')" id="nav-picks" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">🎯 Draft Picks</button>
                     <button onclick="switchTab('drafts')" id="nav-drafts" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">📋 Draft History</button>
                     <button onclick="switchTab('trades')" id="nav-trades" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">📜 Trade Log</button>
-                    <button onclick="switchTab('h2h')" id="nav-h2h" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">⚔️ H2H Records</button>
+                    <button onclick="switchTab('h2h')" id="nav-h2h" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">⚔️ H2H &amp; Rivalries</button>
                     <button onclick="switchTab('matchups')" id="nav-matchups" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">🏈 Matchups</button>
                     <button onclick="switchTab('playoffs')" id="nav-playoffs" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">🎲 Playoff Odds</button>
                     <button onclick="switchTab('synergy')" id="nav-synergy" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">🤝 Trade Partners</button>
@@ -622,29 +628,26 @@
 
                 <!-- TAB 9: HEAD-TO-HEAD RECORDS -->
                 <div id="tab-h2h" class="hidden space-y-6">
-                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                        <div>
-                            <h2 class="text-2xl font-bold">⚔️ Tale of the Tape: All-Time Head-to-Head Matrix</h2>
-                            <p class="text-slate-400 text-sm">Select any two managers to inspect their exact head-to-head record, total points scored, and game-by-game log.</p>
-                        </div>
+                    <div>
+                        <h2 class="text-2xl font-bold">⚔️ Rivalries: Head-to-Head</h2>
+                        <p class="text-slate-400 text-sm">Pick any two managers for one page with everything between them, across every league: their record, playoff meetings, biggest blowouts and every trade.</p>
                     </div>
-                    <div class="bg-cardbg border border-slate-700 rounded-xl p-6 shadow-sm space-y-6">
-                        <div class="flex flex-col sm:flex-row items-center gap-4">
-                            <div class="w-full sm:w-1/2 space-y-1">
-                                <label class="text-xs text-slate-400 font-semibold">Manager A</label>
-                                <select id="h2h-mgr-1" onchange="calculateH2H()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2.5 text-sm font-bold text-accent focus:outline-none"></select>
+                    <div class="bg-cardbg border border-slate-700 rounded-xl p-4 sm:p-6 shadow-sm space-y-4">
+                        <div class="grid grid-cols-[1fr_auto_1fr] items-end gap-2 sm:gap-4">
+                            <div class="min-w-0 space-y-1">
+                                <label for="h2h-mgr-1" class="text-xs text-slate-400 font-semibold">Manager A</label>
+                                <select id="h2h-mgr-1" onchange="calculateH2H()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 sm:px-4 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-accent"></select>
                             </div>
-                            <button onclick="swapH2HManagers()" title="Swap Managers" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-lg font-bold text-sm mt-4 sm:mt-5 border border-slate-700 transition">
-                                ⇄ VS
-                            </button>
-                            <div class="w-full sm:w-1/2 space-y-1">
-                                <label class="text-xs text-slate-400 font-semibold">Manager B</label>
-                                <select id="h2h-mgr-2" onchange="calculateH2H()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2.5 text-sm font-bold text-accent focus:outline-none"></select>
+                            <button type="button" onclick="swapH2HManagers()" title="Swap managers" aria-label="Swap managers" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2.5 rounded-lg font-bold text-sm border border-slate-700 transition">⇄</button>
+                            <div class="min-w-0 space-y-1">
+                                <label for="h2h-mgr-2" class="text-xs text-slate-400 font-semibold">Manager B</label>
+                                <select id="h2h-mgr-2" onchange="calculateH2H()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 sm:px-4 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-accent"></select>
                             </div>
                         </div>
-                        <div id="h2h-results-box" class="bg-slate-900 border border-slate-800 rounded-xl p-6 text-center space-y-4"></div>
+                        <div id="rival-strip"></div>
                     </div>
-                    <div class="bg-cardbg border border-slate-700 rounded-xl p-4 sm:p-6 shadow-sm space-y-3">
+                    <div id="h2h-results-box" class="space-y-6"></div>
+                    <div id="h2h-career-card" class="bg-cardbg border border-slate-700 rounded-xl p-4 sm:p-6 shadow-sm space-y-3">
                         <div>
                             <h3 class="font-bold text-white">📊 Career Comparison</h3>
                             <p class="text-[11px] text-slate-500">Everything each manager has done in every league, side by side. The better number in each row is green.</p>
@@ -800,6 +803,19 @@
         </div>
     </div>
 
+    <!-- Search: opened from the header, with / or with Ctrl+K (tabs/search.js) -->
+    <div id="search-modal" onclick="if(event.target === this) closeSearch()" class="hidden fixed inset-0 z-[60] bg-black/75 flex items-start justify-center p-3 sm:pt-20">
+        <div id="search-panel" role="dialog" aria-modal="true" aria-label="Search the site" class="bg-cardbg border border-slate-700 rounded-xl max-w-xl w-full flex flex-col shadow-2xl overflow-hidden">
+            <div class="flex items-center gap-2 pl-4 pr-2 py-2.5 border-b border-slate-800 bg-slate-900">
+                <span aria-hidden="true">🔍</span>
+                <input type="text" id="search-input" role="combobox" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list" aria-label="Search managers, players, leagues and pages" placeholder="Manager, player, league or page" oninput="renderSearch()" onkeydown="onSearchKey(event)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" class="flex-1 min-w-0 bg-transparent text-base text-white placeholder-slate-500 focus:outline-none">
+                <button type="button" onclick="closeSearch()" aria-label="Close search" class="text-slate-400 hover:text-white text-2xl font-bold px-2 leading-none">&times;</button>
+            </div>
+            <div id="search-results" role="listbox" aria-label="Search results" class="p-2 pb-3 overflow-y-auto overscroll-contain space-y-3"></div>
+            <p class="hidden sm:block px-4 py-2 border-t border-slate-800 bg-slate-900 text-[11px] text-slate-500">Type two managers, like "kronik vs jayleno", to open their rivalry. ↑ ↓ to move, Enter to open, Esc to close.</p>
+        </div>
+    </div>
+
     <!-- Footer -->
     <footer class="bg-cardbg border-t border-slate-800 py-4 text-center text-xs text-slate-500">
         Multi-League Fantasy Command Center &bull; Powered by Sleeper & Fleaflicker
@@ -841,6 +857,7 @@
     <script src="tabs/league-sheets.js?v=20261224a"></script>
     <script src="tabs/managers.js?v=20261224a"></script>
     <script src="tabs/dashboard.js?v=20261224a"></script>
+    <script src="tabs/search.js?v=20261224a"></script>
     <script src="chat.js?v=20261224a"></script>
     <script src="app.js?v=20261224a"></script>
 

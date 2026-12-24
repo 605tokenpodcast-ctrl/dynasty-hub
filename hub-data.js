@@ -81,16 +81,37 @@ function allGamesData() {
     return allGamesCache || (allGamesCache = collectRecordsData('ALL'));
 }
 
-// The playoff round of a finished game: "Quarterfinal", "Semifinal", "Championship" or "3rd place".
-// '' for a regular-season or consolation game. season can be a number or a string.
-let playoffRoundIndex = null;
-function playoffRoundOf(league, season, weekNum, a, b) {
-    const key = (l, s, w, x, y) => [l, s, w, ...[x, y].sort()].join('||');
-    if (!playoffRoundIndex) {
-        playoffRoundIndex = {};
-        allGamesData().games.forEach(g => { if (g.playoffCounts) playoffRoundIndex[key(g.league, g.season, g.weekNum, g.t1, g.t2)] = g.round; });
+// Finished games by pair of managers ("a||b", sorted), oldest first
+function pairIndex() {
+    const data = allGamesData();
+    if (!data.pairs) {
+        data.pairs = {};
+        [...data.games].sort((x, y) => x.season - y.season || x.weekNum - y.weekNum).forEach(g => {
+            const k = [g.t1, g.t2].sort().join('||');
+            (data.pairs[k] = data.pairs[k] || []).push(g);
+        });
     }
-    return playoffRoundIndex[key(league, season, weekNum, a, b)] || '';
+    return data.pairs;
+}
+
+// Every finished game between two managers in any league, oldest first and from a's side. Consolation games are in
+// here too; playoff marks the bracket games and round names them ("Semifinal", "Championship", "3rd place").
+function pairGames(a, b) {
+    return (pairIndex()[[a, b].sort().join('||')] || []).map(g => {
+        const mine = g.t1 === a ? g.s1 : g.s2, theirs = g.t1 === a ? g.s2 : g.s1;
+        return {
+            league: g.league, season: g.season, week: g.week, weekNum: g.weekNum, mine, theirs, margin: mine - theirs,
+            res: mine > theirs ? 'W' : mine < theirs ? 'L' : 'T', playoff: g.playoffCounts, round: g.round
+        };
+    });
+}
+
+// Everyone a manager has played, most meetings first: [{ owner, n, w, l, t, ... }] (seriesSummary of each series)
+function rivalList(owner) {
+    return Object.keys(pairIndex()).map(k => k.split('||')).filter(pair => pair.includes(owner))
+        .map(([a, b]) => a === owner ? b : a)
+        .map(rival => ({ owner: rival, ...seriesSummary(pairGames(owner, rival)) }))
+        .sort((a, b) => b.n - a.n || a.owner.localeCompare(b.owner));
 }
 
 function buildHubData() {

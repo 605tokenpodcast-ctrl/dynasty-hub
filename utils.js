@@ -119,6 +119,11 @@ function playoffField(rows, spots, firstWeekGames) {
     return above.concat([...tied].sort((a, b) => hint(a) - hint(b) || b.pf - a.pf)).slice(0, spots).map(s => s.owner);
 }
 
+// What a playoff round is called, from how many teams are still in it
+function playoffRoundName(alive) {
+    return alive <= 2 ? 'Championship' : alive <= 4 ? 'Semifinal' : alive <= 8 ? 'Quarterfinal' : 'First round';
+}
+
 // Retraces a playoff bracket from its games ({ weekNum, t1, s1, t2, s2 }, playoff weeks only). field: owners in
 // seed order. A game between two teams still alive knocks the loser out (a tie goes to the better seed).
 // Everything else is a consolation game, except the semifinal losers' 3rd place game when the league plays one.
@@ -134,7 +139,7 @@ function retraceBracket(field, games, thirdPlaceGame) {
         const real = wk.filter(g => alive.includes(g.t1) && alive.includes(g.t2));
         if (!real.length) return;
         const out = real.map(g => g.s1 === g.s2 ? (field.indexOf(g.t1) < field.indexOf(g.t2) ? g.t2 : g.t1) : g.s1 > g.s2 ? g.t2 : g.t1);
-        const name = alive.length <= 2 ? 'Championship' : alive.length <= 4 ? 'Semifinal' : alive.length <= 8 ? 'Quarterfinal' : 'First round';
+        const name = playoffRoundName(alive.length);
         if (name === 'Semifinal') semiLosers = out;
         rounds.push({ week, name, games: real, out });
         alive = alive.filter(o => !out.includes(o));
@@ -356,6 +361,61 @@ function draftOwnerChips(d) {
 
 function draftTitle(d) {
     return `${d.season} ${escHtml(d.kind)} Draft`;
+}
+
+// One head-to-head series in numbers. games: oldest first, each { mine, theirs, margin, res: 'W' | 'L' | 'T' } from
+// one manager's side. run = the streak they are on now, best = their longest streaks, bigW / bigL / close = games.
+// Games where either team was abandoned count in the record but never as a blowout.
+function seriesSummary(games) {
+    const s = { n: games.length, w: 0, l: 0, t: 0, pf: 0, pa: 0, run: { res: '', n: 0 }, best: { W: 0, L: 0 }, bigW: null, bigL: null, close: null };
+    games.forEach(g => {
+        s[g.res.toLowerCase()]++;
+        s.pf += g.mine; s.pa += g.theirs;
+        s.run = { res: g.res, n: s.run.res === g.res ? s.run.n + 1 : 1 };
+        if (g.res === 'T') return;
+        s.best[g.res] = Math.max(s.best[g.res], s.run.n);
+        if (!s.close || Math.abs(g.margin) < Math.abs(s.close.margin)) s.close = g;
+        if (Math.min(g.mine, g.theirs) < ABANDONED_SCORE) return;
+        const big = g.res === 'W' ? 'bigW' : 'bigL';
+        if (!s[big] || Math.abs(g.margin) > Math.abs(s[big].margin)) s[big] = g;
+    });
+    return s;
+}
+
+// Text as search compares it: no accents, case or punctuation ("Ja'Marr Chase" -> "jamarr chase")
+function searchKey(s) {
+    return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/['\u2019.]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+// How well a name matches what was typed, both as searchKey text: 0 the same, 1 starts with it, 2 a later word
+// starts with it, 3 every typed word starts a word of the name, 4 it's somewhere inside, -1 no match
+function searchRank(name, query) {
+    if (!query || !name) return -1;
+    if (name === query) return 0;
+    if (name.startsWith(query)) return 1;
+    if (name.includes(' ' + query)) return 2;
+    const words = name.split(' ');
+    if (query.split(' ').every(q => words.some(w => w.startsWith(q)))) return 3;
+    if (query.length >= 3 && name.includes(query)) return 4;
+    const joined = query.replace(/ /g, ''); // "amonra", "all flexzone"
+    return joined.length >= 4 && name.replace(/ /g, '').includes(joined) ? 4 : -1;
+}
+
+// "kronik vs jayleno" or just "kronik jayleno" -> every way to read it as two names: [["kronik", "jayleno"], ...]
+function searchPairs(query) {
+    const versus = String(query || '').toLowerCase().split(/\s+(?:vs?\.?|versus|and|&|x|against)\s+/).map(searchKey).filter(Boolean);
+    if (versus.length === 2) return [versus];
+    const words = searchKey(query).split(' ').filter(Boolean);
+    return words.slice(1).map((_, i) => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')]);
+}
+
+// Picks `value` in a dropdown when it's one of the options, and says whether it was
+function pickOption(id, value) {
+    const sel = document.getElementById(id);
+    const there = !!sel && [...sel.options].some(o => o.value === value);
+    if (there) sel.value = value;
+    return there;
 }
 
 function escHtml(v) {

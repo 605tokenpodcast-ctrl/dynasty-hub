@@ -193,6 +193,7 @@ window.addEventListener('DOMContentLoaded', async () => {
             requestAnimationFrame(labelPhoneTables);
             if (tabId === 'matchups') renderMatchups();
             else stopMatchupRefresh();
+            if (tabId === 'h2h') calculateH2H();
             if (tabId === 'playoffs') renderPlayoffOdds();
             if (['analytics', 'weeklyawards', 'awardcenter', 'review'].includes(tabId)) ensureAnalyticsTab();
             if (tabId === 'analytics') renderAnalytics();
@@ -206,22 +207,34 @@ window.addEventListener('DOMContentLoaded', async () => {
             if (!Object.keys(globalMasterData).length) return;
             const params = new URLSearchParams(window.location.search);
             const tab = params.get('tab') || 'dashboard';
-            if (tab === 'h2h') {
-                // Bring back the two managers the link was for
-                const sel1 = document.getElementById('h2h-mgr-1'), sel2 = document.getElementById('h2h-mgr-2');
-                const has = (sel, v) => v && [...sel.options].some(o => o.value === v);
-                if (has(sel1, params.get('m1'))) sel1.value = params.get('m1');
-                if (has(sel2, params.get('m2'))) sel2.value = params.get('m2');
-                calculateH2H();
+            if (tab === 'h2h') { // the two managers the link was for
+                pickOption('h2h-mgr-1', params.get('m1'));
+                pickOption('h2h-mgr-2', params.get('m2'));
             }
+            if (tab === 'journey') {
+                document.getElementById('journey-search').value = params.get('player') || '';
+                if (renderedTabs.has('journey')) renderPlayerJourney();
+            }
+            closeSearch();
             switchTab(tab, true);
         });
 
         document.addEventListener('keydown', e => {
             if (e.key !== 'Escape') return;
+            closeSearch();
             closeRecordModal();
             closeTradeModal();
         });
+        document.addEventListener('keydown', onSearchShortcut);
+
+        // Charts drawn at the screen's real width are drawn again when it changes (a phone turned sideways)
+        let chartWidth = window.innerWidth;
+        window.addEventListener('resize', () => {
+            if (window.innerWidth === chartWidth) return; // phones also fire this when the address bar hides
+            chartWidth = window.innerWidth;
+            if (currentActiveTab === 'h2h') drawRivalryChart();
+        });
+        if (window.visualViewport) window.visualViewport.addEventListener('resize', fitSearchPanel);
 
         function toggleBroadcastMode() {
             document.body.classList.toggle('broadcast-mode');
@@ -242,6 +255,9 @@ window.addEventListener('DOMContentLoaded', async () => {
                 url.searchParams.delete('m1');
                 url.searchParams.delete('m2');
             }
+            const player = document.getElementById('journey-search').value.trim();
+            if (currentActiveTab === 'journey' && player) url.searchParams.set('player', player);
+            else url.searchParams.delete('player');
             const mOwner = document.getElementById('matchups-owner')?.value;
             if (currentActiveTab === 'matchups' && mOwner) url.searchParams.set('owner', mOwner);
             else url.searchParams.delete('owner');
@@ -276,9 +292,9 @@ window.addEventListener('DOMContentLoaded', async () => {
             applyScoreCorrections();
             hubCache = null;
             allGamesCache = null;
-            playoffRoundIndex = null;
             hitRateCache = null;
             draftGradeCache = null;
+            searchIndexCache = null;
             Object.keys(marketTopCache).forEach(k => delete marketTopCache[k]);
             document.getElementById('upload-screen').classList.add('hidden');
             document.getElementById('app-container').classList.remove('hidden');
@@ -330,15 +346,9 @@ window.addEventListener('DOMContentLoaded', async () => {
             let tabParam = params.get('tab');
             // Links from before the award tabs split (pasted Sleeper posts) point a week at the old Awards Center
             if (tabParam === 'awardcenter' && params.get('week')) tabParam = 'weeklyawards';
-            const m1Param = params.get('m1');
-            const m2Param = params.get('m2');
-            if (m1Param && document.getElementById('h2h-mgr-1')) {
-                document.getElementById('h2h-mgr-1').value = m1Param;
-            }
-            if (m2Param && document.getElementById('h2h-mgr-2')) {
-                document.getElementById('h2h-mgr-2').value = m2Param;
-            }
-            if (m1Param || m2Param) calculateH2H();
+            pickOption('h2h-mgr-1', params.get('m1'));
+            pickOption('h2h-mgr-2', params.get('m2'));
+            document.getElementById('journey-search').value = params.get('player') || '';
             switchTab(tabParam || currentActiveTab, true);
             if (params.get('notes')) openShowNotes();
         }

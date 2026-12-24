@@ -49,8 +49,10 @@ try {
   for (const tab of tabs) {
     await page.evaluate(t => switchTab(t), tab);
     await page.waitForTimeout(200);
-    const len = await page.evaluate(t => document.getElementById(`tab-${t}`).innerText.trim().length, tab);
-    if (len < 50) failures.push(`tab "${tab}" is empty`);
+    const text = await page.evaluate(t => document.getElementById(`tab-${t}`).innerText.trim(), tab);
+    if (text.length < 50) failures.push(`tab "${tab}" is empty`);
+    const slip = text.match(/.{0,40}(\bundefined\b|\bNaN\b|\[object ).{0,20}/);
+    if (slip) failures.push(`tab "${tab}" shows "${slip[0]}"`);
   }
   // Projected rookie draft order: one row per team in round 1, and a tank watch while the season is on
   const draftOrder = await page.evaluate(() => { switchTab('picks'); return document.querySelectorAll('#draft-order-list > div').length; });
@@ -170,6 +172,60 @@ try {
   if (extras.career < 15) failures.push(`career comparison shows ${extras.career} rows`);
   if (!extras.bestBall || !extras.balanced) failures.push(`best-ball standings: ${extras.bestBall} leagues, balanced ${extras.balanced}`);
   if (extras.hitRows < 5 || !extras.hitsOk) failures.push(`rookie hit rates: ${extras.hitRows} rows, consistent ${extras.hitsOk}`);
+  // Rivalry page: the record, game log, playoff meetings and trades all match the saved data for the busiest pairs
+  const rivalry = await page.evaluate(async () => {
+    const off = [];
+    const pairs = Object.entries(pairIndex()).sort((a, b) => b[1].length - a[1].length).slice(0, 3).map(([k]) => k.split('||'));
+    for (const [a, b] of pairs) {
+      goToRivalry(a, b);
+      const games = pairGames(a, b), s = seriesSummary(games), deals = tradesBetween(a, b);
+      for (let i = 0; i < 50 && !(document.getElementById('rivalry-trade-tally') || {}).textContent?.includes('won'); i++) await new Promise(r => setTimeout(r, 100));
+      const count = id => document.querySelectorAll(`#${id} > div`).length;
+      const got = { wins: [...document.querySelectorAll('#rivalry-hero .text-5xl')].map(e => +e.textContent), log: count('rivalry-log'), playoffs: count('rivalry-playoffs'), bars: document.querySelectorAll('#rivalry-chart path').length,
+        trades: +(document.getElementById('rivalry-trades').textContent.match(/between them \((\d+)\)/) || [])[1] || 0 };
+      const want = { wins: [s.w, s.l], log: games.length, playoffs: games.filter(g => g.playoff).length, bars: games.length, trades: deals };
+      if (JSON.stringify(got) !== JSON.stringify(want)) off.push(`${a} vs ${b}: ${JSON.stringify(got)} not ${JSON.stringify(want)}`);
+      if (/\bundefined\b|\bNaN\b/.test(document.getElementById('tab-h2h').innerText)) off.push(`${a} vs ${b} shows undefined or NaN`);
+      if (!location.search.includes('m1=')) off.push('the page link does not name the managers');
+    }
+    // Sleeper and Fleaflicker don't count 0-0 as a game, so it's never part of a series
+    if (allGamesData().games.some(g => g.s1 === 0 && g.s2 === 0)) off.push('a 0-0 game was counted');
+    return off;
+  });
+  if (rivalry.length) failures.push(`rivalry page: ${rivalry.join('; ')}`);
+  // Search box: finds managers, players, leagues, pages and rivalries, and picking a result opens the right place
+  const search = await page.evaluate(async () => {
+    const off = [];
+    const input = document.getElementById('search-input'), titles = () => searchResults.map(r => r.title);
+    const type = text => { closeSearch(); openSearch(); input.value = text; renderSearch(); return titles(); };
+    const enter = () => input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    openSearch();
+    if (!document.querySelectorAll('#search-results [role="option"]').length) off.push('nothing to tap before typing');
+    await new Promise(r => setTimeout(r, 500)); // past players are added a moment after the box opens
+    const idx = searchIndex();
+    const missing = Object.keys(idx.managers).filter(o => type(o)[0] !== o);
+    if (missing.length) off.push(`managers not found first by their own name: ${missing.slice(0, 5).join(', ')}`);
+    const players = Object.keys(buildJourneyIndex()).filter(k => !/\(/.test(k) && !idx.players[k]);
+    if (players.length > 15) off.push(`${players.length} players can't be found, like ${players.slice(0, 5).join(', ')}`);
+    if (type('josh allen')[0] !== 'Josh Allen') off.push(`"josh allen" found ${titles()[0]}`);
+    enter();
+    if (currentActiveTab !== 'journey' || !/Josh Allen/.test(document.getElementById('journey-content').innerText) || !location.search.includes('player=Josh+Allen')) off.push(`a player opened ${currentActiveTab} ${location.search}`);
+    type('kronik'); enter();
+    if (currentActiveTab !== 'owners') off.push(`a manager opened ${currentActiveTab}`);
+    if (!/^Kronik vs JayLeno$/.test(type('kronik vs jayl')[0])) off.push(`"kronik vs jayl" found ${titles()[0]}`);
+    enter();
+    if (currentActiveTab !== 'h2h' || document.getElementById('h2h-mgr-2').value !== 'JayLeno') off.push(`a rivalry opened ${currentActiveTab}`);
+    if (type('hail mary')[0] !== 'Hail Mary Jane Congregation') off.push(`"hail mary" found ${titles()[0]}`);
+    enter();
+    if (currentActiveTab !== 'power' || document.getElementById('power-league-selector').value !== 'Hail Mary Jane Congregation') off.push(`a league opened ${currentActiveTab}`);
+    // Every page and section it lists exists
+    idx.pages.forEach(p => { goToPage(p.tab, p.el); if (p.el && !document.getElementById(p.el)) off.push(`section ${p.el} is missing`); });
+    type('zzzz');
+    if (!/Nothing matches/.test(document.getElementById('search-results').innerText)) off.push('no message for a search with no match');
+    closeSearch();
+    return off;
+  });
+  if (search.length) failures.push(`search: ${search.join('; ')}`);
   // The home-screen manifest and its icons exist
   const manifest = await page.evaluate(async () => {
     const r = await fetch('manifest.json');

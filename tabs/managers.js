@@ -79,6 +79,7 @@ function renderOwners() {
         const totalKtcEmpire = data.ktcRosterCapital + data.ktcPickCapital;
 
         const card = document.createElement('div');
+        card.dataset.owner = masterName; // search scrolls to it
         card.className = "bg-cardbg border border-slate-700 rounded-xl p-6 shadow-sm flex flex-col justify-between space-y-4";
         card.innerHTML = `
                     <div class="space-y-3">
@@ -112,6 +113,7 @@ function renderOwners() {
                         </div>
                     </div>
                     ${managerTimelineHtml(masterName)}
+                    <button type="button" onclick="goToRivalry(this.closest('[data-owner]').dataset.owner)" class="self-start text-xs text-accent hover:underline font-semibold">⚔️ Rivalries →</button>
                 `;
         grid.appendChild(card);
     });

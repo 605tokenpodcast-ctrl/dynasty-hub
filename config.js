@@ -68,6 +68,9 @@ const DEFAULT_LEAGUE_RULES = { type: 'dynasty', playoff_start_week: { '0': 15 },
 // Every league plays its championship in week 17; week 18 is unused.
 const LAST_PLAYOFF_WEEK = 17;
 
+// A team scoring less than this was abandoned (or is a data gap): its games still count, but not as blowouts
+const ABANDONED_SCORE = 20;
+
 // After deploying workers/award-cards, paste its URL here. Empty = no share links.
 const AWARD_CARD_ENDPOINT = 'https://dynasty-award-cards.605tokenpodcast.workers.dev';
 

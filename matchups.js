@@ -161,20 +161,11 @@ function seasonTable(league, season) {
 
 // scoreModel: moved to utils.js
 
+// All-time record between two managers from a's side (one league, or all of them), and their last meeting
 function headToHead(a, b, league) {
-    const out = { w: 0, l: 0, t: 0, last: null };
-    matchupGames.forEach(g => {
-        if (league && g.league !== league) return;
-        if (!isFinal(g)) return;
-        let mine, theirs;
-        if (g.o1 === a && g.o2 === b) { mine = g.s1; theirs = g.s2; }
-        else if (g.o1 === b && g.o2 === a) { mine = g.s2; theirs = g.s1; }
-        else return;
-        if (mine > theirs) out.w++; else if (mine < theirs) out.l++; else out.t++;
-        const key = `${g.season}-${String(g.week).padStart(2, '0')}`;
-        if (!out.last || key > out.last.key) out.last = { key, season: g.season, week: g.week, mine, theirs, league: g.league };
-    });
-    return out;
+    const games = pairGames(a, b).filter(g => !league || g.league === league);
+    const { w, l, t } = seriesSummary(games), last = games[games.length - 1];
+    return { w, l, t, last: last ? { season: last.season, week: last.weekNum, mine: last.mine, theirs: last.theirs, league: last.league } : null };
 }
 
 // fmtRecord: moved to utils.js
@@ -202,18 +193,13 @@ function tradesBetween(a, b) {
 // revenge games, streaks, playoff history, lopsided or dead-even series, trade partners
 // Only games before (season, week), so a finished week's own games don't count as history
 function rivalryBadges(me, opp, season, week) {
-    const before = g => g.season < season || (g.season === season && g.week < week);
-    const games = matchupGames.filter(g => isFinal(g) && before(g) && ((g.o1 === me && g.o2 === opp) || (g.o1 === opp && g.o2 === me)))
-        .map(g => {
-            const mine = g.o1 === me ? g.s1 : g.s2, theirs = g.o1 === me ? g.s2 : g.s1;
-            return { g, mine, theirs, res: mine > theirs ? 'W' : mine < theirs ? 'L' : 'T', playoff: !!playoffRoundOf(g.league, g.season, g.week, g.o1, g.o2) };
-        })
-        .sort((x, y) => (x.g.season - y.g.season) || (x.g.week - y.g.week));
+    const yr = parseInt(season, 10);
+    const games = pairGames(me, opp).filter(g => g.season < yr || (g.season === yr && g.weekNum < week));
     const out = [];
     const n = games.length;
     if (n) {
         const last = games[n - 1];
-        const when = `${last.g.season} Wk ${last.g.week}`;
+        const when = `${last.season} Wk ${last.weekNum}`;
         if (last.res === 'L') out.push({ icon: '😤', text: `Revenge game: lost the last one ${last.mine.toFixed(1)}-${last.theirs.toFixed(1)} (${when})`, tone: 'rose' });
         let streak = 0;
         for (let i = n - 1; i >= 0 && games[i].res === last.res && last.res !== 'T'; i--) streak++;
@@ -228,7 +214,7 @@ function rivalryBadges(me, opp, season, week) {
             const pw = po.filter(x => x.res === 'W').length;
             const lastPo = po[po.length - 1];
             out.push({ icon: '🏆', text: po.length === 1
-                ? `Met in the ${lastPo.g.season} playoffs (${lastPo.res === 'W' ? 'won' : lastPo.res === 'L' ? 'lost' : 'tied'})`
+                ? `Met in the ${lastPo.season} playoffs (${lastPo.res === 'W' ? 'won' : lastPo.res === 'L' ? 'lost' : 'tied'})`
                 : `${po.length} playoff meetings (${pw}-${po.length - pw})`, tone: 'sky' });
         }
         const w = games.filter(x => x.res === 'W').length, l = games.filter(x => x.res === 'L').length;
@@ -407,13 +393,6 @@ async function refreshMatchupLive(games) {
     if (results.some(r => r.status === 'fulfilled') && currentActiveTab === 'matchups') renderMatchups(true);
 }
 
-function openH2HFrom(btn) {
-    document.getElementById('h2h-mgr-1').value = btn.dataset.a;
-    document.getElementById('h2h-mgr-2').value = btn.dataset.b;
-    calculateH2H();
-    switchTab('h2h');
-}
-
 // --- Nail-Biters: every game in every league this week, closest first ---
 // NAIL_BITERS: moved to config.js
 // NAIL_MARGIN: moved to config.js
@@ -495,7 +474,7 @@ function renderNailBiters(season, week, fromLive) {
                         </div>
                         ${rivalryBadgesHtml(g.o1, g.o2, g.season, g.week)}
                         ${odds}
-                        <div class="flex justify-end text-xs"><button onclick="openH2HFrom(this)" data-a="${escHtml(g.o1)}" data-b="${escHtml(g.o2)}" class="text-accent hover:underline font-semibold">Full H2H →</button></div>
+                        <div class="flex justify-end text-xs"><button onclick="goToRivalry(this.dataset.a, this.dataset.b)" data-a="${escHtml(g.o1)}" data-b="${escHtml(g.o2)}" class="text-accent hover:underline font-semibold">Full rivalry →</button></div>
                     </div>`;
     });
 
@@ -647,7 +626,7 @@ function renderMatchups(fromLive = false) {
                                 <p><strong>H2H in this league:</strong> ${leagueGames ? fmtRecord(leagueH2H) : '0-0'} · <strong>All leagues:</strong> ${allGames ? fmtRecord(allH2H) : '0-0'}</p>
                                 <p class="text-slate-400">${lastHtml}</p>
                             </div>
-                            <button onclick="openH2HFrom(this)" data-a="${escHtml(me.owner)}" data-b="${escHtml(opp.owner)}" class="text-accent hover:underline font-semibold">Full H2H →</button>
+                            <button onclick="goToRivalry(this.dataset.a, this.dataset.b)" data-a="${escHtml(me.owner)}" data-b="${escHtml(opp.owner)}" class="text-accent hover:underline font-semibold">Full rivalry →</button>
                         </div>
                     </div>`);
     });

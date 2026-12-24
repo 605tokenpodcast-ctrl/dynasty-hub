@@ -200,6 +200,22 @@ function tradeGradeCell(r, leagueName, ts) {
     return dealGradeHtml(dealGrade(r, leagueName, ts)) + outcomeGradeHtml(outcomeGrade(r, leagueName, ts));
 }
 
+// One trade as a card: league, date, what each side got and its grades (Trade Partners and the rivalry page)
+function tradeCardHtml(r, leagueName, gradesHtml) {
+    return `
+        <div class="pt-3 first:pt-0 space-y-1.5">
+            <div class="flex justify-between items-center gap-3 text-xs text-slate-400 font-semibold">
+                <span class="text-accent uppercase tracking-wider">${escHtml(leagueName)}</span>
+                <span class="text-right">${escHtml(r[0])} &bull; ${escHtml(r[2])} (${escHtml(r[1])})</span>
+            </div>
+            <div class="text-slate-300 text-xs leading-relaxed">${formatTradeBreakdown(r[4])}</div>
+            <div class="mt-2 p-3 rounded-lg bg-slate-900/60 border border-slate-800 text-xs leading-relaxed">
+                <p class="text-slate-500 text-[11px] uppercase tracking-wide mb-1">Trade Grades</p>
+                ${gradesHtml}
+            </div>
+        </div>`;
+}
+
 // Filters the whole trade list (not just the rows on screen), then starts again from the first page
 let tradeSearchTimer = null;
 function filterTradesSoon() {

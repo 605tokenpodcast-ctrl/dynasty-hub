@@ -31,15 +31,7 @@ function renderTradeSynergy() {
                     pairCounts[pairKey] = (pairCounts[pairKey] || 0) + 1;
 
                     if (!tradePairDatabase[pairKey]) tradePairDatabase[pairKey] = [];
-                    tradePairDatabase[pairKey].push({
-                        league: leagueName,
-                        season: r[0] || '',
-                        date: r[1] || '',
-                        week: r[2] || '',
-                        teams: r[3],
-                        breakdown: r[4],
-                        row: r
-                    });
+                    tradePairDatabase[pairKey].push({ league: leagueName, row: r });
                 }
             }
         });
@@ -80,20 +72,9 @@ function openTradeModal(pairIndex) {
     const trades = tradePairDatabase[pairKey] || [];
     title.innerText = `${pairKey} (${trades.length} Trade${trades.length > 1 ? 's' : ''})`;
 
-    body.innerHTML = trades.map(t => `
-        <div class="pt-3 first:pt-0 space-y-1.5">
-            <div class="flex justify-between items-center text-xs text-slate-400 font-semibold">
-                <span class="text-accent uppercase tracking-wider">${escHtml(t.league)}</span>
-                <span>${escHtml(t.season)} &bull; ${escHtml(t.week)} (${escHtml(t.date)})</span>
-            </div>
-            <p class="font-bold text-white text-xs">${escHtml(t.teams)}</p>
-            <div class="text-slate-300 text-xs leading-relaxed">${formatTradeBreakdown(t.breakdown)}</div>
-            <div class="mt-2 p-3 rounded-lg bg-slate-900/60 border border-slate-800 text-xs leading-relaxed">
-                <p class="text-slate-500 text-[11px] uppercase tracking-wide mb-1">Trade Grades</p>
-                ${tradeGradeCell(t.row, t.league, tradeTimestamp(t.row))}
-            </div>
-        </div>
-    `).join('');
+    const [a, b] = pairKey.split(' 🤝 ');
+    body.innerHTML = `<button type="button" onclick="closeTradeModal(); goToRivalry(this.dataset.a, this.dataset.b)" data-a="${escHtml(a)}" data-b="${escHtml(b)}" class="text-accent hover:underline text-xs font-semibold">⚔️ Open their rivalry page</button>`
+        + trades.map(t => tradeCardHtml(t.row, t.league, tradeGradeCell(t.row, t.league, tradeTimestamp(t.row)))).join('');
 
     modal.classList.remove('hidden');
 }

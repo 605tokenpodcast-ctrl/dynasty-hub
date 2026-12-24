@@ -1,95 +1,44 @@
-// tabs/draft-picks-matrix.js: Draft Picks Matrix (Draft Picks tab).
+// tabs/draft-picks-matrix.js: every future pick a manager holds, in one league or all of them (Draft Picks page).
 // Classic script, loaded after utils.js and before app.js (see index.html). Top-level code here only
 // declares functions/state; calls into app.js functions happen at runtime, after every script has loaded.
 
-// --- TAB 7: DRAFT PICKS MATRIX ---
 function renderDraftPicksMatrix() {
-    const grid = document.getElementById('picks-matrix-grid');
-    grid.innerHTML = '';
-    const ownerPicks = {};
+    const league = document.getElementById('picks-league').value, managers = {}; // '' is every league
+    draftOrderLeagues().filter(x => !league || x.league === league).forEach(x => x.rows.forEach(r => {
+        const m = managers[r.owner] = managers[r.owner] || { owner: r.owner, picks: 0, firsts: 0, value: 0, leagues: [] };
+        const value = r.picks.reduce((sum, p) => sum + scoreDraftPickKTC(p.text, x.league), 0);
+        m.picks += r.picks.length;
+        m.firsts += r.picks.filter(p => p.rd === 1).length;
+        m.value += value;
+        m.leagues.push({ ...r, league: x.league, value });
+    }));
+    const rows = Object.values(managers).sort((a, b) => b.firsts - a.firsts || b.value - a.value);
+    document.getElementById('picks-table').innerHTML = rows.length ? `<div class="card overflow-hidden">${dataTable({
+        id: 'picks', rows, rank: true, first: 10, noun: 'managers', sorted: 1, detail: heldPicksHtml, cols: [
+            { label: 'Manager', asc: true, value: m => m.owner, html: m => `${managerLink(m.owner)}<span class="note block sm:hidden">${plural(m.picks, 'pick')}, trade value ${m.value.toLocaleString()}</span>` },
+            { label: 'Firsts', full: 'First-round picks', num: true, value: m => m.firsts, html: m => `<span class="font-semibold text-white">${m.firsts}</span>` },
+            { label: 'All picks', num: true, from: 'sm', fold: false, value: m => m.picks, html: m => String(m.picks) },
+            { label: 'Trade value', num: true, from: 'sm', fold: false, value: m => m.value, html: m => m.value.toLocaleString() }
+        ]
+    })}</div>` : emptyNote('No future picks yet.');
+}
 
-    Object.keys(globalMasterData).forEach(leagueName => {
-        const rows = globalMasterData[leagueName] || [];
-        let section = '';
+// One manager's picks: a box per league, a line per year
+const heldPicksHtml = m => `<div class="grid w-0 min-w-full grid-cols-1 gap-3 lg:grid-cols-2">${m.leagues.map(lg => `
+    <div class="well space-y-2 p-3">
+        <p class="flex flex-wrap items-baseline justify-between gap-x-3">${leagueLink(lg.league)}<span class="note">${lg.picks.length ? `${plural(lg.picks.length, 'pick')}, trade value ${lg.value.toLocaleString()}` : 'No picks left'}</span></p>
+        ${[...new Set(lg.picks.map(p => p.yr))].sort().map(yr => `
+        <div class="flex items-baseline gap-3">
+            <span class="note w-9 shrink-0 tabular-nums">${yr}</span>
+            <p class="flex min-w-0 flex-wrap gap-1.5">${yearPicks(lg, yr).map(p => `<span class="tag ${p.rd === 1 ? 'font-semibold text-white' : 'text-slate-300'}">${ordinalSuffix(p.rd)}${p.from ? `<span class="font-normal text-slate-400">from ${escHtml(p.from)}</span>` : ''}</span>`).join('')}</p>
+        </div>`).join('')}
+    </div>`).join('')}</div>`;
 
-        rows.forEach(r => {
-            const col0 = String(r[0] || '').trim();
-            const newSec = getSectionType(col0);
-            if (newSec) { section = newSec; return; }
-            if (section !== 'rosters' || isColumnHeaderRow(col0) || !r[0]) return;
-
-            const owner = getMasterOwner(col0);
-            const picksStr = String(r[4] || '').trim();
-            const picksList = picksStr ? picksStr.split(',').map(s => s.trim()).filter(s => s && s.toLowerCase() !== 'none') : [];
-
-            if (!ownerPicks[owner]) {
-                ownerPicks[owner] = { totalPicks: 0, firstRoundCount: 0, ktcValue: 0, byLeague: {} };
-            }
-
-            ownerPicks[owner].byLeague[leagueName] = picksList;
-            picksList.forEach(p => {
-                ownerPicks[owner].totalPicks++;
-                ownerPicks[owner].ktcValue += scoreDraftPickKTC(p, leagueName);
-                if (/Round\s+1\b/i.test(p)) ownerPicks[owner].firstRoundCount++;
-            });
-        });
-    });
-
-    const sortedOwners = Object.keys(ownerPicks).sort((a, b) => {
-        if (ownerPicks[b].firstRoundCount !== ownerPicks[a].firstRoundCount) return ownerPicks[b].firstRoundCount - ownerPicks[a].firstRoundCount;
-        return ownerPicks[b].ktcValue - ownerPicks[a].ktcValue;
-    });
-
-    sortedOwners.forEach(owner => {
-        const data = ownerPicks[owner];
-        const card = document.createElement('div');
-        card.className = "bg-cardbg border border-slate-700 rounded-xl p-6 shadow-sm space-y-4 flex flex-col justify-between";
-
-        let leaguesHtml = '';
-        Object.keys(data.byLeague).forEach(lg => {
-            const picks = data.byLeague[lg];
-            const counts = {};
-            picks.forEach(p => { counts[p] = (counts[p] || 0) + 1; });
-
-            const badges = Object.keys(counts).map(p => {
-                const qty = counts[p];
-                const isFirst = /Round\s+1\b/i.test(p);
-                const badgeClass = isFirst
-                    ? "bg-amber-500/20 text-amber-300 border-amber-500/40 font-bold"
-                    : "bg-slate-800 text-slate-300 border-slate-700";
-                return `<span class="inline-block text-xs px-2 py-0.5 rounded border ${badgeClass}">${qty > 1 ? qty + 'x ' : ''}${escHtml(p)}</span>`;
-            }).join(' ');
-
-            leaguesHtml += `
-                <div class="bg-slate-900 border border-slate-800 p-3 rounded-lg space-y-2">
-                    <div class="flex justify-between items-center text-xs">
-                        <span class="font-bold text-accent uppercase tracking-wider">${escHtml(lg)}</span>
-                        <span class="text-slate-400">${picks.length} Picks</span>
-                    </div>
-                    <div class="flex flex-wrap gap-1.5">
-                        ${badges || '<span class="text-xs text-slate-500">No future picks</span>'}
-                    </div>
-                </div>
-            `;
-        });
-
-        card.innerHTML = `
-            <div class="space-y-3">
-                <div class="flex justify-between items-start gap-2">
-                    <div>
-                        <h3 class="text-lg font-bold text-accent">${escHtml(owner)}</h3>
-                        <p class="text-xs text-emerald-400 font-semibold mt-0.5">Pick Capital: ${data.ktcValue.toLocaleString()} KTC</p>
-                    </div>
-                    <div class="text-right">
-                        <span class="bg-amber-500/10 text-amber-400 border border-amber-500/20 px-2.5 py-1 rounded-full text-xs font-bold block">🔥 ${data.firstRoundCount}x 1st Rd</span>
-                        <span class="text-xs text-slate-400 mt-1 block">${data.totalPicks} Total Picks</span>
-                    </div>
-                </div>
-                <div class="space-y-2.5 max-h-80 overflow-y-auto pr-1">
-                    ${leaguesHtml}
-                </div>
-            </div>
-        `;
-        grid.appendChild(card);
+// The picks of one year by round, a team's own ones first: [{ rd, from }]
+function yearPicks({ picks, acquired }, yr) {
+    const rounds = picks.filter(p => p.yr === yr).map(p => p.rd).sort((a, b) => a - b);
+    return [...new Set(rounds)].flatMap(rd => {
+        const from = acquired.filter(p => p.yr === yr && p.rd === rd).map(p => p.from), own = rounds.filter(x => x === rd).length - from.length;
+        return [...Array(Math.max(0, own)).fill(''), ...from].map(o => ({ rd, from: o }));
     });
 }

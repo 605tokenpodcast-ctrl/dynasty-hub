@@ -473,62 +473,103 @@
                 </div>
 
                 <!-- DRAFT PICKS -->
-                <div id="tab-picks" class="hidden space-y-8">
+                <div id="tab-picks" class="hidden space-y-10">
                     <div class="page-head">
                         <div>
                             <h1 class="page-title">Draft Picks</h1>
-                            <p class="page-sub">The projected rookie draft order, and every future pick each manager holds.</p>
+                            <p class="page-sub">Who picks where in the next rookie draft, and every future pick each manager holds.</p>
                         </div>
                     </div>
                     <section id="draft-order-section" class="space-y-4">
                         <div class="section-head">
                             <div>
-                                <h2 id="draft-order-title" class="section-title">Projected rookie draft order</h2>
-                                <p class="section-sub">Where every first-round pick would land if the season plays out as projected, and who holds it after trades.</p>
+                                <h2 id="draft-order-title" class="section-title">The next rookie draft</h2>
+                                <p id="draft-order-sub" class="section-sub"></p>
                             </div>
                             <label class="field w-full sm:w-64"><span>League</span><select id="draft-order-league" onchange="renderDraftOrder()" class="control"></select></label>
                         </div>
-                        <div id="tank-watch"></div>
-                        <div class="card overflow-hidden">
-                            <h3 class="card-title border-b border-line px-4 py-3">Round 1</h3>
-                            <div id="draft-order-list"></div>
+                        <div id="draft-order-view" class="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr]">
+                            <div class="card overflow-hidden">
+                                <div class="flex items-center justify-between gap-3 border-b border-line py-2.5 pl-4 pr-2.5">
+                                    <h3 id="draft-order-round" class="card-title">Round 1</h3>
+                                    <div id="draft-order-rounds" class="seg"></div>
+                                </div>
+                                <div id="draft-order-list" class="divided"></div>
+                            </div>
+                            <div id="draft-order-side" class="space-y-4 lg:row-span-2"></div>
+                            <div id="draft-order-rules"></div>
                         </div>
-                        <div id="draft-order-holders"></div>
-                        <p id="draft-order-footnote" class="note"></p>
                     </section>
-                    <section class="space-y-4">
-                        <h2 class="section-title">Picks by manager</h2>
-                        <div id="picks-matrix-grid" class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"></div>
+                    <section id="picks-by-manager" class="space-y-4">
+                        <div class="section-head">
+                            <div>
+                                <h2 class="section-title">Future picks by manager</h2>
+                                <p class="section-sub">Ranked by first-round picks. Open a row to see every pick by league and year.</p>
+                            </div>
+                            <label class="field w-full sm:w-64"><span>League</span><select id="picks-league" onchange="renderDraftPicksMatrix()" class="control"></select></label>
+                        </div>
+                        <div id="picks-table"></div>
+                        <p class="note">Trade value is what a pick goes for in trades today, counted as the middle of its round. <a href="?tab=drafts" data-go="drafts" data-to="drafts-hit-rates" class="link">How often each pick becomes a starter</a></p>
                     </section>
                 </div>
 
                 <!-- DRAFT HISTORY AND GRADES -->
-                <div id="tab-drafts" class="hidden space-y-8">
-                    <div class="page-head">
-                        <div>
-                            <h1 class="page-title">Draft History</h1>
-                            <p class="page-sub">Every saved draft board, graded pick by pick.</p>
-                        </div>
-                        <div class="toolbar">
-                            <div class="field field-wide"><span>Show</span>
-                                <div class="seg w-full">
-                                    <button type="button" id="drafts-mode-league" onclick="setDraftMode('league')" aria-pressed="true">One league</button>
-                                    <button type="button" id="drafts-mode-owner" onclick="setDraftMode('owner')" aria-pressed="false">One manager</button>
-                                </div>
+                <div id="tab-drafts" class="hidden space-y-10">
+                    <div class="space-y-4">
+                        <div class="page-head">
+                            <div>
+                                <h1 class="page-title">Draft History</h1>
+                                <p class="page-sub">Every draft on record, graded pick by pick.</p>
                             </div>
-                            <label class="field"><span>League</span><select id="drafts-league" onchange="renderDraftHistory()" class="control"></select></label>
-                            <label class="field hidden"><span>Manager</span><select id="drafts-owner" onchange="renderDraftHistory()" class="control"></select></label>
-                            <label class="field"><span>Season</span><select id="drafts-season" onchange="renderDraftHistory()" class="control"></select></label>
+                            <div class="toolbar">
+                                <div class="field field-wide"><span>Show</span>
+                                    <div id="drafts-mode" class="seg w-full">
+                                        <button type="button" data-value="league" onclick="setDraftMode('league')" aria-pressed="true">One league</button>
+                                        <button type="button" data-value="owner" onclick="setDraftMode('owner')" aria-pressed="false">One manager</button>
+                                    </div>
+                                </div>
+                                <label class="field"><span>League</span><select id="drafts-league" onchange="renderDraftHistory()" class="control"></select></label>
+                                <label class="field hidden"><span>Manager</span><select id="drafts-owner" onchange="renderDraftHistory()" class="control"></select></label>
+                                <label class="field"><span>Season</span><select id="drafts-season" onchange="renderDraftHistory()" class="control"></select></label>
+                            </div>
+                        </div>
+                        <div class="pill-row">
+                            <button type="button" onclick="spotlight(document.getElementById('drafts-skill'))" class="pill">Best drafters</button>
+                            <button type="button" onclick="spotlight(document.getElementById('drafts-steals'))" class="pill">Steals and busts</button>
+                            <button type="button" onclick="spotlight(document.getElementById('drafts-hit-rates'))" class="pill">Rookie hit rates</button>
                         </div>
                     </div>
-                    <div id="drafts-view" class="space-y-6"></div>
-                    <section class="space-y-4">
+                    <div class="space-y-4">
+                        <div id="drafts-view" class="space-y-8"></div>
+                        <details class="expander">
+                            <summary>How draft grades work</summary>
+                            <div class="expander-body">
+                                <p><strong class="text-slate-100">What a pick returned.</strong> The points the player scored in that league, for any team, on the bench or not. Rookie and startup picks count the first 3 seasons after the draft, plus the player's trade value today. Redraft picks count that one season. An average pick of the first 4 rounds comes to 1.00, and no player counts for more than 4.00.</p>
+                                <p><strong class="text-slate-100">Points or trade value.</strong> After those 3 seasons, points count for at least 60%, and for more as a class gets older and its players lose their trade value. Until then trade value fills in for the seasons still to come, so early grades can move a lot.</p>
+                                <p><strong class="text-slate-100">What was expected.</strong> An early pick should return more than a late one. How much more is worked out from the draft itself, so every pick is measured against its own class.</p>
+                                <p><strong class="text-slate-100">The grade.</strong> A pick is graded on its return minus what was expected. A manager's draft is graded on the return of all their picks together, compared with everything that was expected of them. Over 3 or more drafts luck evens out, so the scale is tighter. These are the lowest marks for each grade:</p>
+                                <div class="well max-w-md overflow-hidden"><table class="dt keep-table">
+                                    <thead><tr><th>Grade</th><th class="num">One pick</th><th class="num">One draft</th><th class="num">3+ drafts</th></tr></thead>
+                                    <tbody>
+                                        <tr><td>A+</td><td class="num">+1.50</td><td class="num">+60%</td><td class="num">+30%</td></tr>
+                                        <tr><td>A</td><td class="num">+0.60</td><td class="num">+30%</td><td class="num">+18%</td></tr>
+                                        <tr><td>B</td><td class="num">+0.20</td><td class="num">+10%</td><td class="num">+7%</td></tr>
+                                        <tr><td>C</td><td class="num">-0.35</td><td class="num">-10%</td><td class="num">-7%</td></tr>
+                                        <tr><td>D</td><td class="num">-1.00</td><td class="num">-30%</td><td class="num">-18%</td></tr>
+                                        <tr><td>F</td><td class="num" colspan="3">Anything lower</td></tr>
+                                    </tbody>
+                                </table></div>
+                                <p>A traded pick counts for the manager who made it. Kickers, defenses and keepers are listed but not graded. One average pick is added to both sides of a manager's grade, so a single late find can't carry a whole draft.</p>
+                            </div>
+                        </details>
+                    </div>
+                    <section id="drafts-skill" class="space-y-4 rounded-xl">
                         <div class="section-head">
                             <div>
                                 <h2 class="section-title">Best drafters</h2>
-                                <p class="section-sub">Every graded draft a manager has made, in every league, combined.</p>
+                                <p class="section-sub">All of a manager's graded picks, from every league, against what those picks should return. At least 3 drafts to be ranked.</p>
                             </div>
-                            <label class="field w-full sm:w-auto"><span>Drafts</span>
+                            <label class="field w-full sm:w-64"><span>Drafts</span>
                                 <select id="drafts-skill-kind" onchange="renderDraftSkill()" class="control">
                                     <option value="ALL">All drafts</option>
                                     <option value="Rookie">Rookie drafts</option>
@@ -537,26 +578,19 @@
                                 </select>
                             </label>
                         </div>
-                        <div id="drafts-skill" class="space-y-4"></div>
+                        <div id="drafts-skill-tables" class="space-y-4"></div>
+                        <div id="drafts-steals" class="grid grid-cols-1 items-start gap-4 rounded-xl lg:grid-cols-2"></div>
                     </section>
-                    <section class="space-y-4">
+                    <section id="drafts-hit-rates" class="space-y-4 rounded-xl">
                         <div class="section-head">
                             <div>
                                 <h2 class="section-title">Rookie pick hit rates</h2>
-                                <p class="section-sub">How often each part of your rookie drafts turned into a real starter, from your own leagues' drafts and lineups.</p>
+                                <p class="section-sub">How often a rookie pick turns into a starter. A hit started 8 or more games in one of the player's first 3 seasons, for any team in that league. A miss never started more than 3 in any of them.</p>
                             </div>
-                            <label class="field w-full sm:w-auto"><span>League</span><select id="drafts-hit-league" onchange="renderDraftHitRates()" class="control"></select></label>
+                            <label class="field w-full sm:w-64"><span>League</span><select id="drafts-hit-league" onchange="renderDraftHitRates()" class="control"></select></label>
                         </div>
-                        <div id="drafts-hit-rates" class="space-y-4"></div>
+                        <div id="drafts-hit-tables" class="space-y-4"></div>
                     </section>
-                    <details class="expander">
-                        <summary>How draft grades work</summary>
-                        <div class="expander-body">
-                            <p><strong class="text-slate-100">What a pick produced.</strong> Rookie and startup picks: 60% is the fantasy points the player scored in this league in the first 3 seasons, for whoever rostered the player, starting or on the bench. The other 40% is the player's trade value today. Older classes, whose players have mostly retired, lean on points instead. Redraft picks: the points from that season. Both are measured against the average pick in the first 4 rounds of the same draft, so 1.00 is a solid early pick.</p>
-                            <p><strong class="text-slate-100">What the slot should produce.</strong> Each draft gets a smooth curve of how much each pick number returned in that class, so early picks are expected to return far more. A pick is graded on what it produced minus what its slot should have. A bust at 1.01 hurts, and a late-round hit shines.</p>
-                            <p><strong class="text-slate-100">Draft grade.</strong> Everything a manager's picks produced, divided by what their slots should have (1.00× is as expected). Traded picks count for the manager who made the pick. Kickers, defenses and keepers are shown but not graded. The list of best drafters combines every graded draft on a tighter scale, since luck evens out over many drafts, and ranks managers with at least 3 of them. Rookie classes younger than 3 seasons get an early grade that leans on today's values and firms up each season.</p>
-                        </div>
-                    </details>
                 </div>
 
                 <!-- ===== HISTORY ===== -->

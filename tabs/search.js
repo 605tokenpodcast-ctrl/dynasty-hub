@@ -22,6 +22,7 @@ const SEARCH_SECTIONS = [
     ['dashboard', 'sacko-wall', '💩 Sacko Hall of Shame', 'last place'],
     ['awardcenter', 'overall-coach', '🧠 Overall Best Coach', 'coach of the year award formula'],
     ['awardcenter', 'regular-coach', '📋 Regular Season Coach', 'coach of the year award'],
+    ['awardcenter', 'award-history', '📜 Award History', 'past winners who won every year season champion sacko most wins'],
     ['awardcenter', 'career-awards-grid', '🏛️ Career Awards', 'ice veins trade shark iron man all time'],
     ['analytics', 'elo-chart', '📊 Elo Ratings', 'rating strength all time'],
     ['analytics', 'schedule-swap', '🔀 Schedule Swap', 'what if'],

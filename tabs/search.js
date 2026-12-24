@@ -18,6 +18,7 @@ const SEARCH_TAB_WORDS = {
 // Sections inside a tab that people look for by name: [tab, element to scroll to, label, extra words]
 const SEARCH_SECTIONS = [
     ['home', 'offseason-home', 'Offseason home', 'countdown rookie draft date nfl draft kickoff champions risers fallers latest trades'],
+    ['dashboard', 'league-champions', 'Champions by league', 'who won winners every year title history'],
     ['dashboard', 'title-belt-grid', 'The Title Belt', 'lineal belt holder defenses'],
     ['dashboard', 'sacko-wall', 'The Sacko', 'last place'],
     ['awardcenter', 'overall-coach', 'Overall Best Coach', 'coach of the year award formula'],

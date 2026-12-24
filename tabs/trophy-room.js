@@ -1,82 +1,104 @@
-// tabs/trophy-room.js: Trophy Room (Dashboard tab): titles, runner-ups and third places per manager.
+// tabs/trophy-room.js: the Trophy Room (tab id "dashboard"): who has won the most, and every league's champions by year. The
+// Sacko and the Title Belts further down are in sacko-wall.js and title-belt.js. The Managers page also uses managerFinishes.
 // Classic script, loaded after utils.js and before app.js (see index.html). Top-level code here only
 // declares functions/state; calls into app.js functions happen at runtime, after every script has loaded.
 
-// --- TAB 1: TROPHY ROOM ---
-function renderTrophyRoom(leagueNames) {
-    const grid = document.getElementById('trophy-room-grid');
-    grid.innerHTML = '';
-    const managers = {};
+const TROPHY_ROWS = 10; // managers in the ranking before the button for the rest
+const NOTE_LINK = 'whitespace-nowrap tabular-nums underline decoration-slate-500/60 decoration-dotted underline-offset-4 hover:text-accent'; // a year or score in small gray text
 
-    leagueNames.forEach(leagueName => {
-        const rows = globalMasterData[leagueName] || [];
-        let section = '';
+// A league in the first column of a table. On a phone a long name takes two lines and leaves the room to the column next to it
+const leagueCell = league => leagueLink(league, { cls: 'name-link max-w-[7rem] sm:max-w-none' });
 
-        rows.forEach(r => {
-            const col0 = String(r[0] || '').trim();
-            const newSec = getSectionType(col0);
-            if (newSec) { section = newSec; return; }
-            if (section !== 'standings' || isColumnHeaderRow(col0) || !r[1]) return;
-
-            const rawTeam = String(r[1]).trim();
-            const master = getMasterOwner(rawTeam);
-            const placement = String(r[4] || '');
-            const season = String(r[0] || '');
-
-            if (!managers[master]) {
-                managers[master] = {
-                    titles: 0, runnerUps: 0, thirdPlaces: 0,
-                    titleDetails: [], allLeagues: new Set()
-                };
-            }
-
-            managers[master].allLeagues.add(leagueName);
-
-            if (placement.includes('League Champion')) {
-                managers[master].titles++;
-                managers[master].titleDetails.push(`${leagueName} (${season})`);
-            } else if (placement.includes('Runner-Up')) {
-                managers[master].runnerUps++;
-            } else if (placement.includes('3rd Place')) {
-                managers[master].thirdPlaces++;
-            }
+// Every season a manager ended first, second, third or last, newest first: { owner: { owner, champ, runner, third, sacko } }
+function managerFinishes() {
+    const by = {};
+    Object.values(buildHubData().seasons).sort((a, b) => b.season - a.season || a.league.localeCompare(b.league)).forEach(st => {
+        ['champ', 'runner', 'third', 'sacko'].forEach(place => {
+            const owner = st[place];
+            if (owner) (by[owner] = by[owner] || { owner, champ: [], runner: [], third: [], sacko: [] })[place].push(st);
         });
     });
+    return by;
+}
 
-    const champsList = Object.keys(managers)
-        .filter(m => managers[m].titles > 0)
-        .sort((a, b) => {
-            if (managers[b].titles !== managers[a].titles) return managers[b].titles - managers[a].titles;
-            if (managers[b].runnerUps !== managers[a].runnerUps) return managers[b].runnerUps - managers[a].runnerUps;
-            return managers[b].thirdPlaces - managers[a].thirdPlaces;
-        });
+// Most titles first, then second and third places
+const byTrophies = (a, b) => b.champ.length - a.champ.length || b.runner.length - a.runner.length || b.third.length - a.third.length;
 
-    champsList.forEach(manager => {
-        const data = managers[manager];
-        const meta = managerMeta[manager] || {};
-        const card = document.createElement('div');
-        card.className = "bg-cardbg border border-slate-700 rounded-xl p-6 shadow-sm flex flex-col justify-between space-y-4";
-        card.innerHTML = `
-            <div>
-                <div class="flex justify-between items-start gap-2">
-                    <div>
-                        <h3 class="text-xl font-bold text-accent">${escHtml(manager)}</h3>
-                        ${meta.tagline ? `<p class="text-xs text-amber-400/90 font-medium mt-0.5">"${escHtml(meta.tagline)}"</p>` : ''}
-                    </div>
-                    <span class="bg-amber-500/10 text-amber-400 border border-amber-500/20 px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap">
-                        🏆 ${data.titles} Title${data.titles > 1 ? 's' : ''}
-                    </span>
-                </div>
-                <div class="flex gap-3 mt-3 text-xs text-slate-300">
-                    <span class="bg-slate-900 border border-slate-800 px-2.5 py-1 rounded">🥈 ${data.runnerUps} Runner-Up</span>
-                    <span class="bg-slate-900 border border-slate-800 px-2.5 py-1 rounded">🥉 ${data.thirdPlaces} 3rd Place</span>
-                </div>
+function renderTrophyRoom() {
+    const rows = Object.values(managerFinishes()).filter(r => r.champ.length + r.runner.length + r.third.length)
+        .sort((a, b) => byTrophies(a, b) || a.owner.localeCompare(b.owner));
+    const place = r => rows.findIndex(x => !byTrophies(x, r)) + 1; // the same trophies share a place
+    document.getElementById('trophy-ranking').innerHTML = !rows.length ? emptyNote('No finished seasons yet.') : `
+        <div class="card overflow-hidden">
+            <div class="flex items-center gap-2 border-b border-line px-4 py-2.5 text-xs font-medium text-slate-400 sm:gap-3">
+                <span class="min-w-0 flex-1 pl-7 sm:pl-8">Manager</span><span class="w-9 text-right">Titles</span><span class="w-7 text-right">2nd</span><span class="w-7 text-right">3rd</span><span class="w-5"></span>
             </div>
-            <div class="pt-3 border-t border-slate-800 text-xs space-y-1.5">
-                <p class="text-slate-400">Title Banners: <span class="text-amber-300 font-semibold">${escHtml(data.titleDetails.join(', '))}</span></p>
-                <p class="text-slate-400">Leagues (${data.allLeagues.size}): <span class="text-slate-200 font-semibold">${escHtml(Array.from(data.allLeagues).join(', '))}</span></p>
+            <div id="trophy-room-grid" class="divided">${rows.map((r, i) => `<div class="${i < TROPHY_ROWS ? '' : 'hidden'}">${trophyRow(r, place(r), rows[0].champ.length)}</div>`).join('')}</div>
+            ${rows.length > TROPHY_ROWS ? `<div class="border-t border-line px-4 py-3"><button type="button" onclick="toggleTrophyRows(this)" aria-expanded="false" class="btn btn-sm">Show all ${rows.length} managers</button></div>` : ''}
+        </div>`;
+    renderLeagueChampions();
+}
+
+// The name comes first in the markup, where tests and screen readers look for it. most: titles of the manager at the top
+function trophyRow(r, place, most) {
+    const count = (label, { length }, cls) => `<span class="${cls} shrink-0 text-right tabular-nums ${length ? '' : 'text-slate-400'}"><span class="sr-only">${label}: </span>${length}</span>`;
+    return `
+        <details class="group">
+            <summary class="flex items-center gap-2 px-4 py-3 text-sm text-slate-200 sm:gap-3 lg:py-4 hover:bg-raised/40 group-open:bg-raised/40">
+                <span class="min-w-0 flex-1 break-words">${managerLink(r.owner)}</span>
+                <span class="order-first w-5 shrink-0 text-right text-sm font-semibold tabular-nums text-slate-400">${place}</span>
+                <span class="hidden w-1/4 sm:block">${meter(r.champ.length / most, '!bg-amber-300')}</span>
+                ${count('Titles', r.champ, 'w-9 font-semibold')}
+                ${count('2nd', r.runner, 'w-7')}
+                ${count('3rd', r.third, 'w-7')}
+                ${icon('down', 'w-5 text-slate-400 group-open:rotate-180')}
+            </summary>
+            <div class="grid gap-x-8 gap-y-4 bg-raised/40 px-4 pb-4 pt-1 sm:grid-cols-3 lg:grid-cols-1">
+                ${finishList('🏆 Titles', r.champ)}${finishList('🥈 Runner-up', r.runner)}${finishList('🥉 3rd place', r.third)}
             </div>
-        `;
-        grid.appendChild(card);
-    });
+        </details>`;
+}
+
+// What a manager did in which league, the most first. Every year opens that Season Review
+function finishList(title, seasons) {
+    const leagues = {};
+    seasons.forEach(st => { (leagues[st.league] = leagues[st.league] || []).push(st.season); });
+    return !seasons.length ? '' : `
+        <div>
+            <p class="eyebrow">${title}</p>
+            <ul class="mt-1 text-sm">${Object.entries(leagues).sort((a, b) => b[1].length - a[1].length).map(([league, years]) => `
+                <li class="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-1.5">
+                    <span class="min-w-0 break-words text-slate-300">${escHtml(league)}</span>
+                    <span class="ml-auto flex flex-wrap justify-end gap-x-3 gap-y-2 tabular-nums">${years.map(y => seasonLink(league, y)).join('')}</span>
+                </li>`).join('')}</ul>
+        </div>`;
+}
+
+// Unlike moreList, every row is on the page from the start, because tests look managers up in it
+function toggleTrophyRows(btn) {
+    const rows = [...document.getElementById('trophy-room-grid').children], all = btn.getAttribute('aria-expanded') !== 'true';
+    rows.forEach((row, i) => row.classList.toggle('hidden', !all && i >= TROPHY_ROWS));
+    btn.setAttribute('aria-expanded', String(all));
+    btn.textContent = all ? 'Show fewer' : `Show all ${rows.length} managers`;
+    if (!all) btn.scrollIntoView({ block: 'nearest' });
+}
+
+// --- Champions by league ---
+function renderLeagueChampions() {
+    const all = Object.values(buildHubData().seasons).filter(st => st.champ).sort((a, b) => b.season - a.season);
+    const rows = homeSeasons().map(({ league, season }) => ({ league, season, won: all.filter(st => st.league === league) }));
+    document.getElementById('champions-table').innerHTML = `<div class="card overflow-hidden">${dataTable({
+        id: 'league-champions', rows, cols: [
+            { label: 'League', html: r => leagueCell(r.league) },
+            { label: 'Champion', html: ({ league, won: [st] }) => !st ? '<span class="note">None yet</span>' : `${managerLink(st.champ)}
+                <span class="note block">${seasonLink(league, st.season, { cls: NOTE_LINK })}${st.runner ? `, <span class="whitespace-nowrap">over ${escHtml(st.runner)}</span>` : ''}</span>` }
+        ],
+        detail: r => !r.won.length ? `<p class="note">The first champion comes at the end of the ${r.season} season.</p>` : `
+            <p class="eyebrow">Every champion, and who they beat in the final</p>
+            <ul class="tabular-nums">${r.won.map(st => `
+                <li class="flex items-baseline gap-3 pt-3">
+                    ${seasonLink(r.league, st.season)}
+                    <span class="min-w-0 break-words">${managerLink(st.champ)}${st.runner ? ` <span class="text-slate-400">over</span> ${managerLink(st.runner)}` : ''}</span>
+                </li>`).join('')}</ul>`
+    })}</div>`;
 }

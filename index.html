@@ -365,18 +365,33 @@
                     <div class="page-head">
                         <div>
                             <h1 class="page-title">Managers</h1>
-                            <p class="page-sub">Career records, titles, badges and current team value for everyone in the leagues.</p>
+                            <p class="page-sub">Titles, career records and what everyone's teams are worth. Pick a column to sort, or open a manager for badges and every season.</p>
                         </div>
-                        <button type="button" id="owners-inactive-toggle" onclick="toggleInactiveOwners()" class="btn hidden shrink-0 self-start lg:self-end"></button>
                     </div>
+                    <div class="card">
+                        <div id="owners-head" class="border-b border-line"></div>
+                        <div id="owners-grid" class="divided"></div>
+                        <div class="hide-on-broadcast border-t border-line px-4 py-3">
+                            <button type="button" id="owners-inactive-toggle" onclick="toggleInactiveOwners()" class="btn btn-sm"></button>
+                        </div>
+                    </div>
+                    <details class="expander">
+                        <summary>What the numbers mean</summary>
+                        <div class="expander-body">
+                            <ul class="list-disc space-y-1.5 pl-5">
+                                <li>Titles and records cover every league a manager has played in, past and present.</li>
+                                <li>The record and win % are from the regular season. All Flex Zone adds a second result each week, against the league median.</li>
+                                <li>Value is today's trade value of the players and future picks on all of a manager's teams. The RSO leagues have no rosters here, so teams there don't count.</li>
+                            </ul>
+                        </div>
+                    </details>
                     <details class="expander">
                         <summary>How badges are earned, and who has them</summary>
                         <div class="expander-body">
-                            <p>Badges come from finished games and final standings in every league, plus trades and the Title Belt. Gold badges are the biggest achievements, and red ones are nothing to brag about.</p>
-                            <ul id="badge-legend-list"></ul>
+                            <p>Badges come from finished games and final standings in every league, plus trades and the Title Belts. Gold ones are the biggest achievements, and red ones are nothing to brag about. Pick a badge to see who has it.</p>
+                            <ul id="badge-legend-list" class="grid gap-x-8 md:grid-cols-2"></ul>
                         </div>
                     </details>
-                    <div id="owners-grid" class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"></div>
                 </div>
 
                 <!-- HEAD-TO-HEAD -->
@@ -598,40 +613,60 @@
                 <!-- ===== HISTORY ===== -->
 
                 <!-- TROPHY ROOM (id "dashboard": it used to be the first page, and old links still use it) -->
-                <div id="tab-dashboard" class="hidden space-y-10">
+                <div id="tab-dashboard" class="hidden space-y-6">
                     <div class="page-head">
                         <div>
                             <h1 class="page-title">Trophy Room</h1>
-                            <p class="page-sub">Every champion, the Title Belt and the Sacko, across every league since 2015.</p>
+                            <p class="page-sub">Every title, belt and last place since 2015.</p>
                         </div>
                     </div>
-                    <div id="trophy-room-grid" class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"></div>
-                    <section class="space-y-4">
-                        <div>
-                            <h2 class="section-title">The Title Belt</h2>
-                            <p class="section-sub">One belt per league, passed down since the league's first game. Beat the holder and it's yours.</p>
-                        </div>
-                        <div id="title-belt-grid" class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"></div>
-                        <details class="expander">
-                            <summary>How the belt works</summary>
-                            <div class="expander-body">
-                                <ul class="list-disc space-y-1.5 pl-5">
-                                    <li>It starts with the top scorer of Week 1 in the league's first season.</li>
-                                    <li>The holder defends it in every head-to-head game: regular season, playoffs and consolation games.</li>
-                                    <li>Lose, and the winner takes it. A win or a tie keeps it, and a bye week changes nothing.</li>
-                                    <li>It carries over to the next season. If the holder leaves the league, it goes to the defending champion, or to the top scorer of Week 1 if the champion left too.</li>
-                                    <li>This week's games count once they're final.</li>
-                                </ul>
+                    <div class="pill-row hide-on-broadcast lg:hidden">
+                        <button type="button" onclick="spotlight(document.getElementById('league-champions'))" class="pill">Champions by league</button>
+                        <button type="button" onclick="spotlight(document.getElementById('title-belt-grid'))" class="pill">Title Belts</button>
+                        <button type="button" onclick="spotlight(document.getElementById('sacko-wall'))" class="pill">The Sacko</button>
+                    </div>
+                    <div class="grid gap-10 lg:grid-cols-6 lg:items-start lg:gap-x-6">
+                        <section class="min-w-0 space-y-4 lg:col-span-3">
+                            <div>
+                                <h2 class="section-title">Most titles</h2>
+                                <p class="section-sub">Open a manager to see the leagues and years.</p>
                             </div>
-                        </details>
-                    </section>
-                    <section class="space-y-4">
-                        <div>
-                            <h2 class="section-title">The Sacko</h2>
-                            <p class="section-sub">Last place in the regular season of every finished season.</p>
-                        </div>
-                        <div id="sacko-wall" class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"></div>
-                    </section>
+                            <div id="trophy-ranking"></div>
+                        </section>
+                        <section id="league-champions" class="min-w-0 space-y-4 rounded-xl lg:col-span-3">
+                            <div>
+                                <h2 class="section-title">Champions by league</h2>
+                                <p class="section-sub">The latest champion of each league. Open a row to see every year.</p>
+                            </div>
+                            <div id="champions-table"></div>
+                        </section>
+                        <section id="title-belt-grid" class="min-w-0 space-y-4 rounded-xl lg:col-span-4">
+                            <div>
+                                <h2 class="section-title">The Title Belts</h2>
+                                <p class="section-sub">One belt per league, passed on since the league's first game. Beat the holder and it's yours.</p>
+                            </div>
+                            <div id="belt-table"></div>
+                            <details class="expander">
+                                <summary>How the belt works</summary>
+                                <div class="expander-body">
+                                    <ul class="list-disc space-y-1.5 pl-5">
+                                        <li>It starts with the top scorer of Week 1 in the league's first season.</li>
+                                        <li>The holder defends it in every head-to-head game: regular season, playoffs and consolation games.</li>
+                                        <li>A loss passes it to the winner. A win or a tie keeps it and counts as a defense. A bye week changes nothing.</li>
+                                        <li>It carries over to the next season. If the holder leaves the league, it goes to the defending champion, or to the top scorer of Week 1 if the champion left too.</li>
+                                        <li>This week's games count once they're final.</li>
+                                    </ul>
+                                </div>
+                            </details>
+                        </section>
+                        <section id="sacko-wall" class="min-w-0 space-y-4 rounded-xl lg:col-span-2">
+                            <div>
+                                <h2 class="section-title">The Sacko</h2>
+                                <p class="section-sub">Last in the regular season, finished seasons only.</p>
+                            </div>
+                            <div id="sacko-ranking"></div>
+                        </section>
+                    </div>
                 </div>
 
                 <!-- ANNUAL AWARDS (id "awardcenter", so old links keep working) -->

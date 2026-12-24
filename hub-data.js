@@ -75,9 +75,27 @@ function hindsightTrade(breakdown, leagueName) {
     }).filter(Boolean);
 }
 
+// Every finished game, the standings and the playoff brackets of every league (collectRecordsData), built once
+let allGamesCache = null;
+function allGamesData() {
+    return allGamesCache || (allGamesCache = collectRecordsData('ALL'));
+}
+
+// The playoff round of a finished game: "Quarterfinal", "Semifinal", "Championship" or "3rd place".
+// '' for a regular-season or consolation game. season can be a number or a string.
+let playoffRoundIndex = null;
+function playoffRoundOf(league, season, weekNum, a, b) {
+    const key = (l, s, w, x, y) => [l, s, w, ...[x, y].sort()].join('||');
+    if (!playoffRoundIndex) {
+        playoffRoundIndex = {};
+        allGamesData().games.forEach(g => { if (g.playoffCounts) playoffRoundIndex[key(g.league, g.season, g.weekNum, g.t1, g.t2)] = g.round; });
+    }
+    return playoffRoundIndex[key(league, season, weekNum, a, b)] || '';
+}
+
 function buildHubData() {
     if (hubCache) return hubCache;
-    const { games, standings } = collectRecordsData('ALL');
+    const { games, standings, brackets } = allGamesData();
     const lineups = [], moves = [], trades = [];
 
     Object.keys(globalMasterData).forEach(league => {
@@ -140,7 +158,9 @@ function buildHubData() {
     });
     Object.values(seasons).forEach(st => {
         st.complete = !!st.champ;
-        st.ranked = Object.values(st.teams).sort((a, b) => (b.w + b.t / 2) - (a.w + a.t / 2) || b.pf - a.pf);
+        st.bracket = brackets[key(st.league, st.season)] || { field: [], rounds: [], alive: [], third: null };
+        // Same record: a playoff team ranks above one that missed, then points for
+        st.ranked = Object.values(st.teams).sort((a, b) => (b.w + b.t / 2) - (a.w + a.t / 2) || !!b.madePlayoffs - !!a.madePlayoffs || b.pf - a.pf);
         st.ranked.forEach((t, i) => { t.seed = i + 1; });
         if (st.complete && st.ranked.length >= 4) st.sacko = st.ranked[st.ranked.length - 1].owner;
         // Playoff games for this season, in week order (consolation games excluded)

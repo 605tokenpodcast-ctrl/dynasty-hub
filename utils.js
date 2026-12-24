@@ -99,6 +99,49 @@ function madePlayoffs(placement) {
     return /champion|runner|3rd|4th|playoff/.test(p);
 }
 
+// Who made the playoffs, from the standings rows of one league-season ({ owner, w, l, pf }): the top `spots` by
+// record, points for breaking ties. When a tie decides the last spot, the first playoff week's games have the
+// final say, because not every league breaks ties on points (Fleaflicker goes by head-to-head): a tied team
+// that plays a sure playoff team is in, and one that plays a team that surely missed is out.
+// Returns the owners in seed order.
+function playoffField(rows, spots, firstWeekGames) {
+    const ranked = [...rows].sort((a, b) => (b.w - a.w) || (a.l - b.l) || (b.pf - a.pf));
+    const bar = ranked[spots - 1], next = ranked[spots];
+    if (!bar || !next || bar.w !== next.w || bar.l !== next.l) return ranked.slice(0, spots).map(s => s.owner);
+    const above = ranked.filter(s => s.w > bar.w || (s.w === bar.w && s.l < bar.l));
+    const tied = ranked.filter(s => s.w === bar.w && s.l === bar.l);
+    const sure = {}; // owner -> -1 surely in, 1 surely out
+    ranked.forEach(s => { if (!tied.includes(s)) sure[s.owner] = above.includes(s) ? -1 : 1; });
+    const hint = s => {
+        const g = firstWeekGames.find(x => x.t1 === s.owner || x.t2 === s.owner);
+        return (g && sure[g.t1 === s.owner ? g.t2 : g.t1]) || 0;
+    };
+    return above.concat([...tied].sort((a, b) => hint(a) - hint(b) || b.pf - a.pf)).slice(0, spots).map(s => s.owner);
+}
+
+// Retraces a playoff bracket from its games ({ weekNum, t1, s1, t2, s2 }, playoff weeks only). field: owners in
+// seed order. A game between two teams still alive knocks the loser out (a tie goes to the better seed).
+// Everything else is a consolation game, except the semifinal losers' 3rd place game when the league plays one.
+// Returns { rounds: [{ week, name, games, out }], alive: owners who can still win it, third: the game or null }.
+function retraceBracket(field, games, thirdPlaceGame) {
+    let alive = [...field], semiLosers = [], third = null;
+    const rounds = [];
+    [...new Set(games.map(g => g.weekNum))].sort((a, b) => a - b).forEach(week => {
+        const wk = games.filter(g => g.weekNum === week);
+        if (thirdPlaceGame && semiLosers.length === 2 && !third) {
+            third = wk.find(g => semiLosers.includes(g.t1) && semiLosers.includes(g.t2)) || null;
+        }
+        const real = wk.filter(g => alive.includes(g.t1) && alive.includes(g.t2));
+        if (!real.length) return;
+        const out = real.map(g => g.s1 === g.s2 ? (field.indexOf(g.t1) < field.indexOf(g.t2) ? g.t2 : g.t1) : g.s1 > g.s2 ? g.t2 : g.t1);
+        const name = alive.length <= 2 ? 'Championship' : alive.length <= 4 ? 'Semifinal' : alive.length <= 8 ? 'Quarterfinal' : 'First round';
+        if (name === 'Semifinal') semiLosers = out;
+        rounds.push({ week, name, games: real, out });
+        alive = alive.filter(o => !out.includes(o));
+    });
+    return { rounds, alive, third };
+}
+
 // Longest run of consecutive wins ('W') or losses ('L') for one manager inside one league (carries across seasons)
 function findStreaks(games, kind) {
     const byKey = {};

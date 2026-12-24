@@ -275,6 +275,8 @@ window.addEventListener('DOMContentLoaded', async () => {
         function initApp() {
             applyScoreCorrections();
             hubCache = null;
+            allGamesCache = null;
+            playoffRoundIndex = null;
             hitRateCache = null;
             draftGradeCache = null;
             Object.keys(marketTopCache).forEach(k => delete marketTopCache[k]);

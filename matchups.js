@@ -206,7 +206,7 @@ function rivalryBadges(me, opp, season, week) {
     const games = matchupGames.filter(g => isFinal(g) && before(g) && ((g.o1 === me && g.o2 === opp) || (g.o1 === opp && g.o2 === me)))
         .map(g => {
             const mine = g.o1 === me ? g.s1 : g.s2, theirs = g.o1 === me ? g.s2 : g.s1;
-            return { g, mine, theirs, res: mine > theirs ? 'W' : mine < theirs ? 'L' : 'T', playoff: g.week >= playoffStartWeek(g.league, g.season) };
+            return { g, mine, theirs, res: mine > theirs ? 'W' : mine < theirs ? 'L' : 'T', playoff: !!playoffRoundOf(g.league, g.season, g.week, g.o1, g.o2) };
         })
         .sort((x, y) => (x.g.season - y.g.season) || (x.g.week - y.g.week));
     const out = [];

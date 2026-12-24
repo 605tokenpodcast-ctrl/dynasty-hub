@@ -118,6 +118,23 @@ try {
   });
   if (!median.seasons) failures.push('no finished median-game season was checked');
   if (median.off.length) failures.push(`median-game records differ from the standings: ${median.off.slice(0, 3).join('; ')}`);
+  // Playoff brackets retraced from the games end the way every finished season was saved: same champion, runner-up
+  // and 3rd place. A 5th place game (two first-round losers) never counts as a playoff game.
+  const brackets = await page.evaluate(() => {
+    const off = [];
+    const seasons = Object.values(buildHubData().seasons).filter(st => st.complete);
+    seasons.forEach(st => {
+      const b = st.bracket, final = b.rounds[b.rounds.length - 1], third = b.third && (b.third.s1 > b.third.s2 ? b.third.t1 : b.third.t2);
+      const name = `${st.league} ${st.season}`;
+      if (b.alive.join() !== st.champ || !final || final.out.join() !== st.runner) off.push(`${name}: ${b.alive} over ${final && final.out}, saved ${st.champ} over ${st.runner}`);
+      if (leagueRules(st.league).third_place_game !== false && third !== st.third) off.push(`${name}: 3rd ${third}, saved ${st.third}`);
+      const firstOut = b.rounds.length > 2 ? b.rounds[0].out : [];
+      if (st.playoffGames.some(g => firstOut.includes(g.t1) && firstOut.includes(g.t2))) off.push(`${name}: 5th place game counted`);
+    });
+    return { seasons: seasons.length, off };
+  });
+  if (brackets.seasons < 40) failures.push(`only ${brackets.seasons} finished playoff brackets were checked`);
+  if (brackets.off.length) failures.push(`playoff brackets differ from the saved finishes: ${brackets.off.slice(0, 3).join('; ')}`);
   // Commissioner score corrections from leagues.json replace the saved score of that game
   const fixes = await page.evaluate(async () => {
     const cfg = await (await fetch('leagues.json')).json();

@@ -72,60 +72,36 @@ function collectRecordsData(leagueFilter) {
         });
     });
 
-    // Work out who made the playoffs each season: the top playoffTeamCount() teams by record,
-    // ties broken by points for. Anyone with a champion/runner-up/3rd finish also counts.
-    const groups = {};
+    // Work out who made the playoffs each season (the top playoffTeamCount() teams, see playoffField) and which
+    // games were in the bracket. Anyone with a champion/runner-up/3rd finish also counts as a playoff team.
+    // playoffCounts marks the bracket games: teams still in it playing each other, plus the 3rd place game
+    // unless leagues.json says the league has none. Consolation games never count, and neither does the
+    // 5th place game between the first round's losers. round: "Quarterfinal", "Championship", ...
+    const groups = {}, playoffWeeks = {}, brackets = {};
     standings.forEach(s => { (groups[s.league + '||' + s.season] = groups[s.league + '||' + s.season] || []).push(s); });
-    const madeMap = {};
+    games.forEach(g => {
+        g.playoffCounts = false;
+        g.round = '';
+        if (g.weekNum < playoffStartWeek(g.league, g.season)) return;
+        const k = `${g.league}||${g.season}`;
+        (playoffWeeks[k] = playoffWeeks[k] || []).push(g);
+    });
     Object.keys(groups).forEach(k => {
         const [league, season] = k.split('||');
-        const cutoff = playoffTeamCount(league, season);
+        const post = playoffWeeks[k] || [], start = playoffStartWeek(league, season);
+        const field = playoffField(groups[k], playoffTeamCount(league, season), post.filter(g => g.weekNum === start));
         const complete = groups[k].some(s => /league champion/i.test(s.placement));
-        [...groups[k]].sort((a, b) => (b.w - a.w) || (a.l - b.l) || (b.pf - a.pf)).forEach((s, i) => {
-            s.madePlayoffs = i < cutoff || madePlayoffs(s.placement);
+        groups[k].forEach(s => {
+            s.madePlayoffs = field.includes(s.owner) || madePlayoffs(s.placement);
             s.complete = complete;
-            madeMap[`${s.league}||${s.season}||${s.owner}`] = s.madePlayoffs;
         });
+        const bracket = retraceBracket(field, post, leagueRules(league).third_place_game !== false);
+        bracket.rounds.forEach(r => r.games.forEach(g => { g.playoffCounts = true; g.round = r.name; }));
+        if (bracket.third) { bracket.third.playoffCounts = true; bracket.third.round = '3rd place'; }
+        brackets[k] = { field, ...bracket };
     });
 
-    // Playoff games = games in or after the league's first playoff week where both teams made the playoffs (skips consolation brackets)
-    games.forEach(g => {
-        g.playoff = g.weekNum >= playoffStartWeek(g.league, g.season) &&
-            !!madeMap[`${g.league}||${g.season}||${g.t1}`] &&
-            !!madeMap[`${g.league}||${g.season}||${g.t2}`];
-    });
-
-    // Filter out 3rd/5th place games from the playoff pool. Only the final playoff week has them:
-    //  - the championship game (involves the champion or runner-up) always counts
-    //  - the 3rd place game (involves the 3rd place finisher) counts, unless leagues.json says the league has none
-    //  - any other final-week game between playoff teams (5th place) never counts
-    const finishInfo = {};
-    standings.forEach(s => {
-        const k = `${s.league}||${s.season}`;
-        if (!finishInfo[k]) finishInfo[k] = {};
-        if (/league champion/i.test(s.placement)) finishInfo[k].champ = s.owner;
-        else if (/runner-up/i.test(s.placement)) finishInfo[k].runner = s.owner;
-        else if (/3rd place/i.test(s.placement)) finishInfo[k].third = s.owner;
-    });
-    const finalWeek = {};
-    games.forEach(g => {
-        if (!g.playoff) return;
-        const k = `${g.league}||${g.season}`;
-        finalWeek[k] = Math.max(finalWeek[k] || 0, g.weekNum);
-    });
-    games.forEach(g => {
-        g.playoffCounts = g.playoff;
-        if (!g.playoff) return;
-        const k = `${g.league}||${g.season}`;
-        const inf = finishInfo[k] || {};
-        if (!inf.champ || g.weekNum !== finalWeek[k]) return; // earlier round, or season not finished
-        const teams = [g.t1, g.t2];
-        if (teams.includes(inf.champ) || teams.includes(inf.runner)) return; // championship game
-        const hasThirdPlaceGame = leagueRules(g.league).third_place_game !== false;
-        g.playoffCounts = hasThirdPlaceGame && teams.includes(inf.third);
-    });
-
-    return { games, standings };
+    return { games, standings, brackets };
 }
 
 // findStreaks: moved to utils.js

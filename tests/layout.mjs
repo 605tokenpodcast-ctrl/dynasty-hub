@@ -1,6 +1,7 @@
 // Every page at the width of a phone, a tablet and a computer: nothing is wider than the screen, no text is too small or
-// too faint to read, and every icon, link and button leads somewhere. Also tries the shared pieces in ui.js: the details
-// panel and the tables.
+// too faint to read, and every icon, link and button leads somewhere. Then the same with everything on the page opened:
+// folded sections, table rows, long lists, and the names that open the details panel. Also tries the panel and the
+// tables in ui.js by themselves.
 // Run with: npm run test:layout, or for a few pages only: node tests/layout.mjs trades h2h
 // (also part of npm run test:page; needs `npx playwright install chromium` once)
 import { chromium } from 'playwright';
@@ -77,6 +78,35 @@ function inspect(tab) {
   return [...new Set(bad)];
 }
 
+// Runs in the browser: opens whatever can be opened on this page, and looks at what comes out
+async function openEverything(tab) {
+  const bad = [], box = document.getElementById(`tab-${tab}`), panel = document.getElementById('panel');
+  const wait = () => new Promise(r => setTimeout(r, 60)), broken = text => (text.match(/.{0,40}(?:\bundefined\b|\bNaN\b|\[object ).{0,20}/) || [])[0];
+  const visible = sel => [...box.querySelectorAll(sel)].filter(el => el.checkVisibility());
+  visible('details').forEach(d => { d.open = true; });
+  await wait();
+  visible('[data-more], [data-rows]').forEach(b => b.click());
+  visible('[data-table]').forEach(t => [...t.querySelectorAll('tr.opens')].slice(0, 3).forEach(tr => tr.cells[0].click()));
+  await wait();
+  if (broken(box.innerText)) bad.push(`shows "${broken(box.innerText)}" once everything is open`);
+  for (const kind of new Set(visible('[data-open]').map(b => b.dataset.open))) {
+    for (const b of visible(`[data-open="${kind}"]`).slice(0, 2)) {
+      const what = `"${b.innerText.trim().slice(0, 40)}" (${kind})`;
+      b.click(); await wait();
+      if (kind === 'player') {
+        if (currentActiveTab !== 'journey') bad.push(`${what} does not open the player's page`);
+        switchTab(tab); await wait();
+        break;
+      }
+      const text = panel.open ? document.getElementById('panel-body').innerText : '';
+      if (text.trim().length < 20) bad.push(`${what} opens nothing`);
+      else if (broken(text)) bad.push(`${what} opens details with "${broken(text)}"`);
+      closePanel();
+    }
+  }
+  return bad;
+}
+
 // Runs in the browser: the details panel and a table, as someone would use them
 async function tryPieces() {
   const bad = [], wait = () => new Promise(r => setTimeout(r, 50)), panel = document.getElementById('panel');
@@ -129,7 +159,9 @@ try {
     for (const tab of tabs) {
       await page.evaluate(t => switchTab(t), tab);
       await page.waitForTimeout(300); // sections that fill in a moment later
-      (await page.evaluate(inspect, tab)).forEach(text => problem(`${tab} ${text}`));
+      const found = await page.evaluate(inspect, tab);
+      found.push(...await page.evaluate(openEverything, tab));
+      new Set(found.concat(await page.evaluate(inspect, tab))).forEach(text => problem(`${tab} ${text}`));
     }
     if (!only.length || only.includes('ui')) (await page.evaluate(tryPieces)).forEach(problem);
     await context.close();

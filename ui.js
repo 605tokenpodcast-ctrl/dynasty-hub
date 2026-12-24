@@ -173,6 +173,8 @@ function toggleMoreList(btn) {
 const uiTables = {};
 const COL_SHOW = { sm: 'hidden sm:table-cell', md: 'hidden md:table-cell', lg: 'hidden lg:table-cell' };
 const COL_FOLD = { sm: 'sm:hidden', md: 'md:hidden', lg: 'lg:hidden' };
+// Rows that only open to show those columns look like any other row once there's room for all of them
+const ROW_FOLD = { 'sm:hidden': 'sm:cursor-auto sm:hover:bg-transparent', 'md:hidden': 'md:cursor-auto md:hover:bg-transparent', 'lg:hidden': 'lg:cursor-auto lg:hover:bg-transparent' };
 
 function dataTable(t) {
     const old = uiTables[t.id], cols = t.cols.map(c => c.label).join('|');
@@ -207,7 +209,7 @@ function tableHtml(t) {
         <table class="dt keep-table">
             <thead><tr>${t.rank ? '<th scope="col" class="rank"><span class="sr-only">Rank</span></th>' : ''}${head}${opens ? `<th class="chev ${opens}"><span class="sr-only">Details</span></th>` : ''}</tr></thead>
             <tbody>${rows.map(({ row, i }) => `
-                <tr data-row="${i}" class="${opens ? 'opens' : ''}">${t.rank ? `<td class="rank">${i + 1}</td>` : ''}${t.cols.map(c => `<td class="${c.num ? 'num' : ''} ${c.from ? COL_SHOW[c.from] : ''}">${c.html(row, i)}</td>`).join('')}${opens ? `<td class="chev ${opens}"><button type="button" aria-expanded="false" aria-label="Details">${icon('down')}</button></td>` : ''}</tr>`).join('')}
+                <tr data-row="${i}" class="${opens ? `opens ${ROW_FOLD[opens] || ''}` : ''}">${t.rank ? `<td class="rank">${i + 1}</td>` : ''}${t.cols.map(c => `<td class="${c.num ? 'num' : ''} ${c.from ? COL_SHOW[c.from] : ''}">${c.html(row, i)}</td>`).join('')}${opens ? `<td class="chev ${opens}"><button type="button" aria-expanded="false" aria-label="Details">${icon('down')}</button></td>` : ''}</tr>`).join('')}
             </tbody>
         </table>
         ${t.first && total > t.first + 1 ? `<div class="border-t border-line px-4 py-3"><button type="button" data-rows aria-expanded="${!more}" class="btn btn-sm">${more ? `Show all ${total.toLocaleString()}${t.noun ? ` ${t.noun}` : ''}` : 'Show fewer'}</button></div>` : ''}`;
@@ -223,6 +225,7 @@ function tableOpens(t) {
 function toggleTableRow(tr) {
     const t = uiTables[tr.closest('[data-table]').dataset.table], open = !tr.classList.contains('opened');
     const next = tr.nextElementSibling, btn = tr.querySelector('.chev button');
+    if (open && btn && !btn.offsetParent) return; // every column fits on this screen, so there is nothing to open
     if (next && next.classList.contains('detail')) next.remove();
     tr.classList.toggle('opened', open);
     if (btn) btn.setAttribute('aria-expanded', String(open));

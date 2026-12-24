@@ -150,7 +150,7 @@ function renderWrapped() {
                 </div>
                 <div class="flex flex-wrap gap-2">
                     ${sleeperCopyButton(lines.join('\n'), '📋 Copy')}
-                    ${shareUrl ? `<button type="button" onclick="copyAwardLink(event, this)" data-url="${escHtml(shareUrl)}" class="bg-slate-900 border border-slate-700 hover:border-accent rounded-lg px-3 py-1.5 text-xs font-bold text-slate-200">📤 Share card</button>` : ''}
+                    ${shareUrl ? `<button type="button" onclick="copyText(this, this.dataset.url, 'Link copied')" data-url="${escHtml(shareUrl)}" class="btn btn-sm">${icon('link')}<span>Copy card link</span></button>` : ''}
                 </div>
             </div>
             <ul class="text-sm text-slate-300 space-y-0.5">${finishes}</ul>

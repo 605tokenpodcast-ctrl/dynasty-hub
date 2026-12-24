@@ -112,59 +112,12 @@ let recordsDetailStore = [];
 
 function openRecordModal(idx) {
     const d = recordsDetailStore[idx];
-    if (!d) return;
-    document.getElementById('records-modal-title').innerText = `${d.icon} ${d.title}`;
-    document.getElementById('records-modal-blurb').innerText = d.blurb;
-    document.getElementById('records-modal-body').innerHTML = d.entries.map((e, i) => `
-        <div class="flex justify-between items-start gap-4 pt-3 first:pt-0">
-            <div class="flex gap-3">
-                <span class="text-slate-500 font-bold text-xs w-6 text-right pt-0.5">#${i + 1}</span>
-                <div>
-                    <p class="font-bold ${i === 0 ? 'text-accent' : 'text-slate-200'} text-sm">${escHtml(e.name)}</p>
-                    <p class="text-xs text-slate-400">${escHtml(e.detail)}</p>
-                </div>
-            </div>
-            <span class="font-mono font-bold ${i === 0 ? 'text-emerald-400' : 'text-slate-300'} text-sm whitespace-nowrap">${escHtml(e.value)}</span>
-        </div>
-    `).join('') || '<p class="text-xs text-slate-500">Not enough data yet.</p>';
-    document.getElementById('records-modal').classList.remove('hidden');
+    if (d) openPanel({ title: `${d.icon} ${d.title}`, sub: escHtml(d.blurb), body: rankedList(d.entries) });
 }
 
-function closeRecordModal() {
-    document.getElementById('records-modal').classList.add('hidden');
-}
-
-function recordCard(icon, title, blurb, entries) {
-    const idx = recordsDetailStore.push({ icon, title, blurb, entries }) - 1;
-    const top = entries[0];
-    const rest = entries.slice(1, 3);
-    const body = top ? `
-        <div class="space-y-1">
-            <p class="text-2xl font-extrabold text-emerald-400">${escHtml(top.value)}</p>
-            <p class="font-bold text-accent text-sm">${escHtml(top.name)}</p>
-            <p class="text-xs text-slate-400">${escHtml(top.detail)}</p>
-        </div>
-        ${rest.length ? `<div class="pt-3 border-t border-slate-800 space-y-2">${rest.map((e, i) => `
-            <div class="flex justify-between items-start gap-3 text-xs">
-                <div>
-                    <span class="text-slate-500 font-bold mr-1">#${i + 2}</span>
-                    <span class="font-semibold text-slate-200">${escHtml(e.name)}</span>
-                    <p class="text-slate-500 ml-5">${escHtml(e.detail)}</p>
-                </div>
-                <span class="font-mono font-bold text-slate-300 whitespace-nowrap">${escHtml(e.value)}</span>
-            </div>`).join('')}</div>` : ''}
-    ` : `<p class="text-xs text-slate-500">Not enough data yet.</p>`;
-
-    return `
-        <div onclick="openRecordModal(${idx})" class="bg-cardbg border border-slate-700 hover:border-accent rounded-xl p-5 shadow-sm space-y-3 cursor-pointer transition">
-            <div>
-                <h3 class="font-bold text-white">${icon} ${title}</h3>
-                <p class="text-[11px] text-slate-500">${blurb}</p>
-            </div>
-            ${body}
-            ${entries.length > 3 ? `<p class="text-[11px] text-accent font-semibold pt-1">View top ${entries.length} &rarr;</p>` : ''}
-        </div>
-    `;
+function recordCard(emoji, title, blurb, entries) {
+    const idx = recordsDetailStore.push({ icon: emoji, title, blurb, entries }) - 1;
+    return rankCard({ emoji, title, blurb, entries, kind: 'record', idx });
 }
 
 // Record Watch: this season's numbers against the all-time records (same league filter as the Hall of Records).

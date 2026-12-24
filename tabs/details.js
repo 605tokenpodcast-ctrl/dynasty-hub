@@ -1,0 +1,188 @@
+// tabs/details.js: what opens in the details panel (openPanel in ui.js) when a name on any page is tapped: a manager, a
+// league, one team's season, one game or one trade. managerLink, leagueLink, teamLink, gameLink and tradeLink in ui.js
+// make those names.
+// Classic script, loaded after utils.js and before app.js (see index.html). Top-level code here only
+// declares functions/state; calls into app.js functions happen at runtime, after every script has loaded.
+
+// --- Shared pieces ---
+
+const teamRecord = t => fmtRecord(t);
+const winShare = t => t.w + t.l + t.t ? (t.w + t.t / 2) / (t.w + t.l + t.t) : 0;
+
+// How a team's season ended, or where it stands: { text, tag } (tag: a class for the label)
+function teamFinish(st, owner) {
+    const t = st.teams[owner], b = st.bracket;
+    if (st.champ === owner) return { text: '🏆 Champion', tag: 'tag-gold' };
+    if (st.runner === owner) return { text: '🥈 Runner-up', tag: '' };
+    if (st.third === owner) return { text: '🥉 3rd place', tag: '' };
+    if (st.sacko === owner) return { text: '💩 Sacko', tag: 'tag-bad' };
+    if (st.complete) return t.madePlayoffs ? { text: 'Made the playoffs', tag: 'tag-info' } : { text: 'Missed the playoffs', tag: '' };
+    if (!regularSeasonDone(st)) return { text: 'Season under way', tag: '' };
+    if (!b.field.includes(owner)) return { text: 'Missed the playoffs', tag: '' };
+    const lost = b.rounds.find(r => r.out.includes(owner));
+    return lost ? { text: `Out in the ${lost.name.toLowerCase()}`, tag: '' } : { text: 'Still alive', tag: 'tag-good' };
+}
+const finishTag = (st, owner) => { const f = teamFinish(st, owner); return `<span class="tag ${f.tag}">${f.text}</span>`; };
+
+// The newest season of a league that has games
+function newestSeason(league) {
+    return Object.values(buildHubData().seasons).filter(st => st.league === league && st.ranked.some(t => t.w + t.l + t.t))
+        .sort((a, b) => b.season - a.season)[0] || null;
+}
+
+const panelSection = (title, body, note = '') => body ? `<section><h3 class="card-title">${title}</h3>${note ? `<p class="note mt-0.5">${note}</p>` : ''}<div class="mt-3">${body}</div></section>` : '';
+
+// Buttons to the pages that say more: [{ label, run }], run being an onclick that can use this.dataset (data)
+const panelLinks = (data, links) => `<div class="flex flex-wrap gap-2 border-t border-line pt-5">${links.filter(Boolean).map(([label, run]) =>
+    `<button type="button" onclick="${run}"${Object.entries(data).map(([k, v]) => ` data-${k}="${escHtml(v)}"`).join('')} class="btn btn-sm">${label}</button>`).join('')}</div>`;
+
+// --- A manager ---
+function openManager(owner) {
+    const m = searchIndex().managers[owner];
+    if (!m) return;
+    const hub = buildHubData(), c = careerStats(owner), last = Math.max(...m.seasons), newest = Math.max(...Object.values(hub.seasons).map(st => st.season));
+    const now = Object.values(hub.seasons).filter(st => st.season === last && st.teams[owner]).sort((a, b) => a.league.localeCompare(b.league));
+    const tagline = (managerMeta[owner] || {}).tagline;
+    openPanel({
+        title: owner,
+        sub: [tagline ? escHtml(tagline) : '', m.now.size ? `In ${plural(m.now.size, 'league')} now` : `Last played in ${last}`].filter(Boolean).join(' · '),
+        body: `
+            <div class="grid grid-cols-2 gap-2">
+                ${statTile('Titles', c.titles, plural(c.runners, 'runner-up finish', 'runner-up finishes'))}
+                ${statTile('All-time record', fmtRecord(c), `${pct1(c.winPct)} in ${plural(c.seasons, 'league season')}`)}
+                ${statTile('Playoff trips', c.playoffs, `in ${plural(c.done, 'finished season')}`)}
+                ${c.value ? statTile('Team value now', c.value.toLocaleString(), 'players and picks, all leagues') : statTile('Playoff record', `${c.poW}-${c.poL}`, c.sackos ? plural(c.sackos, 'Sacko') : '')}
+            </div>
+            ${panelSection(`${last} season`, `<div class="well divided">${now.map(st => {
+                const t = st.teams[owner];
+                return `<div class="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
+                    <div class="min-w-0"><p class="break-words">${teamLink(st.league, st.season, owner, { label: escHtml(st.league) })}</p>
+                        <p class="note">${teamRecord(t)}, ${ordinalSuffix(t.seed)} of ${st.ranked.length}</p></div>
+                    ${finishTag(st, owner)}
+                </div>`;
+            }).join('')}</div>`, last === newest ? 'Pick a league to see every week.' : '')}
+            ${panelSection('Badges', managerBadgesHtml(owner))}
+            ${managerTimelineHtml(owner)}
+            ${panelSection('Most common opponents', `<div class="well divided">${rivalList(owner).slice(0, 6).map(r => `
+                <div class="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
+                    <button type="button" onclick="goToRivalry(this.dataset.a, this.dataset.b)" data-a="${escHtml(owner)}" data-b="${escHtml(r.owner)}" class="name-link">${escHtml(r.owner)}</button>
+                    <span class="whitespace-nowrap tabular-nums text-slate-300">${fmtRecord(r)}</span>
+                </div>`).join('')}</div>`)}
+            ${panelLinks({ owner }, [
+                m.now.size && ['This week\'s games', 'goToMatchups(this.dataset.owner)'], ['Season Wrapped', 'goToWrapped(this.dataset.owner)'],
+                ['Head-to-Head', 'goToRivalry(this.dataset.owner)'], ['Manager card', 'goToManager(this.dataset.owner)']
+            ])}`
+    });
+}
+
+// --- A league ---
+function openLeague(league) {
+    const st = newestSeason(league);
+    if (!st) return;
+    const rules = leagueRules(league), history = isHistoryOnly(league), belt = computeTitleBelts()[league];
+    const seasons = Object.values(buildHubData().seasons).filter(x => x.league === league).sort((a, b) => b.season - a.season);
+    const champs = seasons.filter(x => x.champ);
+    openPanel({
+        title: league,
+        sub: `${rules.type === 'redraft' ? 'Redraft' : 'Dynasty'} league, ${st.ranked.length} teams, since ${seasons[seasons.length - 1].season}${history ? '. Played on Reality Sports Online: scores and standings only' : ''}`,
+        body: `
+            ${panelSection(`${st.season} standings`, `<div class="card overflow-hidden">${dataTable({
+                id: 'panel-standings', rank: true, rows: st.ranked, cols: [
+                    { label: 'Team', html: t => `${teamLink(league, st.season, t.owner)}<span class="note block sm:hidden">${teamFinish(st, t.owner).text}</span>` },
+                    { label: 'Record', num: true, html: teamRecord },
+                    { label: 'Points', num: true, html: t => Math.round(t.pf).toLocaleString() },
+                    { label: 'Status', from: 'sm', fold: false, html: t => finishTag(st, t.owner) }
+                ]
+            })}</div>`, 'Pick a team to see its season week by week.')}
+            ${panelSection('Champions', champs.length ? moreList('panel-champs', champs, x => `
+                <div class="flex items-center gap-3 px-3 py-2.5 text-sm">
+                    <button type="button" onclick="openSeasonReview(this.dataset.league, ${x.season})" data-league="${escHtml(league)}" class="name-link w-11 shrink-0 tabular-nums">${x.season}</button>
+                    <span class="min-w-0 flex-1 break-words">${managerLink(x.champ)}</span>
+                    <span class="note text-right">${x.runner ? `over ${escHtml(x.runner)}` : ''}</span>
+                </div>`, { first: 6, noun: 'seasons', cls: 'well divided' }) : '', 'Pick a year for the full season review.')}
+            ${belt ? panelSection('Title Belt', `<p class="text-sm text-slate-300">${managerLink(belt.holder.owner)} has held it since ${escHtml(beltWhen(belt.holder.start))}, with ${plural(belt.holder.defenses, 'defense')}.</p>`) : ''}
+            ${panelLinks({ league }, [
+                !history && ['Power Rankings', 'goToLeague(this.dataset.league, \'power\')'], !history && ['Playoff Odds', 'goToLeague(this.dataset.league, \'playoffs\')'],
+                ['Season Review', 'openSeasonReview(this.dataset.league)'], !history && ['Drafts', 'goToLeague(this.dataset.league, \'drafts\')'],
+                ['Records', 'goToLeague(this.dataset.league, \'records\')']
+            ])}`
+    });
+}
+
+// --- One team's season, week by week ---
+function openTeam(league, season, owner) {
+    const st = seasonOf(league, season), t = st && st.teams[owner];
+    if (!t) return;
+    const games = buildHubData().games.filter(g => g.league === league && g.season === season && (g.t1 === owner || g.t2 === owner))
+        .map(g => g.t1 === owner ? { g, mine: g.s1, theirs: g.s2, opp: g.t2 } : { g, mine: g.s2, theirs: g.s1, opp: g.t1 })
+        .sort((a, b) => a.g.weekNum - b.g.weekNum);
+    const playoffStart = playoffStartWeek(league, season), played = games.filter(x => x.g.weekNum < playoffStart).length;
+    const pfRank = [...st.ranked].sort((a, b) => b.pf - a.pf).findIndex(x => x.owner === owner) + 1;
+    const next = matchupGames.filter(g => g.league === league && Number(g.season) === season && !isFinal(g) && (g.o1 === owner || g.o2 === owner)).sort((a, b) => a.week - b.week)[0];
+    openPanel({
+        title: owner,
+        sub: `${leagueLink(league, { cls: 'link' })} · ${season}`,
+        body: `
+            <div class="grid grid-cols-2 gap-2">
+                ${statTile('Record', teamRecord(t), `${ordinalSuffix(t.seed)} of ${st.ranked.length} teams`)}
+                ${statTile('Points per game', played ? (t.pf / played).toFixed(1) : '–', `${pfRank > 1 ? `${ordinalSuffix(pfRank)} most` : 'Most points'} in the league`)}
+            </div>
+            <div class="flex flex-wrap items-center gap-2">${finishTag(st, owner)}${hasMedianGame(league, season) ? '<span class="note">Records include a second result each week, against the league median.</span>' : ''}</div>
+            ${panelSection('Every game', `<div class="card overflow-hidden"><table class="dt keep-table"><tbody>
+                ${games.map(({ g, mine, theirs, opp }) => `<tr>
+                    <td class="w-14 whitespace-nowrap text-slate-400">Wk ${g.weekNum}</td>
+                    <td>${escHtml(opp)}${g.round ? `<span class="note block">${escHtml(g.round)}</span>` : g.weekNum >= playoffStart ? '<span class="note block">Consolation</span>' : ''}</td>
+                    <td class="num whitespace-nowrap">${gameLink(league, season, g.weekNum, owner, `${mine.toFixed(1)} – ${theirs.toFixed(1)}`)}</td>
+                    <td class="w-12 text-right">${resultTag(mine > theirs ? 'W' : mine < theirs ? 'L' : 'T')}</td>
+                </tr>`).join('')}
+                ${next ? `<tr><td class="whitespace-nowrap text-slate-400">Wk ${next.week}</td><td>${escHtml(next.o1 === owner ? next.o2 : next.o1)}</td><td class="num text-slate-400" colspan="2">Up next</td></tr>` : ''}
+            </tbody></table></div>`, isHistoryOnly(league) ? 'Pick a score for more on the game.' : 'Pick a score to see both lineups.')}
+            ${panelLinks({ owner, league }, [['About ' + escHtml(owner), 'openManager(this.dataset.owner)'], ['Season Review', `openSeasonReview(this.dataset.league, ${season})`]])}`
+    });
+}
+
+// --- One game, with both lineups ---
+function openGame(league, season, week, owner) {
+    const g = buildHubData().games.find(x => x.league === league && x.season === season && x.weekNum === week && (x.t1 === owner || x.t2 === owner));
+    if (!g) return;
+    const sides = [{ owner: g.t1, score: g.s1, other: g.s2 }, { owner: g.t2, score: g.s2, other: g.s1 }];
+    if (g.t2 === owner) sides.reverse();
+    sides.forEach(s => { s.lineup = buildHubData().lineups.find(l => l.league === league && l.season === season && l.weekNum === week && l.owner === s.owner); });
+    const [a, b] = sides, series = seriesSummary(pairGames(a.owner, b.owner));
+    const players = list => list.map(p => `
+        <li class="flex items-start gap-1.5 py-1.5 text-[0.8125rem]">
+            <span class="w-7 shrink-0 text-xs leading-5 text-slate-400">${escHtml(p.pos)}</span>
+            <span class="min-w-0 flex-1 break-words">${playerLink(p.name, { cls: 'text-left text-slate-200 hover:text-accent' })}</span>
+            <span class="tabular-nums text-slate-300">${p.pts.toFixed(1)}</span>
+        </li>`).join('');
+    const column = s => !s.lineup ? '<p class="note">No lineup saved.</p>' : `
+        <ul class="divide-y divide-line/60">${players(s.lineup.starters)}</ul>
+        ${s.lineup.bench.length ? `<details class="fold mt-2"><summary>Bench</summary><ul class="divide-y divide-line/60">${players(s.lineup.bench)}</ul></details>` : ''}`;
+    const left = s => s.lineup && s.lineup.optimal > s.score + 0.005 ? `${(s.lineup.optimal - s.score).toFixed(1)} left on the bench` : s.lineup && s.lineup.bench.length ? 'The best possible lineup' : '';
+    openPanel({
+        title: `${a.owner} vs ${b.owner}`,
+        sub: `${leagueLink(league, { cls: 'link' })} · ${season} Week ${week}${g.round ? ` · ${escHtml(g.round)}` : week >= playoffStartWeek(league, season) ? ' · Consolation game' : ''}`,
+        body: `
+            <div class="grid grid-cols-2 gap-2">${sides.map(s => `
+                <div class="stat">
+                    <p class="flex items-center justify-between gap-2 text-sm">${managerLink(s.owner)}${resultTag(s.score > s.other ? 'W' : s.score < s.other ? 'L' : 'T')}</p>
+                    <p class="stat-value ${s.score < s.other ? 'text-slate-400' : ''}">${s.score.toFixed(2)}</p>
+                    ${left(s) ? `<p class="stat-note">${left(s)}</p>` : ''}
+                </div>`).join('')}</div>
+            ${a.lineup || b.lineup ? panelSection('Lineups', `<div class="grid grid-cols-2 gap-4">${sides.map(s => `<div class="min-w-0"><p class="eyebrow break-words">${escHtml(s.owner)}</p>${column(s)}</div>`).join('')}</div>`, 'Pick a player to see every team they have been on.')
+                : `<p class="note">${isHistoryOnly(league) ? 'This league\'s history has scores and standings only, so there are no lineups to show.' : 'No lineups were saved for this game.'}</p>`}
+            <p class="text-sm text-slate-300">${series.n > 1 ? `${escHtml(seriesLead(a.owner, b.owner, series))} in ${series.n} games all time.` : 'The only time they have played.'}</p>
+            ${panelLinks({ a: a.owner, b: b.owner }, [['Their full rivalry', 'goToRivalry(this.dataset.a, this.dataset.b)']])}`
+    });
+}
+
+// --- One trade, with both grades ---
+function openTrade(idx) {
+    const t = buildHubData().trades[idx];
+    if (!t) return;
+    openPanel({
+        title: t.sides.map(sd => sd.owner).join(' and '),
+        sub: `${leagueLink(t.league, { cls: 'link' })} · ${shortDate(t.date)}`,
+        body: tradeCardHtml(t.row, t.league, tradeGradeCell(t.row, t.league, t.ts))
+    });
+}

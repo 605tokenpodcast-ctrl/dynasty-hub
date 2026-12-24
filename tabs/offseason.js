@@ -1,8 +1,8 @@
-// tabs/offseason.js: Offseason home at the top of the Trophy Room tab: champions, countdowns, value risers and fallers, latest trades.
+// tabs/offseason.js: Offseason home, the top of the Home page once the season is over: champions, countdowns, value risers and fallers, latest trades.
 // Classic script, loaded after utils.js and before app.js (see index.html). Top-level code here only
 // declares functions/state; calls into app.js functions happen at runtime, after every script has loaded.
 
-// --- TAB 1: OFFSEASON HOME ---
+// --- HOME: OFFSEASON ---
 const OFFSEASON_MOVERS = 5, OFFSEASON_TRADES = 3;
 let draftDates = null; // league -> { next: { season, status, start }, last: { season, start } }, see loadDraftDates
 
@@ -23,7 +23,6 @@ function offseasonState(now = Date.now()) {
 function renderOffseasonHome() {
     const box = document.getElementById('offseason-home'), state = offseasonState();
     box.classList.toggle('hidden', !state.on);
-    document.getElementById('nav-dashboard').textContent = state.on ? '🏆 Offseason & Trophies' : '🏆 Trophy Room';
     if (!state.on) { box.innerHTML = ''; return; }
     const seasons = Object.values(buildHubData().seasons).filter(st => st.season === state.season && st.ranked.length && (st.champ || !isHistoryOnly(st.league)));
     const crowned = seasons.filter(st => st.champ), kickoff = nflDate(currentOffseasonYear(state), 'kickoff');

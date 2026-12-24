@@ -106,6 +106,7 @@ const RIVAL_COLORS = SERIES_COLORS.slice(0, 2); // manager A blue, manager B ora
 const RIVALRY_TRADES_SHOWN = 5;
 let rivalryRun = 0;         // goes up with every redraw, so slower work for the previous pair stops
 let rivalryChartData = null; // what drawRivalryChart draws: { a, b, games, pick }
+redrawOnResize('h2h', () => drawRivalryChart());
 
 function initH2HDropdowns() {
     const managers = new Set();

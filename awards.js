@@ -1,94 +1,33 @@
 // awards.js: award builders and award display, shared by the Weekly Awards and Annual Awards tabs, Season Review,
 // podcast show notes and the league chatbot.
-//  - awardCard / openAwardModal: the award card + detail modal (owns awardDetailStore)
-//  - awardShareUrl / copyAwardLink: shareable award-card links (AWARD_CARD_ENDPOINT in config.js)
+//  - awardCard / openAwardModal: one award, and its full list in the details panel (owns awardDetailStore)
+//  - awardShareUrl: shareable award-card links (AWARD_CARD_ENDPOINT in config.js)
 //  - Post to Sleeper: paste-ready messages copied to the clipboard (nothing is posted automatically)
 //  - weeklyAwards / annualAwards / careerAwards and their *AwardCards renderers
 // Classic script, loaded after hub-data.js and before tabs/*.js and app.js (see index.html). Top-level code
 // here only declares functions/state; calls into other scripts happen at runtime, after every script has loaded.
 
-// Shared detail modal (same look as the Hall of Records top-10 modal)
-let awardDetailStore = [];
+let awardDetailStore = []; // every award card on the site: { emoji, title, blurb, entries }
 function openAwardModal(idx) {
     const d = awardDetailStore[idx];
-    if (!d) return;
-    document.getElementById('records-modal-title').innerText = `${d.icon} ${d.title}`;
-    document.getElementById('records-modal-blurb').innerText = d.blurb;
-    document.getElementById('records-modal-body').innerHTML = d.entries.map((e, i) => `
-                <div class="flex justify-between items-start gap-4 pt-3 first:pt-0">
-                    <div class="flex gap-3">
-                        <span class="text-slate-500 font-bold text-xs w-6 text-right pt-0.5">#${i + 1}</span>
-                        <div>
-                            <p class="font-bold ${i === 0 ? 'text-accent' : 'text-slate-200'} text-sm">${escHtml(e.name)}</p>
-                            <p class="text-xs text-slate-400">${escHtml(e.detail)}</p>
-                        </div>
-                    </div>
-                    <span class="font-mono font-bold ${i === 0 ? 'text-emerald-400' : 'text-slate-300'} text-sm whitespace-nowrap">${escHtml(e.value)}</span>
-                </div>
-            `).join('') || '<p class="text-xs text-slate-500">Not enough data yet.</p>';
-    document.getElementById('records-modal').classList.remove('hidden');
+    if (d) openPanel({ title: `${d.emoji} ${d.title}`, sub: escHtml(d.blurb), body: rankedList(d.entries) });
 }
 
-// Like recordCard, but with its own detail store so re-rendering the Hall of Records doesn't break it.
-// `share` adds a link that opens a shareable award card (needs AWARD_CARD_ENDPOINT).
-function awardCard(icon, title, blurb, entries, needs, emptyText) {
-    const idx = awardDetailStore.push({ icon, title, blurb, entries }) - 1;
-    const top = entries[0];
-    const rest = entries.slice(1, 3);
-    const empty = `<p class="text-xs text-slate-500">${escHtml(emptyText || 'Not enough data yet.')}${needs ? ' ' + escHtml(needs) : ''}</p>`;
-    const shareLink = top && AWARD_CARD_ENDPOINT
-        ? `<button type="button" onclick="copyAwardLink(event, this)" data-url="${escHtml(awardShareUrl(icon, title, top))}" class="text-[11px] text-slate-400 hover:text-accent font-semibold">📤 Share card</button>` : '';
-    const body = top ? `
-                <div class="space-y-1">
-                    <p class="text-2xl font-extrabold text-emerald-400">${escHtml(top.value)}</p>
-                    <p class="font-bold text-accent text-sm">${escHtml(top.name)}</p>
-                    <p class="text-xs text-slate-400">${escHtml(top.detail)}</p>
-                </div>
-                ${rest.length ? `<div class="pt-3 border-t border-slate-800 space-y-2">${rest.map((e, i) => `
-                    <div class="flex justify-between items-start gap-3 text-xs">
-                        <div>
-                            <span class="text-slate-500 font-bold mr-1">#${i + 2}</span>
-                            <span class="font-semibold text-slate-200">${escHtml(e.name)}</span>
-                            <p class="text-slate-500 ml-5">${escHtml(e.detail)}</p>
-                        </div>
-                        <span class="font-mono font-bold text-slate-300 whitespace-nowrap">${escHtml(e.value)}</span>
-                    </div>`).join('')}</div>` : ''}
-            ` : empty;
-    return `
-                <div onclick="openAwardModal(${idx})" class="bg-cardbg border border-slate-700 hover:border-accent rounded-xl p-5 shadow-sm space-y-3 cursor-pointer transition">
-                    <div>
-                        <h3 class="font-bold text-white">${icon} ${escHtml(title)}</h3>
-                        <p class="text-[11px] text-slate-500">${escHtml(blurb)}</p>
-                    </div>
-                    ${body}
-                    <div class="flex justify-between items-center pt-1">
-                        ${entries.length > 3 ? `<p class="text-[11px] text-accent font-semibold">View top ${entries.length} &rarr;</p>` : '<span></span>'}
-                        ${shareLink}
-                    </div>
-                </div>
-            `;
+// One award (rankCard in ui.js), with a link that shares the winner as a picture (needs AWARD_CARD_ENDPOINT)
+function awardCard(emoji, title, blurb, entries, needs, emptyText) {
+    const idx = awardDetailStore.push({ emoji, title, blurb, entries }) - 1, top = entries[0];
+    return rankCard({
+        emoji, title, blurb, entries, kind: 'award', idx, empty: [emptyText || 'Not enough data yet.', needs].filter(Boolean).join(' '),
+        extra: top && AWARD_CARD_ENDPOINT ? `<button type="button" onclick="copyText(this, this.dataset.url, 'Link copied')" data-url="${escHtml(awardShareUrl(emoji, title, top))}" title="Copy a link that shows this award as a picture" class="btn btn-quiet btn-sm -mr-3">${icon('share')}<span>Share</span></button>` : ''
+    });
 }
 
 // --- SHAREABLE AWARD CARDS ---
 // AWARD_CARD_ENDPOINT: moved to config.js
+// Pasted into a group chat, the link shows the award as a picture
 function awardShareUrl(icon, title, entry) {
     const qs = new URLSearchParams({ icon, title, name: entry.name, value: entry.value, detail: entry.detail || '' });
     return `${AWARD_CARD_ENDPOINT}/share?${qs}`;
-}
-// Copies the share link; pasted into a group chat it previews as the award card image.
-async function copyAwardLink(event, btn) {
-    event.stopPropagation();
-    const url = btn.dataset.url;
-    try {
-        await navigator.clipboard.writeText(url);
-    } catch (e) {
-        window.prompt('Copy this link:', url);
-        return;
-    }
-    const label = btn.textContent;
-    btn.textContent = '✓ Link copied';
-    btn.classList.add('text-emerald-400');
-    setTimeout(() => { btn.textContent = label; btn.classList.remove('text-emerald-400'); }, 2000);
 }
 
 // --- POST TO SLEEPER ---
@@ -133,22 +72,7 @@ function fetchGazette(league, season) {
 
 function sleeperCopyButton(text, label) {
     const idx = sleeperPostStore.push(text) - 1;
-    return `<button type="button" onclick="copySleeperPost(this, ${idx})" class="bg-slate-900 border border-slate-700 hover:border-accent rounded-lg px-3 py-1.5 text-xs font-bold text-slate-200">${label}</button>`;
-}
-
-async function copySleeperPost(btn, idx) {
-    const text = sleeperPostStore[idx];
-    if (!text) return;
-    try {
-        await navigator.clipboard.writeText(text);
-    } catch (e) {
-        window.prompt('Copy this message:', text);
-        return;
-    }
-    const label = btn.textContent;
-    btn.textContent = '✓ Copied, now paste it in Sleeper';
-    btn.classList.add('text-emerald-400');
-    setTimeout(() => { btn.textContent = label; btn.classList.remove('text-emerald-400'); }, 2500);
+    return `<button type="button" onclick="copyText(this, sleeperPostStore[${idx}], 'Copied. Now paste it in Sleeper')" class="btn btn-sm">${icon('copy')}<span>${label}</span></button>`;
 }
 
 function renderSleeperPosts(league, season, week) {
@@ -162,26 +86,26 @@ function renderSleeperPosts(league, season, week) {
     if (!names.length) { box.classList.add('hidden'); box.innerHTML = ''; return; }
     box.classList.remove('hidden');
     box.innerHTML = `
-                <div>
-                    <h3 class="font-bold text-white">📲 Post to Sleeper • ${season} Week ${week}</h3>
-                    <p class="text-[11px] text-slate-500">Copy a message, open the league, and paste it into the league chat.</p>
-                </div>
-                <div class="divide-y divide-slate-800">${names.map((lg, i) => {
+        <div>
+            <h2 class="section-title">Post to Sleeper: ${season} Week ${week}</h2>
+            <p class="section-sub">Copy a message, open the league and paste it into the league chat.</p>
+        </div>
+        <div class="divided">${names.map((lg, i) => {
             const id = leagueRules(lg).id;
             const awards = sleeperAwardsText(lg, season, week);
-            return `<div class="py-2 flex flex-wrap items-center gap-2">
-                        <span class="font-bold text-accent text-sm w-full sm:w-auto sm:mr-auto">${escHtml(lg)}</span>
-                        ${awards ? sleeperCopyButton(awards, '📋 Copy awards') : '<span class="text-xs text-slate-500">No awards yet</span>'}
-                        <span id="sleeper-gazette-${i}"></span>
-                        ${id ? `<a href="https://sleeper.com/leagues/${encodeURIComponent(id)}" target="_blank" rel="noopener" class="text-xs font-bold text-slate-400 hover:text-accent">Open in Sleeper ↗</a>` : ''}
-                    </div>`;
+            return `<div class="flex flex-wrap items-center gap-2 py-3">
+                <p class="w-full font-semibold sm:mr-auto sm:w-auto">${leagueLink(lg)}</p>
+                ${awards ? sleeperCopyButton(awards, 'Copy awards') : '<span class="text-sm text-slate-400">No awards yet</span>'}
+                <span id="sleeper-gazette-${i}"></span>
+                ${id ? `<a href="https://sleeper.com/leagues/${encodeURIComponent(id)}" target="_blank" rel="noopener" class="btn btn-quiet btn-sm">Open in Sleeper${icon('external')}</a>` : ''}
+            </div>`;
         }).join('')}</div>`;
     names.forEach((lg, i) => {
         fetchGazette(lg, season).then(list => {
             if (token !== sleeperPostsToken) return;
             const article = list.find(a => Number(a.week) === week);
             const slot = document.getElementById(`sleeper-gazette-${i}`);
-            if (article && slot) slot.innerHTML = sleeperCopyButton(sleeperGazetteText(lg, season, article), '📰 Copy Gazette');
+            if (article && slot) slot.innerHTML = sleeperCopyButton(sleeperGazetteText(lg, season, article), 'Copy Gazette');
         });
     });
 }

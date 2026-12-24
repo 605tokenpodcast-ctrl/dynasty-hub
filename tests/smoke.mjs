@@ -403,17 +403,21 @@ try {
     ['league-selector', 'luck-league-filter', 'records-league-filter', 'review-league', 'awardcenter-league', 'weeklyawards-league', 'analytics-league']
       .forEach(id => { if (listed(id) !== names.length) bad.push(`missing from ${id}`); });
     if (podcastLeagues().some(isHistoryOnly)) bad.push('in the podcast show notes');
-    if (!/7 Active Leagues/.test(text('sync-banner')) || !/3 RSO/.test(text('sync-banner'))) bad.push(`banner says "${text('sync-banner')}"`);
+    if (!/7 active leagues/i.test(text('sync-banner')) || !/3 RSO/.test(text('sync-banner'))) bad.push(`banner says "${text('sync-banner')}"`);
     document.getElementById('power-mode').value = 'weekly';
     switchTab('power'); onPowerModeChange(); await wait();
     if (text('power-rankings-container').includes(lg)) bad.push('in the weekly power rankings');
     document.getElementById('records-league-filter').value = 'ALL';
     switchTab('records'); renderRecords(); await wait();
     if (text('records-watch').includes(lg)) bad.push('in the all-league Record Watch');
-    // Dashboard card: opens the league's Season in Review, the page with its standings
-    switchTab('dashboard'); await wait();
-    [...document.querySelectorAll('#dashboard-leagues-grid > div')].find(c => c.innerText.includes(lg)).click(); await wait();
-    if (currentActiveTab !== 'review' || document.getElementById('review-league').value !== lg) bad.push(`dashboard card opened ${currentActiveTab} for ${document.getElementById('review-league').value}`);
+    // Home: a league's card opens its details, and from there its Season Review
+    switchTab('home'); await wait();
+    const panel = document.getElementById('panel'), button = (box, label) => [...box.querySelectorAll('button')].find(b => b.innerText.includes(label));
+    button(document.getElementById('dashboard-leagues-grid'), lg).click(); await wait();
+    if (!panel.open || text('panel-title') !== lg || !/standings/.test(text('panel-body'))) bad.push(`the card on Home opened "${text('panel-title')}"`);
+    if (button(panel, 'Power Rankings') || button(panel, 'Playoff Odds')) bad.push('its details link to pages it is not on');
+    button(panel, 'Season Review').click(); await wait();
+    if (panel.open || currentActiveTab !== 'review' || document.getElementById('review-league').value !== lg) bad.push(`its Season Review button opened ${currentActiveTab} for ${document.getElementById('review-league').value}`);
     if (/Coach of the Year|Season MVP|Trades \(/.test(text('review-content'))) bad.push('season review shows lineup or trade sections');
     if (!/🎟️ Playoffs/.test(text('review-content'))) bad.push('season review does not show who made the playoffs');
     if (!/last playoff spot goes to the most points/.test(text('review-content'))) bad.push('season review does not explain the last playoff spot');

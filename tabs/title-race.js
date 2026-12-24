@@ -234,6 +234,7 @@ function setRaceMode(mode) {
     drawTitleRace();
 }
 
+redrawOnResize('playoffs', () => drawTitleRace());
 function drawTitleRace() {
     const box = document.getElementById('race-chart'), r = race.data;
     if (!box || !r) return;

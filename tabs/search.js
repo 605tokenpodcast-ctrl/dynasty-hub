@@ -5,7 +5,7 @@
 // --- SEARCH ---
 // Extra words that should find a tab, on top of its name in the menu
 const SEARCH_TAB_WORDS = {
-    dashboard: 'home championships titles champions podium', power: 'rankings strength team value stock chart risers fallers ktc',
+    home: 'start front page overview dashboard standings leagues latest trades this week', dashboard: 'championships titles champions podium trophies', power: 'rankings strength team value stock chart risers fallers ktc',
     owners: 'owners profiles badges career timeline', exposure: 'who owns rostered shares', journey: 'player history who had',
     weeklyawards: 'toilet bowl belt upset blunder sleeper post', awardcenter: 'best coach fraud cinderella mvp elo career season',
     awards: 'bench blunders high scores', analytics: 'elo schedule swap consistency contender rebuilder lineup iq best ball waiver faab pickups',
@@ -17,29 +17,29 @@ const SEARCH_TAB_WORDS = {
 
 // Sections inside a tab that people look for by name: [tab, element to scroll to, label, extra words]
 const SEARCH_SECTIONS = [
-    ['dashboard', 'offseason-home', '🏖️ Offseason Home', 'countdown rookie draft date nfl draft kickoff champions risers fallers latest trades'],
-    ['dashboard', 'title-belt-grid', '🥊 The Title Belt', 'lineal belt holder defenses'],
-    ['dashboard', 'sacko-wall', '💩 Sacko Hall of Shame', 'last place'],
-    ['awardcenter', 'overall-coach', '🧠 Overall Best Coach', 'coach of the year award formula'],
-    ['awardcenter', 'regular-coach', '📋 Regular Season Coach', 'coach of the year award'],
-    ['awardcenter', 'award-history', '📜 Award History', 'past winners who won every year season champion sacko most wins'],
-    ['awardcenter', 'career-awards-grid', '🏛️ Career Awards', 'ice veins trade shark iron man all time'],
-    ['analytics', 'elo-chart', '📊 Elo Ratings', 'rating strength all time'],
-    ['analytics', 'schedule-swap', '🔀 Schedule Swap', 'what if'],
-    ['analytics', 'best-ball', '🎱 Best-Ball What If', 'optimal lineups'],
-    ['analytics', 'pickup-report', '🎣 Waiver Wire & FAAB Report', 'pickups budget'],
-    ['drafts', 'drafts-skill', '🧠 Drafting Skill Leaderboard', 'best drafter'],
-    ['drafts', 'drafts-hit-rates', '🎯 Rookie Pick Hit Rates', 'busts hits'],
-    ['playoffs', 'title-race', '🏁 Title Race replay', 'odds by week chart collapse comeback season'],
-    ['records', 'records-watch', '👀 Record Watch', 'records in danger'],
-    ['records', 'bench-regret', '😱 Bench Regret Hall', 'left on the bench playoff losses optimal lineup']
+    ['home', 'offseason-home', 'Offseason home', 'countdown rookie draft date nfl draft kickoff champions risers fallers latest trades'],
+    ['dashboard', 'title-belt-grid', 'The Title Belt', 'lineal belt holder defenses'],
+    ['dashboard', 'sacko-wall', 'The Sacko', 'last place'],
+    ['awardcenter', 'overall-coach', 'Overall Best Coach', 'coach of the year award formula'],
+    ['awardcenter', 'regular-coach', 'Regular Season Coach', 'coach of the year award'],
+    ['awardcenter', 'award-history', 'Past award winners', 'award history past winners who won every year season champion sacko most wins'],
+    ['awardcenter', 'career-awards-grid', 'Career awards', 'ice veins trade shark iron man all time'],
+    ['analytics', 'elo-chart', 'Elo ratings', 'rating strength all time'],
+    ['analytics', 'schedule-swap', 'Schedule swap', 'what if'],
+    ['analytics', 'best-ball', 'Best-ball standings', 'optimal lineups what if'],
+    ['analytics', 'pickup-report', 'Waiver wire', 'pickups budget faab report'],
+    ['drafts', 'drafts-skill', 'Best drafters', 'drafting skill leaderboard'],
+    ['drafts', 'drafts-hit-rates', 'Rookie pick hit rates', 'busts hits'],
+    ['playoffs', 'title-race', 'Title race replay', 'odds by week chart collapse comeback season'],
+    ['records', 'records-watch', 'Record watch', 'records in danger'],
+    ['records', 'bench-regret', 'Bench regrets', 'hall left on the bench playoff losses optimal lineup']
 ];
 
 let searchIndexCache = null;
 let searchResults = [];   // what is on screen: [{ ref, icon, title, sub, go, links: [{ label, go }] }]
 let searchActive = 0;
 let searchOpener = null;  // what had focus before the box opened
-let searchBack = null;    // Android's back button closes the box instead of leaving the page (where the browser supports it)
+let searchBack = null;    // from closeOnBack (ui.js): the back button closes the box
 
 // Managers, leagues, pages and everyone on a roster now. Players from the past are added a moment later
 // (searchHistoryNames), so opening the box never waits for them.
@@ -83,10 +83,10 @@ function searchIndex() {
         }
         leagues.push(at);
     });
-    const nav = [...document.querySelectorAll('#main-nav button[id^="nav-"]')].map(b => ({ tab: b.id.slice(4), label: b.textContent.trim() }));
+    const nav = [...document.querySelectorAll('#main-nav [id^="nav-"]')].map(a => ({ tab: a.dataset.go, label: a.textContent.trim() }));
     const pages = nav.map(n => ({ ...n, el: '', key: searchKey(n.label), words: searchKey(SEARCH_TAB_WORDS[n.tab]) }))
         .concat(SEARCH_SECTIONS.filter(([, el]) => el !== 'offseason-home' || offseasonState().on).map(([tab, el, label, words]) => ({ tab, el, label, key: searchKey(label), words: searchKey(words), under: (nav.find(n => n.tab === tab) || {}).label })));
-    if (!isInstalled()) pages.push({ tab: '', el: 'install', label: '📲 Install as an app', key: 'install as an app', words: 'download home screen offline phone', note: 'opens full screen and works without a connection', go: installApp });
+    if (!isInstalled()) pages.push({ tab: '', el: 'install', label: 'Install as an app', key: 'install as an app', words: 'download home screen offline phone', note: 'opens full screen and works without a connection', go: installApp });
     return (searchIndexCache = { managers, players, leagues, pages, history: false });
 }
 
@@ -120,8 +120,8 @@ function searchHistoryNames(done) {
 function spotlight(el) {
     if (!el) return window.scrollTo(0, 0);
     requestAnimationFrame(() => {
-        const header = document.querySelector('header');
-        const top = el.getBoundingClientRect().top + window.scrollY - (header ? header.offsetHeight : 0) - 16;
+        const header = document.querySelector('header'), stuck = getComputedStyle(header).position === 'sticky' ? header.offsetHeight : 0; // on a phone it scrolls away
+        const top = el.getBoundingClientRect().top + window.scrollY - stuck - 16;
         window.scrollTo(0, Math.max(0, top));
         el.classList.add('ring-2', 'ring-accent', 'ring-offset-4', 'ring-offset-darkbg');
         setTimeout(() => el.classList.remove('ring-2', 'ring-accent', 'ring-offset-4', 'ring-offset-darkbg'), 2200);
@@ -129,6 +129,11 @@ function spotlight(el) {
 }
 
 function goToPage(tab, elementId = '') {
+    if (!Object.keys(globalMasterData).length) { // still loading: initApp opens the page the address names
+        window.history.replaceState(null, '', `?tab=${tab}`);
+        toggleNavMenu(false);
+        return markMenu(tab);
+    }
     switchTab(tab);
     spotlight(elementId ? document.getElementById(elementId) : null);
 }
@@ -180,24 +185,22 @@ function goToWrapped(owner) {
 
 // --- What a search finds ---
 
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-
 function managerResult(m) {
     const last = Math.max(...m.seasons, 0), playing = m.now.size > 0;
     return {
-        ref: `manager:${m.owner}`, icon: '👔', title: m.owner,
-        sub: [playing ? `${plural(m.now.size, 'league')} now` : last ? `Last played in ${last}` : '', m.titles ? `🏆 ${plural(m.titles, 'title')}` : '', m.via ? `team name: ${m.via}` : ''].filter(Boolean).join(' · '),
+        ref: `manager:${m.owner}`, icon: 'user', title: m.owner,
+        sub: [playing ? `${plural(m.now.size, 'league')} now` : last ? `Last played in ${last}` : '', m.titles ? plural(m.titles, 'title') : '', m.via ? `team name: ${m.via}` : ''].filter(Boolean).join(' · '),
         go: () => goToManager(m.owner),
-        links: [playing && { label: '🏈 Matchups', go: () => goToMatchups(m.owner) },
-            { label: '⚔️ Rivalries', go: () => goToRivalry(m.owner) },
-            { label: '🎁 Wrapped', go: () => goToWrapped(m.owner) }].filter(Boolean)
+        links: [playing && { label: 'Matchups', go: () => goToMatchups(m.owner) },
+            { label: 'Head-to-Head', go: () => goToRivalry(m.owner) },
+            { label: 'Season Wrapped', go: () => goToWrapped(m.owner) }].filter(Boolean)
     };
 }
 
 function playerResult(p) {
     const owners = [...new Set(p.teams.map(t => t.owner))];
     return {
-        ref: `player:${normalizePlayerName(p.name)}`, icon: '🏈', title: p.name,
+        ref: `player:${normalizePlayerName(p.name)}`, icon: 'football', title: p.name,
         sub: [[p.pos, p.nfl].filter(Boolean).join(' · '), p.teams.length ? `on ${plural(p.teams.length, 'roster')}: ${owners.slice(0, 3).join(', ')}${owners.length > 3 ? ` +${owners.length - 3}` : ''}` : 'not rostered now'].filter(Boolean).join(' · '),
         go: () => goToPlayer(p.name), links: []
     };
@@ -206,21 +209,21 @@ function playerResult(p) {
 function leagueResult(l) {
     const champ = [...l.titles].sort((a, b) => b[0] - a[0])[0], history = isHistoryOnly(l.league); // no rosters, drafts or odds to show
     return {
-        ref: `league:${l.league}`, icon: '🏟️', title: l.league,
-        sub: [`${history ? 'RSO, ' : ''}${leagueRules(l.league).type === 'redraft' ? 'Redraft' : 'Dynasty'}, ${plural(l.teams, 'team')}`, champ ? `🏆 ${champ[0]}: ${champ[1]}` : ''].filter(Boolean).join(' · '),
+        ref: `league:${l.league}`, icon: 'trophy', title: l.league,
+        sub: [`${history ? 'RSO, ' : ''}${leagueRules(l.league).type === 'redraft' ? 'Redraft' : 'Dynasty'}, ${plural(l.teams, 'team')}`, champ ? `${champ[0]} champion: ${champ[1]}` : ''].filter(Boolean).join(' · '),
         go: () => goToLeague(l.league, history ? 'review' : 'power'),
-        links: [!history && { label: '📰 Season Review', go: () => goToLeague(l.league, 'review') }, !history && { label: '🎲 Playoff Odds', go: () => goToLeague(l.league, 'playoffs') },
-            !history && { label: '📋 Drafts', go: () => goToLeague(l.league, 'drafts') }, { label: '🏅 Records', go: () => goToLeague(l.league, 'records') }].filter(Boolean)
+        links: [!history && { label: 'Season Review', go: () => goToLeague(l.league, 'review') }, !history && { label: 'Playoff Odds', go: () => goToLeague(l.league, 'playoffs') },
+            !history && { label: 'Drafts', go: () => goToLeague(l.league, 'drafts') }, { label: 'Records', go: () => goToLeague(l.league, 'records') }].filter(Boolean)
     };
 }
 
 function pageResult(p) {
-    return { ref: `page:${p.tab}:${p.el}`, icon: '📄', title: p.label, sub: p.note || (p.under ? `on ${p.under}` : ''), go: p.go || (() => goToPage(p.tab, p.el)), links: [] };
+    return { ref: `page:${p.tab}:${p.el}`, icon: 'right', title: p.label, sub: p.note || (p.under ? `on ${p.under}` : ''), go: p.go || (() => goToPage(p.tab, p.el)), links: [] };
 }
 
 function rivalryResult(a, b) {
     const h = headToHead(a, b);
-    return { ref: `rivalry:${a}||${b}`, icon: '⚔️', title: `${a} vs ${b}`, sub: h.w + h.l + h.t ? `${fmtRecord(h)} all time` : 'never met', go: () => goToRivalry(a, b), links: [] };
+    return { ref: `rivalry:${a}||${b}`, icon: 'swords', title: `${a} vs ${b}`, sub: h.w + h.l + h.t ? `${fmtRecord(h)} all time` : 'never met', go: () => goToRivalry(a, b), links: [] };
 }
 
 // A player's best trade value in the leagues that roster them, worked out the first time it's needed
@@ -310,23 +313,23 @@ function renderSearch() {
         const n = i++;
         return `
             <div>
-                <button type="button" role="option" id="search-option-${n}" onclick="pickSearch(${n})" class="w-full flex items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-slate-700/60">
-                    <span class="w-6 text-center text-lg shrink-0" aria-hidden="true">${r.icon}</span>
+                <button type="button" role="option" id="search-option-${n}" onclick="pickSearch(${n})" class="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-raised">
+                    <span class="flex w-7 shrink-0 justify-center text-slate-400">${icon(r.icon)}</span>
                     <span class="min-w-0 flex-1">
-                        <span class="block font-bold text-white truncate">${escHtml(r.title)}</span>
-                        ${r.sub ? `<span class="block text-xs text-slate-400 truncate">${escHtml(r.sub)}</span>` : ''}
+                        <span class="block truncate font-semibold text-white">${escHtml(r.title)}</span>
+                        ${r.sub ? `<span class="block truncate text-[0.8125rem] text-slate-400">${escHtml(r.sub)}</span>` : ''}
                     </span>
                 </button>
-                ${r.links.length && n < 3 ? `<div class="flex flex-wrap gap-1.5 pl-11 pb-2">${r.links.map((l, j) => `<button type="button" onclick="pickSearch(${n}, ${j})" class="bg-slate-900 border border-slate-700 hover:border-accent rounded-full px-3 py-1.5 text-xs font-semibold text-slate-200">${l.label}</button>`).join('')}</div>` : ''}
+                ${r.links.length && n < 3 ? `<div class="flex flex-wrap gap-1.5 pb-2 pl-12">${r.links.map((l, j) => `<button type="button" onclick="pickSearch(${n}, ${j})" class="rounded-full border border-line bg-well px-3 py-1.5 text-[0.8125rem] font-medium text-slate-200 hover:border-slate-500">${l.label}</button>`).join('')}</div>` : ''}
             </div>`;
     };
     const chip = r => {
         const n = i++;
-        return `<button type="button" role="option" id="search-option-${n}" onclick="pickSearch(${n})" class="bg-slate-900 border border-slate-700 hover:border-accent rounded-full px-3 py-1.5 text-xs font-semibold text-slate-200">${escHtml(r.title)}</button>`;
+        return `<button type="button" role="option" id="search-option-${n}" onclick="pickSearch(${n})" class="rounded-full border border-line bg-well px-3 py-1.5 text-[0.8125rem] font-medium text-slate-200 hover:border-slate-500">${escHtml(r.title)}</button>`;
     };
     document.getElementById('search-results').innerHTML = groups.map(g => `
         <div role="group" aria-label="${escHtml(g.name)}" class="space-y-1">
-            <p class="px-2 pt-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">${escHtml(g.name)}</p>
+            <p class="eyebrow px-2 pb-1 pt-2">${escHtml(g.name)}</p>
             ${!typed ? `<div class="flex flex-wrap gap-1.5 px-2 pb-1">${g.items.map(chip).join('')}</div>` : g.items.map(row).join('')}
         </div>`).join('') || `<p class="px-2 py-6 text-center text-sm text-slate-400">Nothing matches "${escHtml(text.trim())}". Try a manager, a player, a league or a page name.</p>`;
     markSearchActive(typed);
@@ -338,7 +341,7 @@ function markSearchActive(on = true) {
     document.querySelectorAll('#search-results [role="option"]').forEach((el, n) => {
         const me = on && n === searchActive;
         el.setAttribute('aria-selected', String(me));
-        el.classList.toggle(el.classList.contains('rounded-full') ? 'border-accent' : 'bg-slate-700/60', me);
+        el.classList.toggle(el.classList.contains('rounded-full') ? 'border-accent' : 'bg-raised', me);
         if (me) { input.setAttribute('aria-activedescendant', el.id); el.scrollIntoView({ block: 'nearest' }); }
     });
     if (!on) input.removeAttribute('aria-activedescendant');
@@ -348,11 +351,12 @@ function openSearch() {
     if (!Object.keys(globalMasterData).length) return; // still loading
     const modal = document.getElementById('search-modal'), input = document.getElementById('search-input');
     if (!modal.classList.contains('hidden')) return;
-    searchOpener = document.activeElement;
+    closePanel();
     toggleNavMenu(false);
+    searchOpener = document.activeElement;
     input.value = '';
     modal.classList.remove('hidden');
-    if (window.CloseWatcher) { searchBack = new CloseWatcher(); searchBack.onclose = closeSearch; }
+    searchBack = closeOnBack(closeSearch);
     fitSearchPanel();
     renderSearch();
     document.getElementById('search-results').scrollTop = 0;
@@ -364,8 +368,7 @@ function closeSearch() {
     const modal = document.getElementById('search-modal');
     if (!modal || modal.classList.contains('hidden')) return;
     modal.classList.add('hidden');
-    if (searchBack) searchBack.destroy();
-    searchBack = null;
+    searchBack();
     if (searchOpener && searchOpener.focus) searchOpener.focus({ preventScroll: true });
     searchOpener = null;
 }

@@ -9,7 +9,7 @@ import { join, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const TYPES = { '.html': 'text/html', '.css': 'text/css', '.json': 'application/json', '.js': 'text/javascript', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const TYPES = { '.html': 'text/html', '.css': 'text/css', '.json': 'application/json', '.js': 'text/javascript', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 const read = path => readFileSync(join(ROOT, path), 'utf8');
 const failures = [];
 const check = (ok, problem) => { if (!ok) failures.push(problem); };
@@ -69,7 +69,8 @@ try {
   }, base);
   const waitForKept = async v => { for (let i = 0; i < 100; i++) { if (await keptVersion() === v) return true; await page.waitForTimeout(100); } return false; };
   const keptFiles = () => page.evaluate(async () => (await (await caches.open('dynasty-hub-1')).keys()).map(r => r.url));
-  const banner = () => page.locator('#sync-banner').innerText();
+  const banner = () => page.locator('#offline-note').innerText();
+  const trophies = async () => { await page.evaluate(() => switchTab('dashboard')); return page.locator('#trophy-room-grid').innerText(); };
   const note = () => page.evaluate(() => (document.getElementById('app-note') || {}).innerText || '');
   const waitForNote = text => page.waitForFunction(t => ((document.getElementById('app-note') || {}).innerText || '').includes(t), text, { timeout: 5000 }).then(() => true, () => false);
 
@@ -77,9 +78,10 @@ try {
   check(await visit(), 'the page did not open');
   const shipped = html.match(/app\.js\?v=([\w-]+)/)[1];
   check(await waitForKept(shipped), 'the first visit did not keep an offline copy');
-  const needed = [...html.matchAll(/(?:src|href)="((?!https?:|\?)[^"]+\.(?:js|css|json|svg|png)[^"]*)"/g)].map(m => m[1]).concat(dataFiles), files = await keptFiles();
+  const needed = [...html.matchAll(/(?:src|href)="((?!https?:|\?)[^"]+\.(?:js|css|json|svg|png|woff2)[^"]*)"/g)].map(m => m[1]).concat(dataFiles), files = await keptFiles();
   needed.forEach(f => check(files.includes(base + f), `${f} is missing from the offline copy`));
-  const online = { banner: await banner(), text: await page.locator('#trophy-room-grid').innerText() };
+  const online = { banner: await banner(), text: await trophies() };
+  check(!online.banner, `the page says it is offline with a connection: "${online.banner}"`);
 
   // No connection: everything opens and says how old the copy is, straight from a link into the site too
   mode = 'down';
@@ -90,8 +92,7 @@ try {
     await page.waitForTimeout(50);
     check((await page.locator(`#tab-${tab}`).innerText()).trim().length >= 50, `tab "${tab}" is empty without a connection`);
   }
-  await page.evaluate(() => switchTab('dashboard'));
-  check(await page.locator('#trophy-room-grid').innerText() === online.text, 'the Trophy Room is different without a connection');
+  check(await trophies() === online.text, 'the Trophy Room is different without a connection');
 
   // The connection comes back: offers to refresh, and the refresh shows the live page again
   mode = 'up';

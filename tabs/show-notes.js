@@ -241,15 +241,16 @@ function openShowNotes() {
     const season = showNotesSeason();
     const weeks = showNotesWeeks(season);
     sel.innerHTML = weeks.length
-        ? weeks.slice().reverse().map(w => `<option value="${w}">${season} Week ${w}</option>`).join('')
+        ? weeks.slice().reverse().map(w => `<option value="${w}">Week ${w}, ${season}</option>`).join('')
         : '<option value="0">Offseason</option>';
     sel.dataset.season = season;
-    document.getElementById('notes-modal').classList.remove('hidden');
+    closePanel();
+    document.getElementById('notes-modal').showModal();
     renderShowNotes();
 }
 
 function closeShowNotes() {
-    document.getElementById('notes-modal').classList.add('hidden');
+    document.getElementById('notes-modal').close();
     showNotesToken++;
 }
 
@@ -287,7 +288,7 @@ function renderShowNotes() {
     showNotesStore.header = header;
     body.innerHTML = sections.length
         ? sections.map((s, i) => notesSectionHtml(i, s.title, s.lines)).join('')
-        : '<p class="text-sm text-slate-400">Nothing to talk about yet for this week.</p>';
+        : emptyNote('Nothing to talk about yet for this week.');
 
     // The Gazette's lead for the week, added to each league as it arrives
     if (!week) return;
@@ -313,16 +314,6 @@ function showNotesText(idx) {
     return `🎙️ ${showNotesStore.header}\n\n${showNotesStore.map(one).join('\n\n')}`;
 }
 
-async function copyShowNotes(btn, idx) {
-    if (!showNotesStore.length) return;
-    const text = showNotesText(idx);
-    try {
-        await navigator.clipboard.writeText(text);
-    } catch (e) {
-        window.prompt('Copy the show notes:', text);
-        return;
-    }
-    const label = btn.textContent;
-    btn.textContent = '✅ Copied';
-    setTimeout(() => { btn.textContent = label; }, 1500);
+function copyShowNotes(btn, idx) {
+    if (showNotesStore.length) copyText(btn, showNotesText(idx));
 }

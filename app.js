@@ -17,7 +17,7 @@ let globalMasterData = {};
         // Leagues without a sync (rso_history.json, from scripts/build_rso.py): league name -> rows, added by initApp
         let historyOnlyLeagues = {};
         let currentLeagueFilter = 'all';
-        let currentActiveTab = 'dashboard';
+        let currentActiveTab = 'home';
         let lineageOnlyMode = false;
 
         // Manager aliases (aliasOverrides, exactAliases): moved to values.js; the loader below fills them
@@ -99,9 +99,11 @@ window.addEventListener('DOMContentLoaded', async () => {
                     throw new Error('Could not fetch sleeper_leagues_master.json');
                 }
             } catch (err) {
-                console.warn('Auto-load fallback triggered:', err);
-                document.getElementById('loading-title').innerText = "Manual Upload Required";
-                document.getElementById('loading-desc').innerText = "Couldn't auto-fetch JSON from server. Please select your file below:";
+                console.warn('The league data did not load:', err);
+                document.getElementById('loading-title').textContent = "The league data didn't load";
+                document.getElementById('loading-desc').textContent = 'Check your connection and try again.';
+                document.getElementById('loading-mark').classList.remove('animate-pulse');
+                document.getElementById('loading-failed').hidden = false;
             }
         });
 
@@ -115,18 +117,29 @@ window.addEventListener('DOMContentLoaded', async () => {
                     globalMasterData = JSON.parse(e.target.result);
                     initApp();
                 } catch (err) {
-                    alert('Invalid JSON file format.');
+                    document.getElementById('loading-desc').textContent = "That file isn't a copy of the league data. Try another one.";
                 }
             };
             reader.readAsText(file);
         });
 
+        // The menu on tablets (a drawer) and phones (a sheet). On a wide screen it's always there
+        let releaseMenuBack = null;
         function toggleNavMenu(force) {
-            const nav = document.getElementById('main-nav');
-            const btn = document.getElementById('nav-toggle');
-            if (!nav || !btn) return;
+            const nav = document.getElementById('main-nav'), was = nav.classList.contains('open');
             const open = nav.classList.toggle('open', force);
-            btn.setAttribute('aria-expanded', String(open));
+            if (open === was) return;
+            document.getElementById('nav-backdrop').hidden = !open;
+            document.documentElement.classList.toggle('overflow-hidden', open); // the page behind it stays put
+            const toggles = ['nav-toggle', 'nav-toggle-phone'].map(id => document.getElementById(id));
+            toggles.forEach(btn => btn.setAttribute('aria-expanded', String(open)));
+            if (open) {
+                releaseMenuBack = closeOnBack(() => toggleNavMenu(false));
+                (nav.querySelector('.nav-item[aria-current]') || nav.querySelector('.nav-item')).focus({ preventScroll: true });
+            } else {
+                releaseMenuBack();
+                if (nav.contains(document.activeElement)) (toggles.find(btn => btn.offsetParent) || document.body).focus({ preventScroll: true });
+            }
         }
 
         // Phones show wide tables as one card per row: each cell gets its column name as a label.
@@ -174,30 +187,19 @@ window.addEventListener('DOMContentLoaded', async () => {
         // switchTab() shows a tab and renders it lazily via TAB_RENDERERS (see "4. TAB RENDERERS").
         // =============================================================================
 
+        // Every page: the elements in index.html whose id starts with "tab-"
+        const PAGES = [...document.querySelectorAll('[id^="tab-"]')].map(el => el.id.slice(4));
+
         function switchTab(tabId, skipUrlUpdate = false) {
+            if (!PAGES.includes(tabId)) tabId = 'home'; // an old or mistyped link
+            closePanel();
+            toggleNavMenu(false);
             currentActiveTab = tabId;
             // Before rendering: some tabs update the URL while they render, which must not replace this entry
             if (!skipUrlUpdate) updateUrlParams(true);
-            ['dashboard', 'power', 'owners', 'exposure', 'journey', 'wrapped', 'awards', 'weeklyawards', 'awardcenter', 'analytics', 'review', 'records', 'luck', 'picks', 'drafts', 'trades', 'h2h', 'matchups', 'playoffs', 'synergy', 'leagues'].forEach(t => {
-                const el = document.getElementById(`tab-${t}`);
-                const nav = document.getElementById(`nav-${t}`);
-                if (el) el.classList.add('hidden');
-                if (nav) {
-                    nav.classList.remove('bg-accent', 'text-white');
-                    nav.classList.add('hover:bg-slate-800');
-                }
-            });
-            const targetEl = document.getElementById(`tab-${tabId}`);
-            if (targetEl) targetEl.classList.remove('hidden');
+            PAGES.forEach(t => document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabId));
+            markMenu(tabId);
             ensureTabRendered(tabId);
-            const activeNav = document.getElementById(`nav-${tabId}`);
-            if (activeNav) {
-                activeNav.classList.add('bg-accent', 'text-white');
-                activeNav.classList.remove('hover:bg-slate-800');
-                const current = document.getElementById('nav-current');
-                if (current) current.textContent = activeNav.textContent.trim();
-            }
-            toggleNavMenu(false);
             requestAnimationFrame(labelPhoneTables);
             if (tabId === 'matchups') renderMatchups();
             else stopMatchupRefresh();
@@ -211,11 +213,20 @@ window.addEventListener('DOMContentLoaded', async () => {
             if (tabId === 'review') renderSeasonReview();
         }
 
+        // The open page's name in the menu, the bar on a phone and the browser tab
+        function markMenu(tabId) {
+            document.querySelectorAll('.nav-item, .bar-item[data-go]').forEach(a => {
+                if (a.dataset.go === tabId) a.setAttribute('aria-current', 'page');
+                else a.removeAttribute('aria-current');
+            });
+            document.title = tabId === 'home' ? 'Dynasty Hub' : `${document.getElementById(`nav-${tabId}`).textContent.trim()} · Dynasty Hub`;
+        }
+
         // Back / forward buttons move between tabs (each tab switch adds a history entry)
         window.addEventListener('popstate', () => {
             if (!Object.keys(globalMasterData).length) return;
             const params = new URLSearchParams(window.location.search);
-            const tab = params.get('tab') || 'dashboard';
+            const tab = params.get('tab') || 'home';
             if (tab === 'h2h') { // the two managers the link was for
                 pickOption('h2h-mgr-1', params.get('m1'));
                 pickOption('h2h-mgr-2', params.get('m2'));
@@ -232,8 +243,7 @@ window.addEventListener('DOMContentLoaded', async () => {
         document.addEventListener('keydown', e => {
             if (e.key !== 'Escape') return;
             closeSearch();
-            closeRecordModal();
-            closeTradeModal();
+            toggleNavMenu(false);
         });
         document.addEventListener('keydown', onSearchShortcut);
 
@@ -252,10 +262,10 @@ window.addEventListener('DOMContentLoaded', async () => {
         window.addEventListener('resize', () => {
             if (window.innerWidth === chartWidth) return; // phones also fire this when the address bar hides
             chartWidth = window.innerWidth;
-            if (currentActiveTab === 'h2h') drawRivalryChart();
-            if (currentActiveTab === 'playoffs') drawTitleRace();
+            if (chartWidth >= 1280) toggleNavMenu(false); // the menu is a column from here
+            (widthRedraws[currentActiveTab] || []).forEach(draw => draw()); // redrawOnResize in ui.js
         });
-        if (window.visualViewport) window.visualViewport.addEventListener('resize', fitSearchPanel);
+        if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { fitSearchPanel(); fitChatPanel(); });
 
         function toggleBroadcastMode() {
             document.body.classList.toggle('broadcast-mode');
@@ -266,7 +276,8 @@ window.addEventListener('DOMContentLoaded', async () => {
         // newEntry adds a browser history entry (a tab switch) instead of replacing the current one
         function updateUrlParams(newEntry = false) {
             const url = new URL(window.location);
-            url.searchParams.set('tab', currentActiveTab);
+            if (currentActiveTab === 'home') url.searchParams.delete('tab');
+            else url.searchParams.set('tab', currentActiveTab);
             if (currentActiveTab === 'h2h') {
                 const m1 = document.getElementById('h2h-mgr-1')?.value;
                 const m2 = document.getElementById('h2h-mgr-2')?.value;
@@ -294,23 +305,12 @@ window.addEventListener('DOMContentLoaded', async () => {
 
         function copyDeepLink() {
             updateUrlParams();
-            navigator.clipboard.writeText(window.location.href).then(() => {
-                const btn = document.getElementById('copy-link-btn');
-                const orig = btn.innerText;
-                btn.innerText = '✅ Link Copied!';
-                setTimeout(() => btn.innerText = orig, 2000);
-            });
+            copyText(document.getElementById('copy-link-btn'), window.location.href, 'Link copied');
         }
 
         function setLeagueViewFilter(filter) {
             currentLeagueFilter = filter;
-            ['all', 'standings', 'rosters', 'trades'].forEach(f => {
-                const btn = document.getElementById(`lfilter-${f}`);
-                if (!btn) return;
-                btn.className = (f === filter)
-                    ? "px-3 py-1.5 rounded bg-accent text-white font-medium transition"
-                    : "px-3 py-1.5 rounded hover:bg-slate-800 text-slate-300 font-medium transition";
-            });
+            ['all', 'standings', 'rosters', 'trades'].forEach(f => document.getElementById(`lfilter-${f}`).setAttribute('aria-pressed', String(f === filter)));
             renderSelectedLeague();
         }
 
@@ -334,15 +334,15 @@ window.addEventListener('DOMContentLoaded', async () => {
             playerMetaNorm = null;
             recordsSnapshot = [];
             analyticsReady = false;
-            document.getElementById('sync-banner').innerText = `Synced with Sleeper Master JSON • ${leagueNames.filter(n => !isHistoryOnly(n)).length} Active Leagues`
-                + (leagueNames.some(isHistoryOnly) ? ` • ${leagueNames.filter(isHistoryOnly).length} RSO Leagues (history only)` : '');
+            const past = leagueNames.filter(isHistoryOnly).length;
+            document.getElementById('sync-banner').textContent = `${plural(leagueNames.length - past, 'active league')}${past ? `, and the history of ${past} RSO leagues` : ''}`;
 
             // Season labels and the Luck tab's season list come from the data, not a hardcoded year
             const hubSeason = latestSeason();
             document.querySelectorAll('.season-label').forEach(el => { if (hubSeason) el.textContent = hubSeason; });
             const luckSeason = document.getElementById('luck-season-filter');
             allSeasons().forEach((yr, i) => {
-                const opt = new Option(`${yr} Season`, yr);
+                const opt = new Option(yr, yr);
                 if (i === 0) luckSeason.insertBefore(opt, luckSeason.firstChild); else luckSeason.appendChild(opt);
             });
             luckSeason.value = allSeasons()[0] || 'ALL';
@@ -395,18 +395,16 @@ window.addEventListener('DOMContentLoaded', async () => {
         // Tabs whose content is built the first time they are opened instead of all at page load.
         // A tab's dropdowns re-render it directly, so each one only needs building once per data load.
         // --- TAB REGISTRY: tab id -> renderer (lazy, rendered once on first visit) ---
-        // dashboard -> renderOffseasonHome (offseason only) / renderTrophyRoom / renderDashboardLeagues / renderSackoWall / renderTitleBelt
+        // home -> renderOffseasonHome (offseason only) + renderHome   dashboard -> renderTrophyRoom / renderTitleBelt / renderSackoWall
         // power -> renderPowerRankings (value rankings, weekly power, value trend)   owners -> renderOwners
         // exposure -> renderPlayerExposure   awards -> renderWeeklyAwards   luck -> renderLuckIndex
         // records -> renderRecords   picks -> renderDraftPicksMatrix + renderDraftOrder   drafts -> renderDraftHistory
         // trades -> renderTrades   synergy -> renderTradeSynergy   leagues -> renderSelectedLeague
         // journey / wrapped / matchups / playoffs / analytics / weeklyawards / awardcenter / review: see their TAB sections below
         const TAB_RENDERERS = {
+            home: () => { renderOffseasonHome(); renderHome(); },
             dashboard: () => {
-                const names = Object.keys(globalMasterData).filter(k => Array.isArray(globalMasterData[k]));
-                renderOffseasonHome();
-                renderTrophyRoom(names);
-                renderDashboardLeagues(names);
+                renderTrophyRoom(Object.keys(globalMasterData).filter(k => Array.isArray(globalMasterData[k])));
                 renderSackoWall();
                 renderTitleBelt();
             },

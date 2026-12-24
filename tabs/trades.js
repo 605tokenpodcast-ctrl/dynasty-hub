@@ -168,7 +168,6 @@ function gradeVerdict(sides) {
     return escHtml(gradeVerdictText(sides));
 }
 
-const shortDate = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 const shortItem = label => String(label).replace(/\s*\(originally from (?:[^()]|\([^()]*\))*\)/, '').replace(/\s*->\s*Resulted in drafting:\s*/, ' → ');
 
 function dealGradeHtml(d) {

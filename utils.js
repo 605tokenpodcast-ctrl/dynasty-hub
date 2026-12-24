@@ -72,13 +72,13 @@ function notesStreaks(games) {
 
 function notesSectionHtml(idx, title, lines) {
     return `
-        <div class="bg-slate-900/60 border border-slate-800 rounded-lg p-3 sm:p-4 space-y-2">
-            <div class="flex justify-between items-center gap-2">
-                <h4 class="font-bold text-white">${escHtml(title)}</h4>
-                <button type="button" onclick="copyShowNotes(this, ${idx})" class="shrink-0 bg-slate-900 border border-slate-700 hover:border-accent rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-200">📋 Copy</button>
+        <section class="well space-y-2 p-3 sm:p-4">
+            <div class="flex items-center justify-between gap-2">
+                <h3 class="card-title">${escHtml(title)}</h3>
+                <button type="button" onclick="copyShowNotes(this, ${idx})" class="btn btn-quiet btn-sm -mr-2 shrink-0">${icon('copy')}<span>Copy</span></button>
             </div>
-            <ul id="notes-list-${idx}" class="space-y-1.5 text-slate-300 text-[13px] leading-snug">${lines.map(l => `<li>${escHtml(l)}</li>`).join('')}</ul>
-        </div>`;
+            <ul id="notes-list-${idx}" class="space-y-2 leading-relaxed text-slate-300">${lines.map(l => `<li>${escHtml(l)}</li>`).join('')}</ul>
+        </section>`;
 }
 
 // One week's scores as [[who, points], ...] -> [[who, 'w' | 'l' | 't'], ...] against the week's median
@@ -467,6 +467,12 @@ function scoreModel(teamRow, leagueScores) {
     return { mean, sd, se: sd / Math.sqrt(n + k) }; // se = uncertainty in the team's true average
 }
 
+// "Nov 20, 2026", from a saved date ("11/20/2026" or "2026-11-20") or a time
+function shortDate(d) {
+    const day = new Date(/^\d{4}-\d\d-\d\d$/.test(d) ? `${d}T12:00:00` : d); // noon: a bare date would count as midnight in London
+    return Number.isNaN(day.getTime()) ? String(d ?? '') : day.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
 function fmtRecord(r) {
     return `${r.w}-${r.l}${r.t ? '-' + r.t : ''}`;
 }
@@ -714,3 +720,5 @@ function ordinalSuffix(n) {
 // Small formatting/sort helpers (moved from app.js)
 const pct1 = x => `${(x * 100).toFixed(1)}%`;
 const seasonSort = (a, b) => b - a;
+// 1 trade, 2 trades. many: for words that don't just take an s ("finishes")
+const plural = (n, word, many = `${word}s`) => `${n.toLocaleString()} ${n === 1 ? word : many}`;

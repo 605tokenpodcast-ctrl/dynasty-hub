@@ -157,6 +157,14 @@ function seasonTable(league, season) {
     return { table, size: ranked.length, allScores };
 }
 
+// a's chance to beat b: from both live projections once they're in, before that from this season's scores
+function winOdds(league, season, a, b, liveA, liveB) {
+    const live = !!(liveA && liveB && liveA.hasProj && liveB.hasProj), { table, allScores } = seasonTable(league, season);
+    const [ma, mb] = live ? [{ mean: liveA.projected, sd: liveA.sd }, { mean: liveB.projected, sd: liveB.sd }] : [scoreModel(table[a], allScores), scoreModel(table[b], allScores)];
+    const mu = ma.mean - mb.mean, sigma = Math.hypot(ma.sd, mb.sd);
+    return { p: sigma < 0.5 ? (mu > 0 ? 1 : mu < 0 ? 0 : 0.5) : normalCdf(mu / sigma), live };
+}
+
 // meanSd: moved to utils.js
 
 // scoreModel: moved to utils.js
@@ -421,16 +429,9 @@ function renderNailBiters(season, week, fromLive) {
             status = 'Final';
             closeness = Math.abs(g.s1 - g.s2);
         } else {
-            const { table, allScores } = seasonTable(g.league, season);
-            const m1 = scoreModel(table[g.o1], allScores), m2 = scoreModel(table[g.o2], allScores);
-            let mu = m1.mean - m2.mean, sigma = Math.hypot(m1.sd, m2.sd);
-            oddsLabel = 'Season model';
-            if (l1 && l2 && l1.hasProj && l2.hasProj) {
-                mu = l1.projected - l2.projected;
-                sigma = Math.hypot(l1.sd, l2.sd);
-                oddsLabel = 'Live projection';
-            }
-            p1 = sigma < 0.5 ? (mu > 0 ? 1 : mu < 0 ? 0 : 0.5) : normalCdf(mu / sigma);
+            const odds = winOdds(g.league, season, g.o1, g.o2, l1, l2);
+            p1 = odds.p;
+            oddsLabel = odds.live ? 'Live projection' : 'Season model';
             status = p1s > 0 || p2s > 0 ? 'Live' : 'Upcoming';
             closeness = Math.abs(p1 - 0.5);
         }
@@ -527,7 +528,7 @@ function renderMatchups(fromLive = false) {
         const meIs1 = g.o1 === owner;
         const me = { owner, team: meIs1 ? g.team1 : g.team2, score: meIs1 ? g.s1 : g.s2 };
         const opp = { owner: meIs1 ? g.o2 : g.o1, team: meIs1 ? g.team2 : g.team1, score: meIs1 ? g.s2 : g.s1 };
-        const { table, size, allScores } = seasonTable(g.league, season);
+        const { table, size } = seasonTable(g.league, season);
         const final = isFinal(g);
         const liveWeek = isLiveWeek(g.season, g.week);
         const liveSides = (matchupLiveCache[`${g.leagueId}|${g.week}`] || {}).sides || {};
@@ -539,16 +540,9 @@ function renderMatchups(fromLive = false) {
             status = 'Final';
             if (me.score > opp.score) finalW++; else if (me.score < opp.score) finalL++; else finalT++;
         } else {
-            const mm = scoreModel(table[me.owner], allScores);
-            const om = scoreModel(table[opp.owner], allScores);
-            let mu = mm.mean - om.mean, sigma = Math.hypot(mm.sd, om.sd);
-            oddsLabel = 'Season model';
-            if (meLive && oppLive && meLive.hasProj && oppLive.hasProj) {
-                mu = meLive.projected - oppLive.projected;
-                sigma = Math.hypot(meLive.sd, oppLive.sd);
-                oddsLabel = 'Live projection';
-            }
-            pWin = sigma < 0.5 ? (mu > 0 ? 1 : mu < 0 ? 0 : 0.5) : normalCdf(mu / sigma);
+            const odds = winOdds(g.league, season, me.owner, opp.owner, meLive, oppLive);
+            pWin = odds.p;
+            oddsLabel = odds.live ? 'Live projection' : 'Season model';
             expectedWins += pWin;
             oddsCount++;
             const started = (meLive && meLive.points > 0) || (oppLive && oppLive.points > 0) || me.score > 0 || opp.score > 0;

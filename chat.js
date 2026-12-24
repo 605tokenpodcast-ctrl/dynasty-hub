@@ -48,28 +48,37 @@ function addChatBubble(role, text) {
     const box = document.getElementById('chat-messages');
     const el = document.createElement('div');
     el.className = role === 'user'
-        ? 'ml-8 bg-accent/20 border border-accent/30 text-slate-100 rounded-lg px-3 py-2'
-        : 'mr-8 bg-slate-900 border border-slate-800 text-slate-200 rounded-lg px-3 py-2';
+        ? 'ml-8 rounded-xl bg-accent-strong px-3.5 py-2.5 text-white'
+        : 'mr-4 rounded-xl border border-line bg-well px-3.5 py-2.5 text-slate-200';
     el.innerHTML = role === 'user' ? chatEscape(text).replace(/\n/g, '<br>') : chatFormat(text);
     box.appendChild(el);
     box.scrollTop = box.scrollHeight;
     return el;
 }
 
+let releaseChatBack = null; // Android's back button closes the chat
 function toggleChat() {
-    const panel = document.getElementById('chat-panel');
-    const opening = panel.classList.contains('hidden');
+    const panel = document.getElementById('chat-panel'), opening = panel.classList.contains('hidden');
     panel.classList.toggle('hidden', !opening);
     panel.classList.toggle('flex', opening);
-    document.getElementById('chat-fab').classList.toggle('hidden', opening);
-    if (opening && !chatOpenedOnce) { chatOpenedOnce = true; initChatUi(); }
-    if (opening) document.getElementById('chat-input').focus();
+    if (!opening) return releaseChatBack();
+    releaseChatBack = closeOnBack(toggleChat);
+    if (!chatOpenedOnce) { chatOpenedOnce = true; initChatUi(); }
+    fitChatPanel();
+    document.getElementById('chat-input').focus();
+}
+
+// Phones: the chat stays above the on-screen keyboard
+function fitChatPanel() {
+    const panel = document.getElementById('chat-panel'), view = window.visualViewport, phone = window.innerWidth < 640 && view;
+    panel.style.height = phone ? `${Math.round(view.height * 0.94)}px` : '';
+    panel.style.bottom = phone ? `${Math.max(0, Math.round(window.innerHeight - view.height - view.offsetTop))}px` : '';
 }
 
 function initChatUi() {
     const sel = document.getElementById('chat-who');
     const src = document.getElementById('h2h-mgr-1');
-    sel.innerHTML = '<option value="">Who are you? (so I can roast the right person)</option>';
+    sel.innerHTML = '<option value="">Pick your name</option>';
     if (src) Array.from(src.options).forEach(o => sel.appendChild(new Option(o.value, o.value)));
     sel.value = chatStore('chatWho') || '';
     sel.onchange = () => chatStore('chatWho', sel.value);
@@ -88,7 +97,7 @@ function initChatUi() {
         'Who has the best trophy case?'
     ];
     document.getElementById('chat-chips').innerHTML = chips.map(c =>
-        `<button type="button" onclick="sendChat(this.innerText)" class="text-[11px] bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 px-2 py-1 rounded-full transition">${c}</button>`
+        `<button type="button" onclick="sendChat(this.innerText)" class="rounded-full border border-line bg-well px-3 py-1.5 text-left text-[0.8125rem] text-slate-200 transition-colors hover:border-slate-500 hover:text-white">${c}</button>`
     ).join('');
 }
 

@@ -2,890 +2,870 @@
 <html lang="en" class="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Multi-League Dynasty Hub</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Dynasty Hub</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-    <meta name="theme-color" content="#0f172a">
+    <meta name="theme-color" content="#0b1220">
     <meta name="apple-mobile-web-app-title" content="Dynasty Hub">
     <meta name="description" content="Standings, trades, drafts, awards and history for every league.">
+    <!-- The fonts are named here so they load early and the offline copy keeps them (pwa.js) -->
+    <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/barlow-semi-condensed-600.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/barlow-semi-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
     <!-- Built from styles/tailwind.css by `npm run build:css` (the build-css workflow keeps it current) -->
-    <link rel="stylesheet" href="styles.css?v=20261224b">
+    <link rel="stylesheet" href="styles.css?v=20261225a">
     <!-- Markdown for the Gazette and chat replies; async so they never hold up the page (chatFormat has a fallback) -->
     <script async src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
     <script async src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
-    <style>
-        body.broadcast-mode header,
-        body.broadcast-mode footer,
-        body.broadcast-mode .hide-on-broadcast {
-            display: none !important;
-        }
-        body.broadcast-mode main {
-            max-width: 1600px !important;
-            padding-top: 1.5rem !important;
-        }
-        /* Phones: tab menu behind a button, wide tables as stacked cards */
-        @media (max-width: 639px) {
-            #main-nav { display: none; }
-            #main-nav.open {
-                display: grid;
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-                max-height: 70vh;
-                overflow-y: auto;
-            }
-            #main-nav.open button { white-space: normal; text-align: left; padding: 0.6rem; font-size: 0.8rem; }
-            main table.phone-cards,
-            main table.phone-cards tbody,
-            main table.phone-cards tr,
-            main table.phone-cards td { display: block; width: 100%; }
-            main table.phone-cards thead,
-            main table.phone-cards tr.pc-head { display: none; }
-            main table.phone-cards tr {
-                border: 1px solid #334155;
-                border-radius: 0.75rem;
-                margin-bottom: 0.75rem;
-                padding: 0.5rem 0.75rem;
-                background: rgba(15, 23, 42, 0.6);
-            }
-            main table.phone-cards td {
-                display: flex;
-                justify-content: space-between;
-                align-items: baseline;
-                gap: 0.75rem;
-                padding: 0.3rem 0 !important;
-                border: 0 !important;
-                text-align: right;
-                white-space: normal !important;
-                max-width: none !important;
-                overflow-wrap: anywhere;
-                font-size: 0.85rem;
-            }
-            main table.phone-cards td::before {
-                content: attr(data-label);
-                flex-shrink: 0;
-                max-width: 45%;
-                text-align: left;
-                color: #94a3b8;
-                font-size: 0.7rem;
-                font-weight: 600;
-                text-transform: uppercase;
-                letter-spacing: 0.03em;
-            }
-            main table.phone-cards td[data-label=""]::before { content: none; }
-            main table.phone-cards td.pc-block { display: block; text-align: left; }
-            main table.phone-cards td.pc-block::before { display: block; max-width: none; margin-bottom: 0.25rem; }
-            main table.phone-cards td:empty { display: none; }
-            main table.phone-cards tr.pc-kv { display: flex; justify-content: space-between; gap: 0.75rem; }
-            main table.phone-cards tr.pc-kv td { width: auto; display: block; }
-            main table.phone-cards tr.pc-kv td:first-child { text-align: left; color: #94a3b8; }
-        }
-        /* Markdown & Table Styling for Chat Bubbles */
-        #chat-messages table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 8px 0;
-            font-size: 0.78rem;
-            background: rgba(15, 23, 42, 0.75);
-            border-radius: 6px;
-            overflow: hidden;
-            display: block;
-            overflow-x: auto;
-        }
-        #chat-messages th, #chat-messages td {
-            border: 1px solid #334155;
-            padding: 5px 8px;
-            text-align: left;
-        }
-        #chat-messages th {
-            background: rgba(51, 65, 85, 0.85);
-            color: #38bdf8;
-            font-weight: 700;
-        }
-        #chat-messages p {
-            margin-bottom: 0.5rem;
-        }
-        #chat-messages p:last-child {
-            margin-bottom: 0;
-        }
-        #chat-messages ul, #chat-messages ol {
-            margin: 0.4rem 0 0.5rem 1.25rem;
-            list-style-type: disc;
-        }
-    </style>
 </head>
-<body class="bg-darkbg text-slate-100 min-h-screen font-sans flex flex-col justify-between">
+<body class="bg-darkbg font-sans text-slate-100 antialiased">
+    <!-- Icons, drawn with <svg class="icon" aria-hidden="true"><use href="#i-name"></use></svg> (icon() in ui.js). Most are from Lucide, see
+         icons/LICENSE.txt. docs/design.md says how to add one -->
+    <svg class="hidden" aria-hidden="true">
+        <symbol id="i-home" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+        <symbol id="i-football" viewBox="0 0 24 24"><g transform="rotate(-45 12 12)"><ellipse cx="12" cy="12" rx="10.5" ry="6.2"/><path d="M8.5 12h7M10 10.6v2.8M12 10.6v2.8M14 10.6v2.8"/></g></symbol>
+        <symbol id="i-trending" viewBox="0 0 24 24"><path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/></symbol>
+        <symbol id="i-dices" viewBox="0 0 24 24"><rect width="12" height="12" x="2" y="10" rx="2" ry="2"/><path d="m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6"/><path d="M6 18h.01"/><path d="M10 14h.01"/><path d="M15 6h.01"/><path d="M18 9h.01"/></symbol>
+        <symbol id="i-award" viewBox="0 0 24 24"><path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526"/><circle cx="12" cy="8" r="6"/></symbol>
+        <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/></symbol>
+        <symbol id="i-clover" viewBox="0 0 24 24"><path d="M16.17 7.83 2 22"/><path d="M4.02 12a2.827 2.827 0 1 1 3.81-4.17A2.827 2.827 0 1 1 12 4.02a2.827 2.827 0 1 1 4.17 3.81A2.827 2.827 0 1 1 19.98 12a2.827 2.827 0 1 1-3.81 4.17A2.827 2.827 0 1 1 12 19.98a2.827 2.827 0 1 1-4.17-3.81A1 1 0 1 1 4 12"/><path d="m7.83 7.83 8.34 8.34"/></symbol>
+        <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9-5 5-4-4-3 3"/></symbol>
+        <symbol id="i-users" viewBox="0 0 24 24"><path d="M18 21a8 8 0 0 0-16 0"/><circle cx="10" cy="8" r="5"/><path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3"/></symbol>
+        <symbol id="i-swords" viewBox="0 0 24 24"><path d="m13 19 6-6"/><path d="M14.5 17.5 3.586 6.586A2 2 0 0 1 3 5.172V3h2.172a2 2 0 0 1 1.414.586L17.5 14.5"/><path d="m14.828 6.172 2.586-2.586A2 2 0 0 1 18.828 3H21v2.172a2 2 0 0 1-.586 1.414l-2.586 2.586"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/><path d="m5 14 4 4"/><path d="m5 21-2-2"/><path d="M7.5 16.5 4 20"/></symbol>
+        <symbol id="i-gift" viewBox="0 0 24 24"><path d="M12 7v14"/><path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5"/><rect x="3" y="7" width="18" height="4" rx="1"/></symbol>
+        <symbol id="i-route" viewBox="0 0 24 24"><path d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15"/><circle cx="18" cy="19" r="3"/><circle cx="6" cy="5" r="3"/></symbol>
+        <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></symbol>
+        <symbol id="i-swap" viewBox="0 0 24 24"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></symbol>
+        <symbol id="i-handshake" viewBox="0 0 24 24"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/></symbol>
+        <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></symbol>
+        <symbol id="i-clipboard" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></symbol>
+        <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2"/><path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2"/><path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3"/><path d="M4 22h16"/><path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z"/><path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3"/></symbol>
+        <symbol id="i-medal" viewBox="0 0 24 24"><path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15"/><path d="M11 12 5.12 2.2"/><path d="m13 12 5.88-9.8"/><path d="M8 7h8"/><circle cx="12" cy="17" r="5"/><path d="M12 18v-2h-.5"/></symbol>
+        <symbol id="i-crown" viewBox="0 0 24 24"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></symbol>
+        <symbol id="i-news" viewBox="0 0 24 24"><path d="M15 18h-5"/><path d="M18 14h-8"/><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0v-9a2 2 0 0 1 2-2h2"/><rect width="8" height="4" x="10" y="6" rx="1"/></symbol>
+        <symbol id="i-table" viewBox="0 0 24 24"><path d="M3 9h18"/><path d="M9 3v18"/><rect x="3" y="3" width="18" height="18" rx="2"/></symbol>
+        <symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol>
+        <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></symbol>
+        <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+        <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+        <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+        <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+        <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+        <symbol id="i-link" viewBox="0 0 24 24"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></symbol>
+        <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+        <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></symbol>
+        <symbol id="i-chat" viewBox="0 0 24 24"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></symbol>
+        <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/></symbol>
+        <symbol id="i-broadcast" viewBox="0 0 24 24"><path d="M15.033 9.44a.647.647 0 0 1 0 1.12l-4.065 2.352a.645.645 0 0 1-.968-.56V7.648a.645.645 0 0 1 .967-.56z"/><path d="M12 17v4"/><path d="M8 21h8"/><rect x="2" y="3" width="20" height="14" rx="2"/></symbol>
+        <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+        <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+        <symbol id="i-send" viewBox="0 0 24 24"><path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z"/><path d="M20.7 3.3 9.34 14.66"/></symbol>
+        <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol>
+        <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+        <symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></symbol>
+        <symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></symbol>
+        <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></symbol>
+        <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></symbol>
+        <symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+    </svg>
 
-    <!-- Floating Exit Broadcast Button (Only visible in Broadcast Mode) -->
-    <button id="exit-broadcast-btn" onclick="toggleBroadcastMode()" class="hidden fixed bottom-4 right-4 z-50 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-2xl border border-rose-400 transition">
-        📺 Exit StreamYard Broadcast Mode
-    </button>
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-lg focus:bg-accent-strong focus:px-4 focus:py-2 focus:font-semibold focus:text-white">Skip to the page</a>
 
-    <div>
-        <!-- Navigation Header -->
-        <header class="bg-cardbg border-b border-slate-800 sticky top-0 z-40 shadow-md">
-            <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col gap-3">
-                <div class="flex flex-row justify-between items-center gap-3">
-                    <div class="flex items-center gap-3">
-                        <span class="text-2xl">🏈</span>
-                        <div>
-                            <h1 class="text-base sm:text-xl font-bold tracking-wide leading-tight">Multi-League Dynasty Hub</h1>
-                            <p id="sync-banner" class="text-[11px] text-slate-400">Synced with Sleeper Master JSON &bull; Active Dynasty Leagues</p>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <button type="button" onclick="openSearch()" id="search-btn" title="Search (or press /)" class="hidden sm:flex items-center gap-2 w-40 lg:w-72 bg-slate-900 hover:border-accent text-slate-400 border border-slate-700 px-3 py-1.5 rounded-lg text-xs transition">
-                            <span aria-hidden="true">🔍</span><span class="flex-1 text-left truncate">Search managers, players, leagues</span><kbd class="hidden lg:inline border border-slate-700 rounded px-1.5 text-[10px] font-mono">/</kbd>
-                        </button>
-                        <button onclick="copyDeepLink()" id="copy-link-btn" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-1.5 rounded-lg text-xs font-semibold transition">
-                            🔗<span class="hidden sm:inline"> Copy View Link</span>
-                        </button>
-                        <button onclick="openShowNotes()" id="show-notes-btn" title="Podcast show notes: talking points from every league" class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 px-3 py-1.5 rounded-lg text-xs font-semibold transition">
-                            🎧 <span class="sm:hidden">Notes</span><span class="hidden sm:inline">Show Notes</span>
-                        </button>
-                        <button onclick="toggleBroadcastMode()" class="hidden sm:inline-block bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/30 px-3 py-1.5 rounded-lg text-xs font-semibold transition">
-                            📺 Broadcast Mode
-                        </button>
-                    </div>
-                </div>
+    <!-- Only visible in Broadcast Mode -->
+    <button type="button" id="exit-broadcast-btn" onclick="toggleBroadcastMode()" class="btn fixed bottom-4 right-4 z-50 hidden shadow-2xl"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>Exit broadcast mode</button>
 
-                <!-- Navigation Tabs -->
-                <!-- Phones: a button that opens every tab as a two-column menu. Wrapped rows from the sm breakpoint up -->
-                <div class="sm:hidden flex gap-2">
-                    <button type="button" id="nav-toggle" onclick="toggleNavMenu()" aria-expanded="false" class="flex-1 min-w-0 flex justify-between items-center gap-2 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2.5 text-sm font-semibold text-white">
-                        <span id="nav-current" class="truncate">🏆 Trophy Room</span><span class="shrink-0 text-slate-400 text-xs">☰ All tabs</span>
-                    </button>
-                    <button type="button" onclick="openSearch()" id="search-btn-phone" class="shrink-0 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2.5 text-sm font-semibold text-white">🔍 Search</button>
-                </div>
-                <nav id="main-nav" class="flex flex-wrap gap-1 bg-slate-900 p-1.5 rounded-lg border border-slate-700 text-xs">
-                    <button onclick="switchTab('dashboard')" id="nav-dashboard" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium bg-accent text-white transition">🏆 Trophy Room</button>
-                    <button onclick="switchTab('power')" id="nav-power" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">📈 Power Rankings</button>
-                    <button onclick="switchTab('owners')" id="nav-owners" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">👔 Managers</button>
-                    <button onclick="switchTab('exposure')" id="nav-exposure" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">🧬 Player Exposure</button>
-                    <button onclick="switchTab('journey')" id="nav-journey" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">🔎 Player Journey</button>
-                    <button onclick="switchTab('weeklyawards')" id="nav-weeklyawards" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">📅 Weekly Awards</button>
-                    <button onclick="switchTab('awardcenter')" id="nav-awardcenter" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">🗓️ Annual Awards</button>
-                    <button onclick="switchTab('awards')" id="nav-awards" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">🔥 High Rollers & Bench</button>
-                    <button onclick="switchTab('analytics')" id="nav-analytics" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">📊 Analytics</button>
-                    <button onclick="switchTab('review')" id="nav-review" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">📰 Season Review</button>
-                    <button onclick="switchTab('wrapped')" id="nav-wrapped" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">🎁 Season Wrapped</button>
-                    <button onclick="switchTab('records')" id="nav-records" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">🏅 Hall of Records</button>
-                    <button onclick="switchTab('luck')" id="nav-luck" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">🍀 Luck & All-Play</button>
-                    <button onclick="switchTab('picks')" id="nav-picks" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">🎯 Draft Picks</button>
-                    <button onclick="switchTab('drafts')" id="nav-drafts" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">📋 Draft History</button>
-                    <button onclick="switchTab('trades')" id="nav-trades" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">📜 Trade Log</button>
-                    <button onclick="switchTab('h2h')" id="nav-h2h" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">⚔️ H2H &amp; Rivalries</button>
-                    <button onclick="switchTab('matchups')" id="nav-matchups" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">🏈 Matchups</button>
-                    <button onclick="switchTab('playoffs')" id="nav-playoffs" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">🎲 Playoff Odds</button>
-                    <button onclick="switchTab('synergy')" id="nav-synergy" class="whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">🤝 Trade Partners</button>
-                    <!-- Raw Sheets is a data-checking view: kept out of the menu, opened from the footer link or ?tab=leagues -->
-                    <button onclick="switchTab('leagues')" id="nav-leagues" class="hidden whitespace-nowrap px-2.5 py-1.5 rounded-md font-medium hover:bg-slate-800 transition">🗂️ Raw Sheets</button>
-                </nav>
+    <!-- THE MENU: a column on a wide screen, a drawer on a tablet, a sheet on a phone (styles/tailwind.css).
+         The search box reads the page names from here. Each link opens its page without a reload (data-go, ui.js) -->
+    <div id="nav-backdrop" onclick="toggleNavMenu(false)" class="fixed inset-0 z-50 bg-slate-950/70 xl:hidden" hidden></div>
+    <nav id="main-nav" aria-label="Pages">
+        <div class="flex h-16 shrink-0 items-center gap-2 pl-5 pr-2">
+            <a href="?tab=home" data-go="home" class="flex min-w-0 flex-1 items-center gap-3">
+                <img src="icons/icon.svg" alt="" width="32" height="32" class="rounded-lg">
+                <span class="font-display text-xl font-bold text-white">Dynasty Hub</span>
+            </a>
+            <button type="button" onclick="toggleNavMenu(false)" aria-label="Close the menu" class="btn btn-quiet btn-icon xl:hidden"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
+        </div>
+        <div class="nav-list flex-1 overflow-y-auto overscroll-contain px-3 pb-4">
+            <a id="nav-home" href="?tab=home" data-go="home" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-home"></use></svg>Home</a>
+            <p class="nav-heading">This season</p>
+            <a id="nav-matchups" href="?tab=matchups" data-go="matchups" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-football"></use></svg>Matchups</a>
+            <a id="nav-power" href="?tab=power" data-go="power" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-trending"></use></svg>Power Rankings</a>
+            <a id="nav-playoffs" href="?tab=playoffs" data-go="playoffs" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-dices"></use></svg>Playoff Odds</a>
+            <a id="nav-weeklyawards" href="?tab=weeklyawards" data-go="weeklyawards" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-award"></use></svg>Weekly Awards</a>
+            <a id="nav-awards" href="?tab=awards" data-go="awards" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-flame"></use></svg>High Scores &amp; Bench</a>
+            <a id="nav-luck" href="?tab=luck" data-go="luck" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-clover"></use></svg>Luck &amp; All-Play</a>
+            <a id="nav-analytics" href="?tab=analytics" data-go="analytics" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg>Analytics</a>
+            <p class="nav-heading">Managers and players</p>
+            <a id="nav-owners" href="?tab=owners" data-go="owners" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg>Managers</a>
+            <a id="nav-h2h" href="?tab=h2h" data-go="h2h" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-swords"></use></svg>Head-to-Head</a>
+            <a id="nav-wrapped" href="?tab=wrapped" data-go="wrapped" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-gift"></use></svg>Season Wrapped</a>
+            <a id="nav-journey" href="?tab=journey" data-go="journey" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-route"></use></svg>Player Journey</a>
+            <a id="nav-exposure" href="?tab=exposure" data-go="exposure" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-layers"></use></svg>Player Exposure</a>
+            <p class="nav-heading">Trades and drafts</p>
+            <a id="nav-trades" href="?tab=trades" data-go="trades" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-swap"></use></svg>Trade Log</a>
+            <a id="nav-synergy" href="?tab=synergy" data-go="synergy" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-handshake"></use></svg>Trade Partners</a>
+            <a id="nav-picks" href="?tab=picks" data-go="picks" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-ticket"></use></svg>Draft Picks</a>
+            <a id="nav-drafts" href="?tab=drafts" data-go="drafts" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-clipboard"></use></svg>Draft History</a>
+            <p class="nav-heading">History</p>
+            <a id="nav-dashboard" href="?tab=dashboard" data-go="dashboard" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-trophy"></use></svg>Trophy Room</a>
+            <a id="nav-awardcenter" href="?tab=awardcenter" data-go="awardcenter" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-medal"></use></svg>Annual Awards</a>
+            <a id="nav-records" href="?tab=records" data-go="records" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-crown"></use></svg>Hall of Records</a>
+            <a id="nav-review" href="?tab=review" data-go="review" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-news"></use></svg>Season Review</a>
+            <!-- For checking data: kept out of the menu, opened from the link at the bottom of the page or ?tab=leagues -->
+            <a id="nav-leagues" href="?tab=leagues" data-go="leagues" class="nav-item hidden"><svg class="icon" aria-hidden="true"><use href="#i-table"></use></svg>Raw Data Sheets</a>
+        </div>
+    </nav>
+
+    <div id="page" class="flex min-h-screen flex-col">
+        <header class="border-b border-line bg-darkbg sm:sticky sm:top-0 sm:z-30">
+            <div class="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 sm:h-16 sm:px-6 lg:px-8">
+                <button type="button" id="nav-toggle" onclick="toggleNavMenu()" aria-label="Menu" aria-controls="main-nav" aria-expanded="false" class="btn btn-quiet btn-icon -ml-2 hidden sm:inline-flex xl:hidden"><svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg></button>
+                <a href="?tab=home" data-go="home" class="mr-auto flex min-w-0 items-center gap-2.5 xl:hidden">
+                    <img src="icons/icon.svg" alt="" width="28" height="28" class="rounded-md">
+                    <span class="truncate font-display text-lg font-bold text-white">Dynasty Hub</span>
+                </a>
+                <button type="button" id="search-btn" onclick="openSearch()" title="Search (or press /)" class="hidden h-10 w-52 items-center gap-2 rounded-lg border border-line bg-well px-3 text-left text-sm text-slate-400 transition-colors hover:border-slate-500 sm:flex lg:w-72 xl:mr-auto xl:w-96">
+                    <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg><span class="flex-1 truncate">Search managers, players, leagues</span><kbd class="hidden rounded border border-line px-1.5 font-sans text-xs lg:inline">/</kbd>
+                </button>
+                <button type="button" onclick="toggleChat()" title="Trash Talk Bot" class="btn btn-quiet hidden px-2.5 sm:inline-flex"><svg class="icon" aria-hidden="true"><use href="#i-chat"></use></svg><span class="sr-only lg:not-sr-only">Trash Talk Bot</span></button>
+                <button type="button" onclick="openShowNotes()" id="show-notes-btn" title="Podcast show notes" class="btn btn-quiet px-2.5"><svg class="icon" aria-hidden="true"><use href="#i-mic"></use></svg><span class="sm:sr-only lg:not-sr-only">Show notes</span></button>
+                <button type="button" onclick="copyDeepLink()" id="copy-link-btn" title="Copy a link to this page" class="btn btn-quiet px-2.5"><svg class="icon" aria-hidden="true"><use href="#i-link"></use></svg><span class="sr-only lg:not-sr-only">Copy link</span></button>
+                <button type="button" onclick="toggleBroadcastMode()" title="Broadcast mode: only the page, for StreamYard" class="btn btn-quiet hidden px-2.5 sm:inline-flex"><svg class="icon" aria-hidden="true"><use href="#i-broadcast"></use></svg><span class="sr-only 2xl:not-sr-only">Broadcast mode</span></button>
             </div>
         </header>
+        <p id="offline-note" role="status" class="bg-amber-300 px-4 py-2 text-center text-sm font-medium text-slate-900" hidden></p>
 
-        <!-- Main Content Container -->
-        <main class="max-w-7xl mx-auto px-4 py-8">
+        <main id="main" class="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
 
             <!-- LOADING SCREEN -->
-            <div id="upload-screen" class="bg-cardbg border border-slate-700 rounded-xl p-8 max-w-xl mx-auto text-center shadow-xl my-12">
-                <div class="text-4xl mb-4 animate-bounce">🏈</div>
-                <h2 id="loading-title" class="text-2xl font-bold mb-2">Loading League Data...</h2>
-                <p id="loading-desc" class="text-slate-400 text-sm mb-6">Fetching your latest master JSON data automatically.</p>
-                
-                <div class="mt-4 pt-4 border-t border-slate-800">
-                    <p class="text-xs text-slate-500 mb-2">Or upload manually if offline:</p>
-                    <input type="file" id="json-file-input" accept=".json" class="block w-full text-xs text-slate-400 file:mr-4 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-800 file:text-slate-200 hover:file:bg-slate-700 cursor-pointer">
+            <div id="upload-screen" class="mx-auto my-16 max-w-md text-center">
+                <img id="loading-mark" src="icons/icon.svg" alt="" width="56" height="56" class="mx-auto mb-5 animate-pulse rounded-xl">
+                <h1 id="loading-title" class="section-title">Loading the leagues</h1>
+                <p id="loading-desc" class="mt-2 text-sm leading-relaxed text-slate-400">Every season, game and trade since 2015.</p>
+                <!-- Only shown when the data can't be loaded -->
+                <div id="loading-failed" class="mt-6 space-y-6" hidden>
+                    <button type="button" onclick="window.location.reload()" class="btn btn-primary">Try again</button>
+                    <label class="block text-sm text-slate-400">Or open a saved copy of sleeper_leagues_master.json:
+                        <input type="file" id="json-file-input" accept=".json" class="mt-2 block w-full cursor-pointer text-sm text-slate-300 file:mr-4 file:h-10 file:cursor-pointer file:rounded-lg file:border-0 file:bg-raised file:px-4 file:text-sm file:font-semibold file:text-slate-100">
+                    </label>
                 </div>
             </div>
 
-            <!-- APP CONTAINER -->
-            <div id="app-container" class="hidden space-y-8">
-                
-                <!-- TAB 1: TROPHY ROOM -->
-                <div id="tab-dashboard" class="space-y-6">
-                    <div id="offseason-home" class="hidden space-y-8 pb-8 border-b border-slate-800"></div>
-                    <div>
-                        <h2 class="text-2xl font-bold">🏆 All-Time Trophy Room & Dominance Leaderboard</h2>
-                        <p class="text-slate-400 text-sm">Aggregating championships, podium finishes, and records across your entire multi-league history.</p>
-                    </div>
-                    <div id="trophy-room-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
-                    <div class="space-y-3 pt-6 border-t border-slate-800">
-                        <h3 class="text-lg font-bold text-amber-300">🥊 The Title Belt</h3>
-                        <p class="text-slate-400 text-xs">One belt per league, passed down since the league's first game. Beat the holder head to head and it's yours.</p>
-                        <details class="bg-cardbg border border-slate-700 rounded-xl p-3 text-xs text-slate-400">
-                            <summary class="cursor-pointer font-semibold text-slate-300">How the belt works</summary>
-                            <ul class="list-disc pl-5 mt-2 space-y-1">
-                                <li>It starts with the top scorer of Week 1 in the league's first season.</li>
-                                <li>The holder defends it in every head-to-head game: regular season, playoffs and consolation games.</li>
-                                <li>Lose and the winner takes it. A win or a tie keeps it, and a bye week leaves it alone.</li>
-                                <li>It carries over to next season. If the holder leaves the league, it goes to the defending champion (or the top Week 1 scorer if they're gone too).</li>
-                                <li>This week's games count once they're final.</li>
-                            </ul>
-                        </details>
-                        <div id="title-belt-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-                    </div>
-                    <div class="space-y-3 pt-6 border-t border-slate-800">
-                        <h3 class="text-lg font-bold text-rose-300">💩 The Sacko Hall of Shame</h3>
-                        <p class="text-slate-400 text-xs">Last place in the regular season of a finished league season.</p>
-                        <div id="sacko-wall" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
-                    </div>
-                    <div class="space-y-3 pt-6 border-t border-slate-800">
-                        <h3 class="text-lg font-bold text-slate-200">🚀 Active League Portals</h3>
-                        <div id="dashboard-leagues-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
-                    </div>
+            <!-- Every page, one at a time (switchTab in app.js). Any id that starts with "tab-" is a page -->
+            <div id="app-container" class="hidden">
+
+                <!-- HOME (tabs/home.js; the offseason part is tabs/offseason.js) -->
+                <div id="tab-home" class="flex flex-col gap-10">
+                    <div id="offseason-home" class="hidden space-y-8"></div>
+                    <div id="home-content" class="space-y-10"></div>
                 </div>
 
-                <!-- TAB 2: KTC POWER RANKINGS -->
+                <!-- ===== THIS SEASON ===== -->
+
+                <!-- MATCHUPS -->
+                <div id="tab-matchups" class="hidden space-y-6">
+                    <div class="page-head">
+                        <div>
+                            <h1 class="page-title">Matchups</h1>
+                            <p class="page-sub">This week's games, with records, win odds and the history between the two teams.</p>
+                        </div>
+                        <div class="toolbar">
+                            <label class="field"><span>Show</span><select id="matchups-owner" onchange="renderMatchups()" class="control"></select></label>
+                            <label class="field"><span>Week</span><select id="matchups-week" onchange="renderMatchups()" class="control"></select></label>
+                        </div>
+                    </div>
+                    <div id="matchups-summary"></div>
+                    <div id="matchups-grid" class="grid grid-cols-1 gap-4 lg:grid-cols-2"></div>
+                    <p id="matchups-footnote" class="note"></p>
+                </div>
+
+                <!-- POWER RANKINGS -->
                 <div id="tab-power" class="hidden space-y-6">
-                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div class="page-head">
                         <div>
-                            <h2 id="power-title" class="text-2xl font-bold">📈 Weekly Power Rankings</h2>
-                            <p id="power-subtitle" class="text-slate-400 text-sm">Who is actually the best team right now: all-play record, scoring, recent form, record and roster value.</p>
+                            <h1 id="power-title" class="page-title">Power Rankings</h1>
+                            <p id="power-subtitle" class="page-sub">Who is playing the best right now, based on scoring, all-play record, recent form and roster value.</p>
                         </div>
-                        <div class="flex flex-wrap gap-2 w-full sm:w-auto">
-                            <select id="power-mode" onchange="onPowerModeChange()" class="flex-1 sm:flex-none bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 text-sm font-bold text-accent focus:outline-none">
-                                <option value="weekly">This Week's Power Rankings</option>
-                                <option value="value">Dynasty Value (Roster + Picks)</option>
-                                <option value="trend">Value Stock Chart (Risers & Fallers)</option>
-                            </select>
-                            <select id="power-league-selector" onchange="renderPowerRankings()" class="flex-1 sm:flex-none bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 text-sm font-bold text-accent focus:outline-none">
-                                <option value="ALL">All Leagues</option>
-                            </select>
+                        <div class="toolbar">
+                            <label class="field"><span>Show</span>
+                                <select id="power-mode" onchange="onPowerModeChange()" class="control">
+                                    <option value="weekly">This week's rankings</option>
+                                    <option value="value">Trade value</option>
+                                    <option value="trend">Value over time</option>
+                                </select>
+                            </label>
+                            <label class="field"><span>League</span><select id="power-league-selector" onchange="renderPowerRankings()" class="control"><option value="ALL">All leagues</option></select></label>
                         </div>
                     </div>
-                    <div id="power-rankings-container" class="space-y-4"></div>
+                    <div id="power-rankings-container" class="space-y-6"></div>
                 </div>
 
-                <!-- TAB 3: UNIFIED MANAGERS -->
+                <!-- PLAYOFF ODDS AND TITLE RACE -->
+                <div id="tab-playoffs" class="hidden space-y-6">
+                    <div class="page-head">
+                        <div>
+                            <h1 class="page-title">Playoff Odds</h1>
+                            <p class="page-sub">The rest of the season, simulated 10,000 times.</p>
+                        </div>
+                        <div class="toolbar">
+                            <label class="field"><span>League</span><select id="playoffs-league" onchange="renderPlayoffOdds()" class="control"></select></label>
+                            <button type="button" id="playoffs-rerun" onclick="rerunPlayoffOdds()" class="btn self-end"><svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg>Run again</button>
+                        </div>
+                    </div>
+                    <div class="card overflow-hidden"><div id="playoffs-table" class="overflow-x-auto"></div></div>
+                    <p id="playoffs-footnote" class="note"></p>
+                    <div id="title-race" class="space-y-4"></div>
+                </div>
+
+                <!-- WEEKLY AWARDS (one league week at a time, plus the paste-ready Sleeper posts) -->
+                <div id="tab-weeklyawards" class="hidden space-y-8">
+                    <div class="page-head">
+                        <div>
+                            <h1 class="page-title">Weekly Awards</h1>
+                            <p class="page-sub">The best, worst and luckiest performances of each week. Open a card for the full list.</p>
+                        </div>
+                        <div class="toolbar">
+                            <label class="field field-wide"><span>League</span><select id="weeklyawards-league" onchange="onWeeklyAwardsLeagueChange()" class="control"><option value="ALL">All leagues</option></select></label>
+                            <label class="field"><span>Season</span><select id="weeklyawards-season" onchange="onWeeklyAwardsSeasonChange()" class="control"></select></label>
+                            <label class="field"><span>Week</span><select id="weeklyawards-week" onchange="renderWeeklyAwardsTab()" class="control"></select></label>
+                        </div>
+                    </div>
+                    <section class="space-y-4">
+                        <h2 id="weekly-awards-title" class="section-title">Weekly awards</h2>
+                        <div id="weekly-awards-grid" class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"></div>
+                    </section>
+                    <section id="sleeper-posts" class="card card-pad hidden space-y-3"></section>
+                    <p class="flex flex-wrap gap-x-6 gap-y-2">
+                        <a href="?tab=awards" data-go="awards" class="link-row">Season totals for high scores and bench points</a>
+                        <a href="?tab=awardcenter" data-go="awardcenter" class="link-row">Season and career awards</a>
+                    </p>
+                </div>
+
+                <!-- HIGH SCORES & BENCH -->
+                <div id="tab-awards" class="hidden space-y-6">
+                    <div class="page-head">
+                        <div>
+                            <h1 class="page-title">High Scores &amp; Bench</h1>
+                            <p class="page-sub">The <span class="season-label">current</span> season's top weekly scores, and the points left on the bench.</p>
+                        </div>
+                        <div class="toolbar">
+                            <label class="field"><span>League</span><select id="awards-league-filter" onchange="renderWeeklyAwards()" class="control"><option value="ALL">All leagues</option></select></label>
+                        </div>
+                    </div>
+                    <div id="awards-summary-cards" class="grid grid-cols-1 gap-4 md:grid-cols-3"></div>
+                    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                        <section class="card card-pad space-y-4">
+                            <h2 class="section-title">Most points left on the bench</h2>
+                            <div id="bench-blunders-list" class="space-y-2.5"></div>
+                        </section>
+                        <section class="card card-pad space-y-4">
+                            <h2 class="section-title">Top score of each week</h2>
+                            <div id="weekly-highs-list" class="space-y-2.5"></div>
+                        </section>
+                    </div>
+                </div>
+
+                <!-- LUCK & ALL-PLAY -->
+                <div id="tab-luck" class="hidden space-y-6">
+                    <div class="page-head">
+                        <div>
+                            <h1 class="page-title">Luck &amp; All-Play</h1>
+                            <p class="page-sub">What each manager's record would be if they played every team every week, and how much the schedule helped or hurt.</p>
+                        </div>
+                        <div class="toolbar">
+                            <label class="field"><span>League</span><select id="luck-league-filter" onchange="renderLuckIndex()" class="control"><option value="ALL">All leagues</option></select></label>
+                            <label class="field"><span>Season</span><select id="luck-season-filter" onchange="renderLuckIndex()" class="control"><option value="ALL">All seasons</option></select></label>
+                        </div>
+                    </div>
+                    <div class="card overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="dt">
+                                <thead>
+                                    <tr>
+                                        <th>Manager</th>
+                                        <th>Actual record</th>
+                                        <th>All-play record</th>
+                                        <th>Points for / against</th>
+                                        <th>Luck</th>
+                                        <th>Verdict</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="luck-table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ANALYTICS -->
+                <div id="tab-analytics" class="hidden space-y-6">
+                    <div class="page-head">
+                        <div>
+                            <h1 class="page-title">Analytics</h1>
+                            <p class="page-sub">Team ratings, schedule swaps, consistency, lineup decisions and the waiver wire.</p>
+                        </div>
+                        <div class="toolbar">
+                            <label class="field"><span>League</span><select id="analytics-league" onchange="onAnalyticsLeagueChange()" class="control"><option value="ALL">All leagues</option></select></label>
+                            <label class="field"><span>Season</span><select id="analytics-season" onchange="renderAnalytics()" class="control"></select></label>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
+                        <section class="card card-pad space-y-2 lg:col-span-3">
+                            <h2 class="section-title">Elo ratings</h2>
+                            <p class="section-sub">Every game since 2015. Beating a strong team is worth more, and ratings drift a quarter of the way back to 1500 each season. Each line is a manager's rating at the end of the season, for the top 8.</p>
+                            <div id="elo-chart"></div>
+                        </section>
+                        <div class="card overflow-hidden lg:col-span-2">
+                            <div id="elo-table"></div>
+                        </div>
+                    </div>
+                    <section class="card card-pad space-y-2">
+                        <h2 class="section-title">Schedule swap</h2>
+                        <div id="schedule-swap" class="overflow-x-auto"></div>
+                    </section>
+                    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                        <section class="card card-pad space-y-2">
+                            <h2 id="consistency-title" class="section-title">Consistency</h2>
+                            <div id="consistency-chart"></div>
+                            <div id="consistency-list" class="space-y-1 text-sm"></div>
+                        </section>
+                        <section class="card card-pad space-y-2">
+                            <h2 class="section-title">Contending or rebuilding</h2>
+                            <p class="section-sub">Current rosters: total trade value, and the age of the 10 most valuable players.</p>
+                            <div id="contender-chart"></div>
+                        </section>
+                    </div>
+                    <section class="card overflow-hidden">
+                        <div class="card-pad">
+                            <h2 class="section-title">Lineup decisions and team MVPs</h2>
+                            <p class="section-sub">Points scored as a share of the best possible lineup from the same roster each week.</p>
+                        </div>
+                        <div id="lineup-iq" class="overflow-x-auto"></div>
+                    </section>
+                    <section class="card card-pad space-y-2">
+                        <h2 class="section-title">Best-ball standings</h2>
+                        <p class="section-sub">The standings if every team had started its best possible lineup every week.</p>
+                        <div id="best-ball"></div>
+                    </section>
+                    <section class="card overflow-hidden">
+                        <div class="card-pad">
+                            <h2 class="section-title">Waiver wire</h2>
+                            <p class="section-sub">Points started from players each team picked up, what they spent, and how active they were.</p>
+                        </div>
+                        <div id="pickup-report" class="overflow-x-auto"></div>
+                    </section>
+                </div>
+
+                <!-- ===== MANAGERS AND PLAYERS ===== -->
+
+                <!-- MANAGERS -->
                 <div id="tab-owners" class="hidden space-y-6">
-                    <div>
-                        <h2 class="text-2xl font-bold">👔 Unified Owner Profiles & Empire Valuation</h2>
-                        <p class="text-slate-400 text-sm">Aggregating all-time records, podium finishes, roster KTC value, and future draft pick capital.</p>
+                    <div class="page-head">
+                        <div>
+                            <h1 class="page-title">Managers</h1>
+                            <p class="page-sub">Career records, titles, badges and current team value for everyone in the leagues.</p>
+                        </div>
+                        <button type="button" id="owners-inactive-toggle" onclick="toggleInactiveOwners()" class="btn hidden shrink-0 self-start lg:self-end"></button>
                     </div>
-                    <details class="bg-cardbg border border-slate-700 rounded-xl p-4 text-xs text-slate-400">
-                        <summary class="cursor-pointer font-semibold text-slate-300">🎖️ How badges are earned (and who has them)</summary>
-                        <p class="mt-2">Badges come from finished games and final standings in every league, plus trades and the Title Belt. Gold badges are the big ones, red ones are the shame badges.</p>
-                        <ul id="badge-legend-list" class="mt-2"></ul>
+                    <details class="expander">
+                        <summary>How badges are earned, and who has them</summary>
+                        <div class="expander-body">
+                            <p>Badges come from finished games and final standings in every league, plus trades and the Title Belt. Gold badges are the biggest achievements, and red ones are nothing to brag about.</p>
+                            <ul id="badge-legend-list"></ul>
+                        </div>
                     </details>
-                    <button type="button" id="owners-inactive-toggle" onclick="toggleInactiveOwners()" class="hidden bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-accent"></button>
-                    <div id="owners-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+                    <div id="owners-grid" class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"></div>
                 </div>
 
-                <!-- TAB 4: PLAYER EXPOSURE MATRIX -->
-                <div id="tab-exposure" class="hidden space-y-6">
-                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <!-- HEAD-TO-HEAD -->
+                <div id="tab-h2h" class="hidden space-y-6">
+                    <div class="page-head">
                         <div>
-                            <h2 class="text-2xl font-bold">🧬 Multi-League Player Exposure ("My Guys" Tracker)</h2>
-                            <p class="text-slate-400 text-sm">Search any NFL player to see who owns them across every league, or filter by manager to see their highest-owned players.</p>
-                        </div>
-                        <div class="flex flex-wrap gap-2 w-full sm:w-auto">
-                            <select id="exposure-mgr-filter" onchange="renderPlayerExposure()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-accent">
-                                <option value="ALL">All Managers</option>
-                            </select>
-                            <input type="text" id="exposure-search" placeholder="Search player, pos, NFL team..." onkeyup="renderPlayerExposure()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs w-full sm:w-60 focus:outline-none focus:border-accent">
+                            <h1 class="page-title">Head-to-Head</h1>
+                            <p class="page-sub">Pick two managers to see their record, playoff meetings, biggest wins and every trade between them.</p>
                         </div>
                     </div>
-                    <div id="exposure-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                    <div class="card card-pad space-y-4">
+                        <div class="grid grid-cols-[1fr_auto_1fr] items-end gap-2 sm:gap-4">
+                            <label class="field"><span>Manager A</span><select id="h2h-mgr-1" onchange="calculateH2H()" class="control"></select></label>
+                            <button type="button" onclick="swapH2HManagers()" title="Swap the managers" aria-label="Swap the managers" class="btn btn-icon"><svg class="icon" aria-hidden="true"><use href="#i-swap"></use></svg></button>
+                            <label class="field"><span>Manager B</span><select id="h2h-mgr-2" onchange="calculateH2H()" class="control"></select></label>
+                        </div>
+                        <div id="rival-strip"></div>
+                    </div>
+                    <div id="h2h-results-box" class="space-y-6"></div>
+                    <section id="h2h-career-card" class="card card-pad space-y-3">
+                        <div>
+                            <h2 class="section-title">Career comparison</h2>
+                            <p class="section-sub">Everything each manager has done in every league. The better number in each row is green.</p>
+                        </div>
+                        <div id="h2h-career-box"></div>
+                    </section>
                 </div>
 
-                <!-- TAB: PLAYER JOURNEY -->
-                <div id="tab-journey" class="hidden space-y-6">
-                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
+                <!-- SEASON WRAPPED -->
+                <div id="tab-wrapped" class="hidden space-y-6">
+                    <div class="page-head">
                         <div>
-                            <h2 class="text-2xl font-bold">🔎 Player Journey</h2>
-                            <p class="text-slate-400 text-sm">Every team that drafted, traded for, picked up, dropped or started a player, in every league, since 2015.</p>
+                            <h1 class="page-title">Season Wrapped</h1>
+                            <p class="page-sub">One manager's season across every league: best and worst weeks, luck, lineup calls, pickups, trades and rivals.</p>
                         </div>
-                        <div class="w-full sm:w-72">
-                            <input type="search" id="journey-search" list="journey-names" placeholder="Type a player's name..." oninput="renderPlayerJourney()" autocomplete="off" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm w-full focus:outline-none focus:border-accent">
+                        <div class="toolbar">
+                            <label class="field"><span>Manager</span><select id="wrapped-manager" onchange="renderWrapped()" class="control"></select></label>
+                            <label class="field"><span>Season</span><select id="wrapped-season" onchange="renderWrapped()" class="control"></select></label>
+                        </div>
+                    </div>
+                    <div id="wrapped-content"></div>
+                </div>
+
+                <!-- PLAYER JOURNEY -->
+                <div id="tab-journey" class="hidden space-y-6">
+                    <div class="page-head">
+                        <div>
+                            <h1 class="page-title">Player Journey</h1>
+                            <p class="page-sub">Every team that drafted, traded for, picked up, dropped or started a player since 2015.</p>
+                        </div>
+                        <div class="toolbar">
+                            <label class="field"><span>Player</span><input type="search" id="journey-search" list="journey-names" placeholder="Type a player's name" oninput="renderPlayerJourney()" autocomplete="off" class="control sm:w-72"></label>
                             <datalist id="journey-names"></datalist>
                         </div>
                     </div>
                     <div id="journey-content"></div>
                 </div>
 
-                <!-- TAB: SEASON WRAPPED -->
-                <div id="tab-wrapped" class="hidden space-y-6">
-                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
+                <!-- PLAYER EXPOSURE -->
+                <div id="tab-exposure" class="hidden space-y-6">
+                    <div class="page-head">
                         <div>
-                            <h2 class="text-2xl font-bold">🎁 Season Wrapped</h2>
-                            <p class="text-slate-400 text-sm">One manager's season across every league: best and worst weeks, luck, lineup calls, pickups, trades and rivals. Copy it or share the card.</p>
+                            <h1 class="page-title">Player Exposure</h1>
+                            <p class="page-sub">See which teams roster a player, or which players a manager has on the most teams.</p>
                         </div>
-                        <div class="flex flex-wrap gap-2 w-full sm:w-auto">
-                            <select id="wrapped-manager" onchange="renderWrapped()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-accent"></select>
-                            <select id="wrapped-season" onchange="renderWrapped()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-accent"></select>
+                        <div class="toolbar">
+                            <label class="field"><span>Manager</span><select id="exposure-mgr-filter" onchange="renderPlayerExposure()" class="control"><option value="ALL">All managers</option></select></label>
+                            <label class="field"><span>Player</span><input type="search" id="exposure-search" placeholder="Name, position or NFL team" oninput="renderPlayerExposure()" autocomplete="off" class="control sm:w-60"></label>
                         </div>
                     </div>
-                    <div id="wrapped-content"></div>
+                    <div id="exposure-grid" class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"></div>
                 </div>
 
-                <!-- TAB 5: THIS SEASON'S BENCH BLUNDERS & WEEKLY AWARDS -->
-                <div id="tab-awards" class="hidden space-y-6">
-                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                        <div>
-                            <h2 class="text-2xl font-bold">🔥 <span class="season-label">This Season's</span> Weekly High-Rollers & Bench Blunders</h2>
-                            <p class="text-slate-400 text-sm">Tracking weekly high-score belts, nuclear starters, and the biggest benchwarmer regrets of <span class="season-label">the season</span>.</p>
-                        </div>
-                        <select id="awards-league-filter" onchange="renderWeeklyAwards()" class="bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 text-sm font-bold text-accent">
-                            <option value="ALL">All Leagues</option>
-                        </select>
-                    </div>
-                    <div id="awards-summary-cards" class="grid grid-cols-1 md:grid-cols-3 gap-6"></div>
-                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                        <div class="bg-cardbg border border-slate-700 rounded-xl p-6 space-y-4">
-                            <h3 class="text-lg font-bold text-amber-400">🪑 The <span class="season-label">Season's</span> Benchwarmer Hall of Shame (Biggest Bench Explosions)</h3>
-                            <div id="bench-blunders-list" class="space-y-2.5 max-h-96 overflow-y-auto pr-1"></div>
-                        </div>
-                        <div class="bg-cardbg border border-slate-700 rounded-xl p-6 space-y-4">
-                            <h3 class="text-lg font-bold text-emerald-400">🥊 <span class="season-label">Season</span> Weekly High-Roller Belt Winners</h3>
-                            <div id="weekly-highs-list" class="space-y-2.5 max-h-96 overflow-y-auto pr-1"></div>
-                        </div>
-                    </div>
-                </div>
+                <!-- ===== TRADES AND DRAFTS ===== -->
 
-                <!-- TAB 6: LUCK & ALL-PLAY STANDINGS -->
-                <div id="tab-luck" class="hidden space-y-6">
-                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <!-- TRADE LOG -->
+                <div id="tab-trades" class="hidden space-y-6">
+                    <div class="page-head">
                         <div>
-                            <h2 class="text-2xl font-bold">🍀 True All-Play Record & Schedule Luck Index</h2>
-                            <p class="text-slate-400 text-sm">Comparing actual Win % against All-Play Win % (playing every team every week) to expose schedule luck.</p>
+                            <h1 class="page-title">Trade Log</h1>
+                            <p class="page-sub">Every trade since 2015, graded twice: on the day it was made and by how it turned out.</p>
                         </div>
-                        <div class="flex gap-2">
-                            <select id="luck-league-filter" onchange="renderLuckIndex()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-accent">
-                                <option value="ALL">All Leagues Combined</option>
-                            </select>
-                            <select id="luck-season-filter" onchange="renderLuckIndex()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-slate-200">
-                                <option value="ALL">All-Time Career</option>
-                            </select>
+                        <div class="toolbar">
+                            <label class="field"><span>Search</span><input type="search" id="trade-search" placeholder="Player, manager or pick" oninput="filterTradesSoon()" autocomplete="off" class="control sm:w-64"></label>
+                            <button type="button" onclick="toggleLineageOnly()" id="lineage-filter-btn" aria-pressed="false" class="btn self-end">Only trades with drafted picks</button>
                         </div>
                     </div>
-                    <div class="bg-cardbg border border-slate-700 rounded-xl overflow-hidden shadow-sm">
+                    <details class="expander">
+                        <summary>How trade grades work</summary>
+                        <div class="expander-body">
+                            <p><strong class="text-slate-100">Deal grade: was it fair on the day?</strong> Each side's players and picks are valued on the date of the trade, using DynastyProcess values that go back to 2019. Picks count at the tier the original owner's record pointed to. One great player is worth more than several average ones that add up to the same value.</p>
+                            <p><strong class="text-slate-100">Outcome grade: how did it turn out?</strong> Points above replacement in the weeks the new players actually started, over three years. A trade of picks counts the first three seasons of the rookies taken with them, and a redraft trade counts that season. Trade value still on the team, playoff trips and titles count too. Until that time is up, the grade says it's in progress.</p>
+                            <p><strong class="text-slate-100">Reading a grade.</strong> Both grades are margins, like "won by 18%". Within 10%, both sides get a B. An A+ and an F take a split of about 85 to 15.</p>
+                        </div>
+                    </details>
+                    <div class="card overflow-hidden">
                         <div class="overflow-x-auto">
-                            <table class="w-full text-left border-collapse text-sm">
-                                <thead class="bg-slate-900 text-slate-400 border-b border-slate-700 text-xs uppercase">
+                            <table class="dt">
+                                <thead>
                                     <tr>
-                                        <th class="p-4">Manager</th>
-                                        <th class="p-4">Actual Record</th>
-                                        <th class="p-4">All-Play Record</th>
-                                        <th class="p-4">Points For / Against</th>
-                                        <th class="p-4">Luck Variance (Actual vs Expected Wins)</th>
-                                        <th class="p-4">Verdict</th>
+                                        <th>Date</th>
+                                        <th>League</th>
+                                        <th>Teams</th>
+                                        <th>What each side got</th>
+                                        <th>Grades</th>
                                     </tr>
                                 </thead>
-                                <tbody id="luck-table-body" class="divide-y divide-slate-800"></tbody>
+                                <tbody id="trades-table-body"></tbody>
                             </table>
                         </div>
+                        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line p-4">
+                            <p id="trades-count" class="text-sm text-slate-400"></p>
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button" id="trades-more-btn" onclick="showMoreTrades()" class="btn btn-primary hidden">Show more</button>
+                                <button type="button" id="trades-all-btn" onclick="showAllTrades()" class="btn hidden">Show all</button>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
-                <!-- TAB: WEEKLY AWARDS (one league week at a time, plus the paste-ready Sleeper posts) -->
-                <div id="tab-weeklyawards" class="hidden space-y-8">
-                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
+                <!-- TRADE PARTNERS -->
+                <div id="tab-synergy" class="hidden space-y-6">
+                    <div class="page-head">
                         <div>
-                            <h2 class="text-2xl font-bold">📅 Weekly Awards</h2>
-                            <p class="text-slate-400 text-sm">Every week's belts, blunders and upsets for every league. Click a card for the full top list.</p>
-                        </div>
-                        <div class="flex flex-wrap gap-2">
-                            <select id="weeklyawards-league" onchange="onWeeklyAwardsLeagueChange()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-accent focus:outline-none"><option value="ALL">All Leagues</option></select>
-                            <select id="weeklyawards-season" onchange="onWeeklyAwardsSeasonChange()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-accent focus:outline-none"></select>
-                            <select id="weeklyawards-week" onchange="renderWeeklyAwardsTab()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-accent focus:outline-none"></select>
+                            <h1 class="page-title">Trade Partners</h1>
+                            <p class="page-sub">Who trades with whom, and how those deals turned out.</p>
                         </div>
                     </div>
-                    <section class="space-y-3">
-                        <h3 id="weekly-awards-title" class="text-lg font-bold text-slate-200">📅 Weekly Awards</h3>
-                        <div id="weekly-awards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-                    </section>
-                    <section id="sleeper-posts" class="hidden bg-cardbg border border-slate-700 rounded-xl p-4 space-y-3"></section>
-                    <p class="text-xs text-slate-500">Season-long belt and bench totals are on <button type="button" onclick="switchTab('awards')" class="font-bold text-accent hover:underline">🔥 High Rollers & Bench</button>. Season and career awards are on <button type="button" onclick="switchTab('awardcenter')" class="font-bold text-accent hover:underline">🗓️ Annual Awards</button>.</p>
+                    <div class="card overflow-hidden"><div id="synergy-content"></div></div>
                 </div>
 
-                <!-- TAB: ANNUAL AWARDS (tab id stays 'awardcenter' so old links keep working) -->
-                <div id="tab-awardcenter" class="hidden space-y-8">
-                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
+                <!-- DRAFT PICKS -->
+                <div id="tab-picks" class="hidden space-y-8">
+                    <div class="page-head">
                         <div>
-                            <h2 class="text-2xl font-bold">🗓️ Annual Awards</h2>
-                            <p class="text-slate-400 text-sm">Season awards for every league, the cross-league coach awards and career awards. Click a card for the full top list.</p>
-                            <button type="button" onclick="jumpToAwardHistory()" class="mt-1 text-xs font-bold text-accent hover:underline">📜 Award History: see who won each award every year</button>
-                        </div>
-                        <div class="flex flex-wrap gap-2">
-                            <select id="awardcenter-league" onchange="onAwardsLeagueChange()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-accent focus:outline-none"><option value="ALL">All Leagues</option></select>
-                            <select id="awardcenter-season" onchange="renderAwardsCenter()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-accent focus:outline-none"></select>
+                            <h1 class="page-title">Draft Picks</h1>
+                            <p class="page-sub">The projected rookie draft order, and every future pick each manager holds.</p>
                         </div>
                     </div>
-                    <section class="space-y-3">
-                        <h3 id="annual-awards-title" class="text-lg font-bold text-slate-200">🗓️ Annual Awards</h3>
-                        <div id="annual-awards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-                    </section>
-                    <section id="award-history" class="scroll-mt-48 bg-cardbg border border-slate-700 rounded-xl p-4 sm:p-5 space-y-3">
-                        <div class="flex flex-wrap items-center gap-2 justify-between">
-                            <h3 class="text-lg font-bold text-slate-200">📜 Award History</h3>
-                            <select id="award-history-pick" onchange="renderAwardHistory()" aria-label="Award" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-accent focus:outline-none"></select>
+                    <section id="draft-order-section" class="space-y-4">
+                        <div class="section-head">
+                            <div>
+                                <h2 id="draft-order-title" class="section-title">Projected rookie draft order</h2>
+                                <p class="section-sub">Where every first-round pick would land if the season plays out as projected, and who holds it after trades.</p>
+                            </div>
+                            <label class="field w-full sm:w-64"><span>League</span><select id="draft-order-league" onchange="renderDraftOrder()" class="control"></select></label>
                         </div>
-                        <p id="award-history-note" class="text-xs text-slate-400">Pick an award to see who won it every season.</p>
+                        <div id="tank-watch"></div>
+                        <div class="card overflow-hidden">
+                            <h3 class="card-title border-b border-line px-4 py-3">Round 1</h3>
+                            <div id="draft-order-list"></div>
+                        </div>
+                        <div id="draft-order-holders"></div>
+                        <p id="draft-order-footnote" class="note"></p>
+                    </section>
+                    <section class="space-y-4">
+                        <h2 class="section-title">Picks by manager</h2>
+                        <div id="picks-matrix-grid" class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"></div>
+                    </section>
+                </div>
+
+                <!-- DRAFT HISTORY AND GRADES -->
+                <div id="tab-drafts" class="hidden space-y-8">
+                    <div class="page-head">
+                        <div>
+                            <h1 class="page-title">Draft History</h1>
+                            <p class="page-sub">Every saved draft board, graded pick by pick.</p>
+                        </div>
+                        <div class="toolbar">
+                            <div class="field field-wide"><span>Show</span>
+                                <div class="seg w-full">
+                                    <button type="button" id="drafts-mode-league" onclick="setDraftMode('league')" aria-pressed="true">One league</button>
+                                    <button type="button" id="drafts-mode-owner" onclick="setDraftMode('owner')" aria-pressed="false">One manager</button>
+                                </div>
+                            </div>
+                            <label class="field"><span>League</span><select id="drafts-league" onchange="renderDraftHistory()" class="control"></select></label>
+                            <label class="field hidden"><span>Manager</span><select id="drafts-owner" onchange="renderDraftHistory()" class="control"></select></label>
+                            <label class="field"><span>Season</span><select id="drafts-season" onchange="renderDraftHistory()" class="control"></select></label>
+                        </div>
+                    </div>
+                    <div id="drafts-view" class="space-y-6"></div>
+                    <section class="space-y-4">
+                        <div class="section-head">
+                            <div>
+                                <h2 class="section-title">Best drafters</h2>
+                                <p class="section-sub">Every graded draft a manager has made, in every league, combined.</p>
+                            </div>
+                            <label class="field w-full sm:w-auto"><span>Drafts</span>
+                                <select id="drafts-skill-kind" onchange="renderDraftSkill()" class="control">
+                                    <option value="ALL">All drafts</option>
+                                    <option value="Rookie">Rookie drafts</option>
+                                    <option value="Startup">Startup drafts</option>
+                                    <option value="Redraft">Redraft league drafts</option>
+                                </select>
+                            </label>
+                        </div>
+                        <div id="drafts-skill" class="space-y-4"></div>
+                    </section>
+                    <section class="space-y-4">
+                        <div class="section-head">
+                            <div>
+                                <h2 class="section-title">Rookie pick hit rates</h2>
+                                <p class="section-sub">How often each part of your rookie drafts turned into a real starter, from your own leagues' drafts and lineups.</p>
+                            </div>
+                            <label class="field w-full sm:w-auto"><span>League</span><select id="drafts-hit-league" onchange="renderDraftHitRates()" class="control"></select></label>
+                        </div>
+                        <div id="drafts-hit-rates" class="space-y-4"></div>
+                    </section>
+                    <details class="expander">
+                        <summary>How draft grades work</summary>
+                        <div class="expander-body">
+                            <p><strong class="text-slate-100">What a pick produced.</strong> Rookie and startup picks: 60% is the fantasy points the player scored in this league in the first 3 seasons, for whoever rostered the player, starting or on the bench. The other 40% is the player's trade value today. Older classes, whose players have mostly retired, lean on points instead. Redraft picks: the points from that season. Both are measured against the average pick in the first 4 rounds of the same draft, so 1.00 is a solid early pick.</p>
+                            <p><strong class="text-slate-100">What the slot should produce.</strong> Each draft gets a smooth curve of how much each pick number returned in that class, so early picks are expected to return far more. A pick is graded on what it produced minus what its slot should have. A bust at 1.01 hurts, and a late-round hit shines.</p>
+                            <p><strong class="text-slate-100">Draft grade.</strong> Everything a manager's picks produced, divided by what their slots should have (1.00× is as expected). Traded picks count for the manager who made the pick. Kickers, defenses and keepers are shown but not graded. The list of best drafters combines every graded draft on a tighter scale, since luck evens out over many drafts, and ranks managers with at least 3 of them. Rookie classes younger than 3 seasons get an early grade that leans on today's values and firms up each season.</p>
+                        </div>
+                    </details>
+                </div>
+
+                <!-- ===== HISTORY ===== -->
+
+                <!-- TROPHY ROOM (id "dashboard": it used to be the first page, and old links still use it) -->
+                <div id="tab-dashboard" class="hidden space-y-10">
+                    <div class="page-head">
+                        <div>
+                            <h1 class="page-title">Trophy Room</h1>
+                            <p class="page-sub">Every champion, the Title Belt and the Sacko, across every league since 2015.</p>
+                        </div>
+                    </div>
+                    <div id="trophy-room-grid" class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"></div>
+                    <section class="space-y-4">
+                        <div>
+                            <h2 class="section-title">The Title Belt</h2>
+                            <p class="section-sub">One belt per league, passed down since the league's first game. Beat the holder and it's yours.</p>
+                        </div>
+                        <div id="title-belt-grid" class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"></div>
+                        <details class="expander">
+                            <summary>How the belt works</summary>
+                            <div class="expander-body">
+                                <ul class="list-disc space-y-1.5 pl-5">
+                                    <li>It starts with the top scorer of Week 1 in the league's first season.</li>
+                                    <li>The holder defends it in every head-to-head game: regular season, playoffs and consolation games.</li>
+                                    <li>Lose, and the winner takes it. A win or a tie keeps it, and a bye week changes nothing.</li>
+                                    <li>It carries over to the next season. If the holder leaves the league, it goes to the defending champion, or to the top scorer of Week 1 if the champion left too.</li>
+                                    <li>This week's games count once they're final.</li>
+                                </ul>
+                            </div>
+                        </details>
+                    </section>
+                    <section class="space-y-4">
+                        <div>
+                            <h2 class="section-title">The Sacko</h2>
+                            <p class="section-sub">Last place in the regular season of every finished season.</p>
+                        </div>
+                        <div id="sacko-wall" class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"></div>
+                    </section>
+                </div>
+
+                <!-- ANNUAL AWARDS (id "awardcenter", so old links keep working) -->
+                <div id="tab-awardcenter" class="hidden space-y-10">
+                    <div class="page-head">
+                        <div>
+                            <h1 class="page-title">Annual Awards</h1>
+                            <p class="page-sub">Season awards, the two coaching awards, past winners and career awards.</p>
+                        </div>
+                        <div class="toolbar">
+                            <label class="field"><span>League</span><select id="awardcenter-league" onchange="onAwardsLeagueChange()" class="control"><option value="ALL">All leagues</option></select></label>
+                            <label class="field"><span>Season</span><select id="awardcenter-season" onchange="renderAwardsCenter()" class="control"></select></label>
+                        </div>
+                    </div>
+                    <section class="space-y-4">
+                        <h2 id="annual-awards-title" class="section-title">Annual awards</h2>
+                        <div id="annual-awards-grid" class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"></div>
+                    </section>
+                    <section id="award-history" class="card card-pad space-y-4">
+                        <div class="section-head">
+                            <div>
+                                <h2 class="section-title">Past winners</h2>
+                                <p id="award-history-note" class="section-sub">Pick an award to see who won it every season.</p>
+                            </div>
+                            <label class="field w-full sm:w-auto"><span>Award</span><select id="award-history-pick" onchange="renderAwardHistory()" class="control"></select></label>
+                        </div>
                         <div id="award-history-list" class="space-y-3"></div>
                     </section>
-                    <section id="overall-coach" class="bg-cardbg border border-amber-500/30 rounded-xl p-4 sm:p-5 space-y-4"></section>
-                    <section id="regular-coach" class="bg-cardbg border border-slate-700 rounded-xl p-4 sm:p-5 space-y-4"></section>
-                    <section class="space-y-3">
-                        <h3 class="text-lg font-bold text-slate-200">🏛️ Career Awards</h3>
-                        <div id="career-awards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                    <section id="overall-coach" class="card card-pad space-y-4"></section>
+                    <section id="regular-coach" class="card card-pad space-y-4"></section>
+                    <section class="space-y-4">
+                        <h2 class="section-title">Career awards</h2>
+                        <div id="career-awards-grid" class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"></div>
                     </section>
-                    <p class="text-xs text-slate-500">Looking for a single week? See <button type="button" onclick="switchTab('weeklyawards')" class="font-bold text-accent hover:underline">📅 Weekly Awards</button>.</p>
+                    <p><a href="?tab=weeklyawards" data-go="weeklyawards" class="link-row">Looking for a single week? See Weekly Awards</a></p>
                 </div>
 
-                <!-- TAB: ANALYTICS -->
-                <div id="tab-analytics" class="hidden space-y-6">
-                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
+                <!-- HALL OF RECORDS -->
+                <div id="tab-records" class="hidden space-y-8">
+                    <div class="page-head">
                         <div>
-                            <h2 class="text-2xl font-bold">📊 League Analytics Lab</h2>
-                            <p class="text-slate-400 text-sm">Elo ratings, schedule swaps, consistency, contender windows, lineup decisions and the waiver wire.</p>
+                            <h1 class="page-title">Hall of Records</h1>
+                            <p class="page-sub">The longest streaks, biggest games and best seasons in league history.</p>
                         </div>
-                        <div class="flex flex-wrap gap-2">
-                            <select id="analytics-league" onchange="onAnalyticsLeagueChange()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-accent focus:outline-none"><option value="ALL">All Leagues</option></select>
-                            <select id="analytics-season" onchange="renderAnalytics()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-accent focus:outline-none"></select>
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
-                        <div class="lg:col-span-3 bg-cardbg border border-slate-700 rounded-xl p-5 space-y-2">
-                            <h3 class="font-bold text-white">📊 All-Time Elo Ratings</h3>
-                            <p class="text-[11px] text-slate-500">Every game since 2015. Beating strong teams is worth more; ratings drift a quarter of the way back to 1500 each season. Line shows end-of-season rating for the top 8.</p>
-                            <div id="elo-chart"></div>
-                        </div>
-                        <div class="lg:col-span-2 bg-cardbg border border-slate-700 rounded-xl overflow-hidden max-h-[26rem] overflow-y-auto">
-                            <div id="elo-table"></div>
+                        <div class="toolbar">
+                            <label class="field"><span>League</span><select id="records-league-filter" onchange="renderRecords()" class="control"><option value="ALL">All leagues</option></select></label>
                         </div>
                     </div>
-                    <div class="bg-cardbg border border-slate-700 rounded-xl p-5 space-y-2">
-                        <h3 class="font-bold text-white">🔀 Schedule Swap</h3>
-                        <div id="schedule-swap" class="overflow-x-auto"></div>
+                    <div class="pill-row">
+                        <button type="button" onclick="spotlight(document.getElementById('records-watch'))" class="pill">Record watch</button>
+                        <button type="button" onclick="spotlight(document.getElementById('records-grid'))" class="pill">All records</button>
+                        <button type="button" onclick="spotlight(document.getElementById('bench-regret'))" class="pill">Bench regrets</button>
                     </div>
-                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                        <div class="bg-cardbg border border-slate-700 rounded-xl p-5 space-y-2">
-                            <h3 id="consistency-title" class="font-bold text-white">📏 Consistency</h3>
-                            <div id="consistency-chart"></div>
-                            <div id="consistency-list" class="text-xs space-y-1"></div>
-                        </div>
-                        <div class="bg-cardbg border border-slate-700 rounded-xl p-5 space-y-2">
-                            <h3 class="font-bold text-white">🧭 Contender or Rebuilder</h3>
-                            <p class="text-[11px] text-slate-500">Current rosters: total value against how old the 10 most valuable players are.</p>
-                            <div id="contender-chart"></div>
-                        </div>
-                    </div>
-                    <div class="bg-cardbg border border-slate-700 rounded-xl overflow-hidden">
-                        <h3 class="font-bold text-white p-5 pb-1">🧠 Lineup IQ & Team MVPs</h3>
-                        <p class="text-[11px] text-slate-500 px-5 pb-3">Points scored over the best possible lineup from the same roster each week.</p>
-                        <div id="lineup-iq" class="overflow-x-auto"></div>
-                    </div>
-                    <div class="bg-cardbg border border-slate-700 rounded-xl p-4 sm:p-5 space-y-2">
-                        <h3 class="font-bold text-white">🎱 Best-Ball What If</h3>
-                        <p class="text-[11px] text-slate-500">The standings if every team had started its best possible lineup every week. Shows who lost wins to lineup calls, and who got away with them.</p>
-                        <div id="best-ball"></div>
-                    </div>
-                    <div class="bg-cardbg border border-slate-700 rounded-xl overflow-hidden">
-                        <h3 class="font-bold text-white p-5 pb-1">🎣 Waiver Wire & FAAB Report</h3>
-                        <p class="text-[11px] text-slate-500 px-5 pb-3">Starting points from players each team picked up, what they spent, and how active they were.</p>
-                        <div id="pickup-report" class="overflow-x-auto"></div>
-                    </div>
+                    <div id="records-watch"></div>
+                    <div id="records-grid" class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"></div>
+                    <div id="bench-regret" class="space-y-4 rounded-xl"></div>
                 </div>
 
-                <!-- TAB: SEASON IN REVIEW -->
+                <!-- SEASON REVIEW -->
                 <div id="tab-review" class="hidden space-y-6">
-                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
+                    <div class="page-head">
                         <div>
-                            <h2 class="text-2xl font-bold">📰 Season in Review</h2>
-                            <p class="text-slate-400 text-sm">The permanent record of every league season: podium, standings, awards, trades and the weekly Gazette.</p>
+                            <h1 class="page-title">Season Review</h1>
+                            <p class="page-sub">The full record of a season: podium, standings, awards, trades and the weekly Gazette.</p>
                         </div>
-                        <div class="flex flex-wrap gap-2">
-                            <select id="review-league" onchange="onReviewLeagueChange()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-accent focus:outline-none"></select>
-                            <select id="review-season" onchange="renderSeasonReview()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-accent focus:outline-none"></select>
+                        <div class="toolbar">
+                            <label class="field"><span>League</span><select id="review-league" onchange="onReviewLeagueChange()" class="control"></select></label>
+                            <label class="field"><span>Season</span><select id="review-season" onchange="renderSeasonReview()" class="control"></select></label>
                         </div>
                     </div>
                     <div id="review-content" class="space-y-6"></div>
                 </div>
 
-                <!-- TAB: HALL OF RECORDS -->
-                <div id="tab-records" class="hidden space-y-6">
-                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                        <div>
-                            <h2 class="text-2xl font-bold">🏅 All-Time Hall of Records</h2>
-                            <p class="text-slate-400 text-sm">Streaks, single-game freak shows, and season-long feats across your full league history.</p>
-                        </div>
-                        <select id="records-league-filter" onchange="renderRecords()" class="bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 text-sm font-bold text-accent focus:outline-none">
-                            <option value="ALL">All Leagues</option>
-                        </select>
-                    </div>
-                    <div class="flex flex-wrap gap-2">
-                        <button type="button" onclick="spotlight(document.getElementById('records-watch'))" class="bg-slate-900 border border-slate-700 hover:border-accent rounded-full px-3 py-1.5 text-xs font-semibold text-slate-200">👀 Record Watch</button>
-                        <button type="button" onclick="spotlight(document.getElementById('records-grid'))" class="bg-slate-900 border border-slate-700 hover:border-accent rounded-full px-3 py-1.5 text-xs font-semibold text-slate-200">🏅 The records</button>
-                        <button type="button" onclick="spotlight(document.getElementById('bench-regret'))" class="bg-slate-900 border border-slate-700 hover:border-accent rounded-full px-3 py-1.5 text-xs font-semibold text-slate-200">😱 Bench Regret Hall</button>
-                    </div>
-                    <div id="records-watch"></div>
-                    <div id="records-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
-                    <div id="bench-regret" class="space-y-4 rounded-xl"></div>
-                </div>
-
-                <!-- TAB 7: DRAFT PICK INVENTORY MATRIX -->
-                <div id="tab-picks" class="hidden space-y-6">
-                    <div>
-                        <h2 class="text-2xl font-bold">🎯 Future Draft Pick Inventory Matrix</h2>
-                        <p class="text-slate-400 text-sm">Live inventory of future draft picks held by each manager across all leagues, weighted by KeepTradeCut pick values.</p>
-                    </div>
-                    <div id="draft-order-section" class="space-y-4">
-                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-3">
-                            <div>
-                                <h3 id="draft-order-title" class="text-xl font-bold">🔮 Projected Rookie Draft Order</h3>
-                                <p class="text-slate-400 text-sm">Where every first-round pick is headed if the season plays out as projected, who holds it after trades, and who is racing for the top pick.</p>
-                            </div>
-                            <div class="space-y-1 w-full sm:w-auto">
-                                <label for="draft-order-league" class="text-xs text-slate-400 font-semibold">League</label>
-                                <select id="draft-order-league" onchange="renderDraftOrder()" class="w-full sm:w-64 bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 text-sm font-bold text-accent focus:outline-none focus:border-accent"></select>
-                            </div>
-                        </div>
-                        <div id="tank-watch"></div>
-                        <div class="bg-cardbg border border-slate-700 rounded-xl overflow-hidden shadow-sm">
-                            <div class="px-4 py-2.5 bg-slate-900 border-b border-slate-700 text-xs uppercase tracking-wider text-slate-400 font-semibold">Round 1</div>
-                            <div id="draft-order-list"></div>
-                        </div>
-                        <div id="draft-order-holders"></div>
-                        <p id="draft-order-footnote" class="text-xs text-slate-500"></p>
-                    </div>
-                    <h3 class="text-xl font-bold pt-2">🎯 Pick Inventory by Manager</h3>
-                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="picks-matrix-grid"></div>
-                </div>
-
-                <!-- DRAFT HISTORY & GRADES -->
-                <div id="tab-drafts" class="hidden space-y-6">
-                    <div class="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-4">
-                        <div>
-                            <h2 class="text-2xl font-bold">📋 Draft History & Draft Grades</h2>
-                            <p class="text-slate-400 text-sm">Every saved draft board. Pick a league and year to see the whole draft, or a manager and year to see all of their drafts that year.</p>
-                        </div>
-                        <div class="flex flex-wrap gap-2 w-full lg:w-auto">
-                            <div class="flex bg-slate-900 border border-slate-700 rounded-lg p-1 text-xs">
-                                <button id="drafts-mode-league" onclick="setDraftMode('league')" class="px-3 py-1.5 rounded bg-accent text-white font-medium transition">By League</button>
-                                <button id="drafts-mode-owner" onclick="setDraftMode('owner')" class="px-3 py-1.5 rounded hover:bg-slate-800 text-slate-300 font-medium transition">By Manager</button>
-                            </div>
-                            <select id="drafts-league" onchange="renderDraftHistory()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-accent"></select>
-                            <select id="drafts-owner" onchange="renderDraftHistory()" class="hidden bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-accent"></select>
-                            <select id="drafts-season" onchange="renderDraftHistory()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-slate-200"></select>
-                        </div>
-                    </div>
-                    <div id="drafts-view" class="space-y-6"></div>
-                    <div class="space-y-3 pt-6 border-t border-slate-800">
-                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-                            <div>
-                                <h3 class="text-lg font-bold text-slate-200">🧠 Drafting Skill Leaderboard</h3>
-                                <p class="text-slate-400 text-xs">Every graded draft a manager made, in every league, combined.</p>
-                            </div>
-                            <select id="drafts-skill-kind" onchange="renderDraftSkill()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-slate-200">
-                                <option value="ALL">All drafts</option>
-                                <option value="Rookie">Rookie drafts</option>
-                                <option value="Startup">Startup drafts</option>
-                                <option value="Redraft">Redraft drafts</option>
-                            </select>
-                        </div>
-                        <div id="drafts-skill" class="space-y-4"></div>
-                    </div>
-                    <div class="space-y-3 pt-6 border-t border-slate-800">
-                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-                            <div>
-                                <h3 class="text-lg font-bold text-slate-200">🎯 Rookie Pick Hit Rates</h3>
-                                <p class="text-slate-400 text-xs">How often each part of your rookie drafts turned into a real starter, from your own leagues' drafts and lineups.</p>
-                            </div>
-                            <select id="drafts-hit-league" onchange="renderDraftHitRates()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-accent"></select>
-                        </div>
-                        <div id="drafts-hit-rates" class="space-y-4"></div>
-                    </div>
-                    <details class="bg-cardbg border border-slate-700 rounded-xl p-4 text-xs text-slate-400">
-                        <summary class="cursor-pointer font-semibold text-slate-200">How draft grades work</summary>
-                        <div class="mt-3 space-y-2">
-                            <p><strong class="text-slate-200">What a pick produced.</strong> Rookie and startup picks: 60% the fantasy points the player scored in this league (for whoever rostered him, starters and bench) in his first 3 seasons, 40% his dynasty value today. Old classes whose players have mostly retired lean on points instead, since today's value says little about them. Redraft picks: his points that season. Both are measured against the average pick in the first 4 rounds of the same draft, so 1.00 is a solid early pick.</p>
-                            <p><strong class="text-slate-200">What the slot should produce.</strong> Each draft gets a smooth curve of how much each pick number returned in that class (early picks are expected to return far more). A pick is graded on what it produced minus what its slot should have, so a 1.01 bust hurts and a late-round hit shines.</p>
-                            <p><strong class="text-slate-200">Draft grade.</strong> Everything a manager's picks produced divided by what their slots should have (1.00× = as expected). Traded picks count for the manager who made the pick. Kickers, defenses and keepers are shown but not graded. The leaderboard combines every graded draft on a tighter scale, since luck evens out over many drafts, and ranks managers with at least 3 of them. Rookie classes younger than 3 seasons get an early grade that leans on today's values and firms up each season.</p>
-                        </div>
-                    </details>
-                </div>
-
-                <!-- TAB 8: TRADES & DRAFT LINEAGE -->
-                <div id="tab-trades" class="hidden space-y-6">
-                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                        <div>
-                            <h2 class="text-2xl font-bold">📜 All-Time Trade & Draft Pick Lineage Log</h2>
-                            <p class="text-slate-400 text-sm">Complete history of trades with highlighted rookie draft selections. Every trade gets two grades per side. <strong class="text-slate-200">Deal grade</strong>: was it fair on the day? Each side's players and picks are valued on the trade date (DynastyProcess values back to 2019; picks at the tier the original owner's record pointed to), with a stud premium so one great player beats a pile of depth. <strong class="text-slate-200">Outcome grade</strong>: how did it play out? Points over replacement in weeks the new players actually started (over 3 years; a picks-only trade's rookies' first 3 seasons; a redraft trade's season), plus dynasty value still on the team and playoff/title credit, shown in progress until then. Both read as a margin ("won by 18%"): within 10% is a B for both sides, and A+/F take about an 85/15 split. Hover a grade for the details.</p>
-                        </div>
-                        <div class="flex flex-wrap gap-2 w-full sm:w-auto">
-                            <button onclick="toggleLineageOnly()" id="lineage-filter-btn" class="bg-slate-900 border border-slate-700 hover:border-accent px-3 py-2 rounded-lg text-xs font-semibold text-slate-300 transition">
-                                🌱 Show Drafted Pick Lineage Only
-                            </button>
-                            <input type="text" id="trade-search" placeholder="Search player, manager, or pick..." oninput="filterTradesSoon()" class="bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 text-sm w-full sm:w-64 focus:outline-none focus:border-accent">
-                        </div>
-                    </div>
-                    <div class="bg-cardbg border border-slate-700 rounded-xl overflow-hidden shadow-sm">
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left border-collapse text-sm">
-                                <thead class="bg-slate-900 text-slate-400 border-b border-slate-700">
-                                    <tr>
-                                        <th class="p-4">Season / Date</th>
-                                        <th class="p-4">League</th>
-                                        <th class="p-4">Teams Involved</th>
-                                        <th class="p-4">Trade Breakdown & Draft Pick Lineage</th>
-                                        <th class="p-4">Grades (deal · outcome)</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="trades-table-body" class="divide-y divide-slate-800"></tbody>
-                            </table>
-                        </div>
-                        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-700 bg-slate-900/60 p-4">
-                            <p id="trades-count" class="text-xs text-slate-400"></p>
-                            <div class="flex flex-wrap gap-2">
-                                <button id="trades-more-btn" onclick="showMoreTrades()" class="hidden bg-accent/20 border border-accent/30 hover:border-accent text-white px-4 py-2 rounded-lg text-sm font-semibold transition">Show more</button>
-                                <button id="trades-all-btn" onclick="showAllTrades()" class="hidden bg-slate-900 border border-slate-700 hover:border-accent text-slate-300 px-4 py-2 rounded-lg text-sm font-semibold transition">Show all</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- TAB 9: HEAD-TO-HEAD RECORDS -->
-                <div id="tab-h2h" class="hidden space-y-6">
-                    <div>
-                        <h2 class="text-2xl font-bold">⚔️ Rivalries: Head-to-Head</h2>
-                        <p class="text-slate-400 text-sm">Pick any two managers for one page with everything between them, across every league: their record, playoff meetings, biggest blowouts and every trade.</p>
-                    </div>
-                    <div class="bg-cardbg border border-slate-700 rounded-xl p-4 sm:p-6 shadow-sm space-y-4">
-                        <div class="grid grid-cols-[1fr_auto_1fr] items-end gap-2 sm:gap-4">
-                            <div class="min-w-0 space-y-1">
-                                <label for="h2h-mgr-1" class="text-xs text-slate-400 font-semibold">Manager A</label>
-                                <select id="h2h-mgr-1" onchange="calculateH2H()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 sm:px-4 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-accent"></select>
-                            </div>
-                            <button type="button" onclick="swapH2HManagers()" title="Swap managers" aria-label="Swap managers" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2.5 rounded-lg font-bold text-sm border border-slate-700 transition">⇄</button>
-                            <div class="min-w-0 space-y-1">
-                                <label for="h2h-mgr-2" class="text-xs text-slate-400 font-semibold">Manager B</label>
-                                <select id="h2h-mgr-2" onchange="calculateH2H()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 sm:px-4 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-accent"></select>
-                            </div>
-                        </div>
-                        <div id="rival-strip"></div>
-                    </div>
-                    <div id="h2h-results-box" class="space-y-6"></div>
-                    <div id="h2h-career-card" class="bg-cardbg border border-slate-700 rounded-xl p-4 sm:p-6 shadow-sm space-y-3">
-                        <div>
-                            <h3 class="font-bold text-white">📊 Career Comparison</h3>
-                            <p class="text-[11px] text-slate-500">Everything each manager has done in every league, side by side. The better number in each row is green.</p>
-                        </div>
-                        <div id="h2h-career-box"></div>
-                    </div>
-                </div>
-
-                <!-- TAB: WEEKLY MATCHUPS -->
-                <div id="tab-matchups" class="hidden space-y-6">
-                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
-                        <div>
-                            <h2 class="text-2xl font-bold">🏈 Weekly Matchup Center</h2>
-                            <p class="text-slate-400 text-sm">Every matchup a manager has this week across all leagues, with records, head-to-head history and win odds. Pick 🔥 Nail-Biters to see every game in every league, closest first.</p>
-                        </div>
-                        <div class="flex flex-wrap gap-2 w-full sm:w-auto">
-                            <div class="space-y-1 flex-1 sm:flex-none">
-                                <label class="text-xs text-slate-400 font-semibold">Manager</label>
-                                <select id="matchups-owner" onchange="renderMatchups()" class="w-full sm:w-56 bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 text-sm font-bold text-accent focus:outline-none focus:border-accent"></select>
-                            </div>
-                            <div class="space-y-1 flex-1 sm:flex-none">
-                                <label class="text-xs text-slate-400 font-semibold">Week</label>
-                                <select id="matchups-week" onchange="renderMatchups()" class="w-full sm:w-auto bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 text-sm font-bold text-accent focus:outline-none focus:border-accent"></select>
-                            </div>
-                        </div>
-                    </div>
-                    <div id="matchups-summary"></div>
-                    <div id="matchups-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
-                    <p id="matchups-footnote" class="text-xs text-slate-500"></p>
-                </div>
-
-                <!-- TAB: PLAYOFF ODDS SIMULATOR -->
-                <div id="tab-playoffs" class="hidden space-y-6">
-                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
-                        <div>
-                            <h2 class="text-2xl font-bold">🎲 Playoff Odds Simulator</h2>
-                            <p class="text-slate-400 text-sm">Simulates the rest of the regular season thousands of times to estimate playoff, bye and seed odds.</p>
-                        </div>
-                        <div class="flex gap-2 w-full sm:w-auto items-end">
-                            <div class="space-y-1 flex-1 sm:flex-none">
-                                <label class="text-xs text-slate-400 font-semibold">League</label>
-                                <select id="playoffs-league" onchange="renderPlayoffOdds()" class="w-full sm:w-64 bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 text-sm font-bold text-accent focus:outline-none focus:border-accent"></select>
-                            </div>
-                            <button id="playoffs-rerun" onclick="rerunPlayoffOdds()" class="bg-slate-900 border border-slate-700 hover:border-accent px-3 py-2 rounded-lg text-xs font-semibold text-slate-300 transition">🔄 Re-run</button>
-                        </div>
-                    </div>
-                    <div class="bg-cardbg border border-slate-700 rounded-xl overflow-hidden shadow-sm">
-                        <div id="playoffs-table" class="overflow-x-auto"></div>
-                    </div>
-                    <p id="playoffs-footnote" class="text-xs text-slate-500"></p>
-                    <div id="title-race" class="space-y-4"></div>
-                </div>
-
-                <!-- TAB 10: TRADE PARTNER SYNERGY -->
-                <div id="tab-synergy" class="hidden space-y-6">
-                    <div>
-                        <h2 class="text-2xl font-bold">🤝 Trade Partner Synergy Matrix</h2>
-                        <p class="text-slate-400 text-sm">Click any trading pair below to drill down and inspect every trade completed between those two managers.</p>
-                    </div>
-                    <div class="bg-cardbg border border-slate-700 rounded-xl p-6 shadow-sm overflow-x-auto">
-                        <div id="synergy-content"></div>
-                    </div>
-                </div>
-
-                <!-- TAB 11: RAW LEAGUE SHEETS -->
+                <!-- RAW DATA SHEETS (not in the menu: see the link at the bottom of the page) -->
                 <div id="tab-leagues" class="hidden space-y-6">
-                    <div class="flex flex-col sm:flex-row justify-between items-center gap-4">
-                        <select id="league-selector" onchange="renderSelectedLeague()" class="bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 text-sm font-bold text-accent focus:outline-none focus:border-accent">
-                        </select>
-                        <div class="flex flex-wrap gap-2 bg-slate-900 p-1 rounded-lg border border-slate-700 text-xs">
-                            <button onclick="setLeagueViewFilter('all')" id="lfilter-all" class="px-3 py-1.5 rounded bg-accent text-white font-medium transition">Full Sheet</button>
-                            <button onclick="setLeagueViewFilter('standings')" id="lfilter-standings" class="px-3 py-1.5 rounded hover:bg-slate-800 text-slate-300 font-medium transition">Standings</button>
-                            <button onclick="setLeagueViewFilter('rosters')" id="lfilter-rosters" class="px-3 py-1.5 rounded hover:bg-slate-800 text-slate-300 font-medium transition">Rosters & Picks</button>
-                            <button onclick="setLeagueViewFilter('trades')" id="lfilter-trades" class="px-3 py-1.5 rounded hover:bg-slate-800 text-slate-300 font-medium transition">Trade History</button>
+                    <div class="page-head">
+                        <div>
+                            <h1 class="page-title">Raw Data Sheets</h1>
+                            <p class="page-sub">The synced league data behind every page, for checking numbers.</p>
+                        </div>
+                        <div class="toolbar">
+                            <label class="field"><span>League</span><select id="league-selector" onchange="renderSelectedLeague()" class="control"></select></label>
                         </div>
                     </div>
-                    <div class="bg-cardbg border border-slate-700 rounded-xl p-6 shadow-sm">
-                        <div id="league-view-content" class="overflow-x-auto"></div>
+                    <div class="seg">
+                        <button type="button" onclick="setLeagueViewFilter('all')" id="lfilter-all" aria-pressed="true">Everything</button>
+                        <button type="button" onclick="setLeagueViewFilter('standings')" id="lfilter-standings" aria-pressed="false">Standings</button>
+                        <button type="button" onclick="setLeagueViewFilter('rosters')" id="lfilter-rosters" aria-pressed="false">Rosters and picks</button>
+                        <button type="button" onclick="setLeagueViewFilter('trades')" id="lfilter-trades" aria-pressed="false">Trades</button>
                     </div>
+                    <div class="card card-pad"><div id="league-view-content" class="overflow-x-auto"></div></div>
                 </div>
 
             </div>
         </main>
-    </div>
 
-    <!-- DRILL-DOWN TRADE MODAL -->
-    <div id="trade-modal" onclick="if(event.target === this) closeTradeModal()" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-        <div class="bg-cardbg border border-slate-700 rounded-xl max-w-3xl w-full max-h-[85vh] flex flex-col shadow-2xl">
-            <div class="p-4 border-b border-slate-800 flex justify-between items-center bg-slate-900 rounded-t-xl">
-                <h3 id="modal-title" class="font-bold text-accent text-lg">Trade Partnership Details</h3>
-                <button onclick="closeTradeModal()" class="text-slate-400 hover:text-white text-2xl font-bold px-2 leading-none">&times;</button>
-            </div>
-            <div id="modal-body" class="p-6 overflow-y-auto space-y-4 text-sm divide-y divide-slate-800"></div>
-        </div>
-    </div>
-
-    <!-- LEAGUE CHATBOT -->
-    <button id="chat-fab" onclick="toggleChat()" class="hide-on-broadcast fixed bottom-4 right-4 z-40 bg-accent hover:bg-blue-500 text-white font-bold px-4 py-3 rounded-full shadow-2xl border border-blue-300/30 text-sm transition">🎙️<span class="hidden sm:inline"> Trash Talk Bot</span></button>
-    <div id="chat-panel" class="hide-on-broadcast hidden fixed bottom-4 right-4 z-40 w-[calc(100vw-2rem)] sm:w-96 h-[34rem] max-h-[85vh] bg-cardbg border border-slate-700 rounded-xl shadow-2xl flex-col overflow-hidden">
-        <div class="p-3 bg-slate-900 border-b border-slate-800 space-y-2">
-            <div class="flex justify-between items-center">
-                <h3 class="font-bold text-white text-sm">🎙️ League Trash Talk Bot</h3>
-                <button onclick="toggleChat()" class="text-slate-400 hover:text-white text-xl font-bold px-1 leading-none">&times;</button>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                <select id="chat-who" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-semibold text-accent focus:outline-none"></select>
-                <select id="chat-mood" title="Choose the bot's attitude" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-semibold text-amber-400 focus:outline-none cursor-pointer">
-                    <option value="default">🎙️ Classic Radio Host</option>
-                    <option value="ruthless">🔥 Ruthless Roast</option>
-                    <option value="hype">🚀 Delusional Hype Man</option>
-                    <option value="detective">🕵️ Conspiracy Detective</option>
-                </select>
-            </div>
-        </div>
-        <div id="chat-messages" class="flex-1 overflow-y-auto p-3 space-y-3 text-sm"></div>
-        <div id="chat-chips" class="px-3 pb-2 flex flex-wrap gap-1.5"></div>
-        <form onsubmit="event.preventDefault(); sendChat();" class="p-3 border-t border-slate-800 flex gap-2">
-            <input id="chat-input" type="text" autocomplete="off" maxlength="500" placeholder="Ask about matchups, injuries, history..." class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-accent">
-            <button type="submit" class="bg-accent hover:bg-blue-500 text-white font-bold px-3 rounded-lg text-sm transition">Send</button>
-        </form>
-    </div>
-
-    <!-- PODCAST SHOW NOTES MODAL -->
-    <div id="notes-modal" onclick="if(event.target === this) closeShowNotes()" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-        <div class="bg-cardbg border border-slate-700 rounded-xl max-w-3xl w-full max-h-[85vh] flex flex-col shadow-2xl">
-            <div class="p-4 border-b border-slate-800 bg-slate-900 rounded-t-xl space-y-3">
-                <div class="flex justify-between items-start gap-2">
-                    <div class="min-w-0">
-                        <h3 class="font-bold text-accent text-lg">🎙️ Podcast Show Notes</h3>
-                        <p id="notes-sub" class="text-xs text-slate-400"></p>
-                    </div>
-                    <button onclick="closeShowNotes()" class="text-slate-400 hover:text-white text-2xl font-bold px-2 leading-none">&times;</button>
-                </div>
-                <div class="flex flex-wrap gap-2">
-                    <select id="notes-week" onchange="renderShowNotes()" class="flex-1 sm:flex-none bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm font-bold text-accent focus:outline-none"></select>
-                    <button type="button" onclick="copyShowNotes(this)" class="flex-1 sm:flex-none bg-accent hover:bg-blue-500 text-white rounded-lg px-4 py-2 text-sm font-bold transition">📋 Copy all</button>
-                </div>
-            </div>
-            <div id="notes-body" class="p-4 sm:p-6 overflow-y-auto space-y-4 text-sm"></div>
-        </div>
-    </div>
-
-    <!-- HALL OF RECORDS TOP-10 MODAL -->
-    <div id="records-modal" onclick="if(event.target === this) closeRecordModal()" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-        <div class="bg-cardbg border border-slate-700 rounded-xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl">
-            <div class="p-4 border-b border-slate-800 flex justify-between items-start bg-slate-900 rounded-t-xl">
+        <footer class="border-t border-line text-[0.8125rem] leading-relaxed text-slate-400">
+            <div class="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-6 sm:px-6 md:flex-row md:items-start md:justify-between lg:px-8">
                 <div>
-                    <h3 id="records-modal-title" class="font-bold text-accent text-lg">Top 10</h3>
-                    <p id="records-modal-blurb" class="text-xs text-slate-400"></p>
+                    <p id="sync-banner"></p>
+                    <p>Data from Sleeper, Fleaflicker and Reality Sports Online. Trade values from FantasyCalc.</p>
                 </div>
-                <button onclick="closeRecordModal()" class="text-slate-400 hover:text-white text-2xl font-bold px-2 leading-none">&times;</button>
+                <p class="flex flex-wrap gap-x-5 gap-y-1">
+                    <a href="?tab=leagues" data-go="leagues" class="underline underline-offset-4 hover:text-white">Raw data sheets</a>
+                    <span id="install-link"><button type="button" onclick="installApp()" class="underline underline-offset-4 hover:text-white">Install as an app</button></span>
+                </p>
             </div>
-            <div id="records-modal-body" class="p-6 overflow-y-auto space-y-3 text-sm divide-y divide-slate-800"></div>
+        </footer>
+    </div>
+
+    <!-- Phones: the pages people open most, search, chat and the menu, always in reach of a thumb -->
+    <nav id="phone-bar" aria-label="Shortcuts" class="hide-on-broadcast fixed inset-x-0 bottom-0 z-40 flex border-t border-line bg-cardbg sm:hidden">
+        <a href="?tab=home" data-go="home" class="bar-item"><svg class="icon" aria-hidden="true"><use href="#i-home"></use></svg>Home</a>
+        <a href="?tab=matchups" data-go="matchups" class="bar-item"><svg class="icon" aria-hidden="true"><use href="#i-football"></use></svg>Matchups</a>
+        <button type="button" id="search-btn-phone" onclick="openSearch()" class="bar-item"><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>Search</button>
+        <button type="button" onclick="toggleChat()" class="bar-item"><svg class="icon" aria-hidden="true"><use href="#i-chat"></use></svg>Chat</button>
+        <button type="button" id="nav-toggle-phone" onclick="toggleNavMenu()" aria-controls="main-nav" aria-expanded="false" class="bar-item"><svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg>Menu</button>
+    </nav>
+
+    <!-- DETAILS: a manager, league, team, game, award, record or pair of trade partners (openPanel in ui.js) -->
+    <dialog id="panel" onclick="if (event.target === this) closePanel()" aria-labelledby="panel-title">
+        <div class="flex shrink-0 items-start gap-1 border-b border-line py-3 pl-4 pr-2 sm:pl-5">
+            <button type="button" id="panel-back" onclick="panelBack()" aria-label="Back" class="btn btn-quiet btn-icon -ml-3 shrink-0" hidden><svg class="icon" aria-hidden="true"><use href="#i-left"></use></svg></button>
+            <div class="min-w-0 flex-1 py-1.5">
+                <h2 id="panel-title" tabindex="-1" class="section-title break-words outline-none"></h2>
+                <div id="panel-sub" class="mt-1 text-sm leading-relaxed text-slate-400"></div>
+            </div>
+            <button type="button" onclick="closePanel()" aria-label="Close" class="btn btn-quiet btn-icon shrink-0"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
+        </div>
+        <div id="panel-body" class="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-4 py-5 sm:px-5"></div>
+    </dialog>
+
+    <!-- PODCAST SHOW NOTES (tabs/show-notes.js) -->
+    <dialog id="notes-modal" onclick="if (event.target === this) closeShowNotes()" aria-labelledby="notes-title">
+        <div class="shrink-0 space-y-3 border-b border-line py-3 pl-4 pr-2 sm:pl-6">
+            <div class="flex items-start gap-2">
+                <div class="min-w-0 flex-1 py-1.5">
+                    <h2 id="notes-title" class="section-title">Podcast show notes</h2>
+                    <p id="notes-sub" class="mt-1 text-sm text-slate-400"></p>
+                </div>
+                <button type="button" onclick="closeShowNotes()" aria-label="Close" class="btn btn-quiet btn-icon shrink-0"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
+            </div>
+            <div class="flex gap-2 pr-2 sm:pr-4">
+                <select id="notes-week" onchange="renderShowNotes()" aria-label="Week" class="control flex-1 sm:w-56 sm:flex-none"></select>
+                <button type="button" onclick="copyShowNotes(this)" class="btn btn-primary"><svg class="icon" aria-hidden="true"><use href="#i-copy"></use></svg><span>Copy all</span></button>
+            </div>
+        </div>
+        <div id="notes-body" class="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 text-sm sm:p-6"></div>
+    </dialog>
+
+    <!-- TRASH TALK BOT (chat.js) -->
+    <section id="chat-panel" aria-label="Trash Talk Bot" class="hide-on-broadcast fixed inset-x-0 bottom-0 z-50 hidden h-[92vh] flex-col overflow-hidden rounded-t-2xl border border-line bg-cardbg shadow-2xl sm:inset-x-auto sm:bottom-4 sm:right-4 sm:h-[38rem] sm:max-h-[calc(100vh-6rem)] sm:w-[26rem] sm:rounded-xl">
+        <div class="space-y-3 border-b border-line py-2 pl-4 pr-2">
+            <div class="flex items-center justify-between">
+                <h2 class="card-title">Trash Talk Bot</h2>
+                <button type="button" onclick="toggleChat()" aria-label="Close the chat" class="btn btn-quiet btn-icon"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pb-2 pr-2">
+                <label class="field"><span>You are</span><select id="chat-who" class="control sm:min-w-0"></select></label>
+                <label class="field"><span>Bot's attitude</span>
+                    <select id="chat-mood" class="control sm:min-w-0">
+                        <option value="default">Classic radio host</option>
+                        <option value="ruthless">Ruthless roast</option>
+                        <option value="hype">Delusional hype man</option>
+                        <option value="detective">Conspiracy detective</option>
+                    </select>
+                </label>
+            </div>
+        </div>
+        <div id="chat-messages" aria-live="polite" class="flex-1 space-y-3 overflow-y-auto overscroll-contain p-4 text-sm leading-relaxed"></div>
+        <div id="chat-chips" class="flex flex-wrap gap-2 px-4 pb-3"></div>
+        <form onsubmit="event.preventDefault(); sendChat();" class="flex gap-2 border-t border-line p-3">
+            <input id="chat-input" type="text" autocomplete="off" maxlength="500" aria-label="Your question" placeholder="Ask about matchups, injuries, history" class="control flex-1">
+            <button type="submit" aria-label="Send" class="btn btn-primary btn-icon shrink-0"><svg class="icon" aria-hidden="true"><use href="#i-send"></use></svg></button>
+        </form>
+    </section>
+
+    <!-- SEARCH: opened from the header, the bar on a phone, with / or with Ctrl+K (tabs/search.js) -->
+    <div id="search-modal" onclick="if (event.target === this) closeSearch()" class="fixed inset-0 z-[60] flex hidden items-start justify-center bg-slate-950/70 p-3 sm:pt-20">
+        <div id="search-panel" role="dialog" aria-modal="true" aria-label="Search the site" class="flex w-full max-w-xl flex-col overflow-hidden rounded-xl border border-line bg-cardbg shadow-2xl">
+            <div class="flex items-center gap-3 border-b border-line py-1.5 pl-4 pr-2">
+                <svg class="icon text-slate-400" aria-hidden="true"><use href="#i-search"></use></svg>
+                <input type="text" id="search-input" role="combobox" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list" aria-label="Search managers, players, leagues and pages" placeholder="Manager, player, league or page" oninput="renderSearch()" onkeydown="onSearchKey(event)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" class="min-w-0 flex-1 bg-transparent text-base text-white placeholder-slate-400 outline-none">
+                <button type="button" onclick="closeSearch()" aria-label="Close search" class="btn btn-quiet btn-icon"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
+            </div>
+            <div id="search-results" role="listbox" aria-label="Search results" class="space-y-3 overflow-y-auto overscroll-contain p-2 pb-3"></div>
+            <p class="hidden border-t border-line px-4 py-2.5 text-xs text-slate-400 sm:block">Type two managers, like "kronik vs jayleno", to open their rivalry. ↑ ↓ to move, Enter to open, Esc to close.</p>
         </div>
     </div>
 
-    <!-- Search: opened from the header, with / or with Ctrl+K (tabs/search.js) -->
-    <div id="search-modal" onclick="if(event.target === this) closeSearch()" class="hidden fixed inset-0 z-[60] bg-black/75 flex items-start justify-center p-3 sm:pt-20">
-        <div id="search-panel" role="dialog" aria-modal="true" aria-label="Search the site" class="bg-cardbg border border-slate-700 rounded-xl max-w-xl w-full flex flex-col shadow-2xl overflow-hidden">
-            <div class="flex items-center gap-2 pl-4 pr-2 py-2.5 border-b border-slate-800 bg-slate-900">
-                <span aria-hidden="true">🔍</span>
-                <input type="text" id="search-input" role="combobox" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list" aria-label="Search managers, players, leagues and pages" placeholder="Manager, player, league or page" oninput="renderSearch()" onkeydown="onSearchKey(event)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" class="flex-1 min-w-0 bg-transparent text-base text-white placeholder-slate-500 focus:outline-none">
-                <button type="button" onclick="closeSearch()" aria-label="Close search" class="text-slate-400 hover:text-white text-2xl font-bold px-2 leading-none">&times;</button>
-            </div>
-            <div id="search-results" role="listbox" aria-label="Search results" class="p-2 pb-3 overflow-y-auto overscroll-contain space-y-3"></div>
-            <p class="hidden sm:block px-4 py-2 border-t border-slate-800 bg-slate-900 text-[11px] text-slate-500">Type two managers, like "kronik vs jayleno", to open their rivalry. ↑ ↓ to move, Enter to open, Esc to close.</p>
-        </div>
-    </div>
-
-    <!-- Footer -->
-    <footer class="bg-cardbg border-t border-slate-800 py-4 text-center text-xs text-slate-500">
-        Multi-League Fantasy Command Center &bull; Powered by Sleeper & Fleaflicker
-        &bull; <a href="?tab=leagues" onclick="if (Object.keys(globalMasterData).length) { event.preventDefault(); switchTab('leagues'); window.scrollTo(0, 0); }" class="underline hover:text-slate-300">Raw data sheets</a>
-        <span id="install-link">&bull; <button type="button" onclick="installApp()" class="underline hover:text-slate-300">Install as an app</button></span>
-    </footer>
-
-    <!-- JavaScript Engine -->
-    <script src="config.js?v=20261224b"></script>
-    <script src="utils.js?v=20261224b"></script>
-    <script src="values.js?v=20261224b"></script>
-    <script src="league-rules.js?v=20261224b"></script>
-    <script src="hub-data.js?v=20261224b"></script>
-    <script src="awards.js?v=20261224c"></script>
-    <script src="matchups.js?v=20261224b"></script>
-    <script src="trade-grades.js?v=20261224b"></script>
-    <script src="tabs/sacko-wall.js?v=20261224b"></script>
-    <script src="tabs/title-belt.js?v=20261224b"></script>
-    <script src="tabs/player-exposure.js?v=20261224b"></script>
-    <script src="tabs/trophy-room.js?v=20261224b"></script>
-    <script src="tabs/badge-legend.js?v=20261224b"></script>
-    <script src="tabs/weekly-awards.js?v=20261224b"></script>
-    <script src="tabs/luck-index.js?v=20261224b"></script>
-    <script src="tabs/trade-synergy.js?v=20261224b"></script>
-    <script src="tabs/draft-picks-matrix.js?v=20261224b"></script>
-    <script src="tabs/player-journey.js?v=20261224b"></script>
-    <script src="tabs/records.js?v=20261224b"></script>
-    <script src="tabs/bench-regret.js?v=20261224b"></script>
-    <script src="tabs/season-review.js?v=20261224c"></script>
-    <script src="tabs/awards-center.js?v=20261224b"></script>
-    <script src="tabs/award-history.js?v=20261224c"></script>
-    <script src="tabs/season-wrapped.js?v=20261224b"></script>
-    <script src="tabs/playoff-odds.js?v=20261224b"></script>
-    <script src="tabs/title-race.js?v=20261224b"></script>
-    <script src="tabs/analytics.js?v=20261224b"></script>
-    <script src="tabs/manager-badges.js?v=20261224b"></script>
-    <script src="tabs/trades.js?v=20261224b"></script>
-    <script src="tabs/draft-history.js?v=20261224b"></script>
-    <script src="tabs/h2h.js?v=20261224b"></script>
-    <script src="tabs/show-notes.js?v=20261224b"></script>
-    <script src="tabs/power-rankings.js?v=20261224b"></script>
-    <script src="tabs/draft-order.js?v=20261224b"></script>
-    <script src="tabs/league-sheets.js?v=20261224b"></script>
-    <script src="tabs/managers.js?v=20261224d"></script>
-    <script src="tabs/dashboard.js?v=20261224b"></script>
-    <script src="tabs/offseason.js?v=20261224b"></script>
-    <script src="tabs/search.js?v=20261224d"></script>
-    <script src="pwa.js?v=20261224b"></script>
-    <script src="chat.js?v=20261224c"></script>
-    <script src="app.js?v=20261224b"></script>
-
+    <!-- Plain scripts that share one scope, so the order matters (tests/scripts.mjs checks it) -->
+    <script src="config.js?v=20261225a"></script>
+    <script src="utils.js?v=20261225a"></script>
+    <script src="values.js?v=20261225a"></script>
+    <script src="league-rules.js?v=20261225a"></script>
+    <script src="hub-data.js?v=20261225a"></script>
+    <script src="awards.js?v=20261225a"></script>
+    <script src="matchups.js?v=20261225a"></script>
+    <script src="trade-grades.js?v=20261225a"></script>
+    <script src="ui.js?v=20261225a"></script>
+    <script src="tabs/sacko-wall.js?v=20261225a"></script>
+    <script src="tabs/title-belt.js?v=20261225a"></script>
+    <script src="tabs/player-exposure.js?v=20261225a"></script>
+    <script src="tabs/trophy-room.js?v=20261225a"></script>
+    <script src="tabs/badge-legend.js?v=20261225a"></script>
+    <script src="tabs/weekly-awards.js?v=20261225a"></script>
+    <script src="tabs/luck-index.js?v=20261225a"></script>
+    <script src="tabs/trade-synergy.js?v=20261225a"></script>
+    <script src="tabs/draft-picks-matrix.js?v=20261225a"></script>
+    <script src="tabs/player-journey.js?v=20261225a"></script>
+    <script src="tabs/records.js?v=20261225a"></script>
+    <script src="tabs/bench-regret.js?v=20261225a"></script>
+    <script src="tabs/season-review.js?v=20261225a"></script>
+    <script src="tabs/awards-center.js?v=20261225a"></script>
+    <script src="tabs/award-history.js?v=20261225a"></script>
+    <script src="tabs/season-wrapped.js?v=20261225a"></script>
+    <script src="tabs/playoff-odds.js?v=20261225a"></script>
+    <script src="tabs/title-race.js?v=20261225a"></script>
+    <script src="tabs/analytics.js?v=20261225a"></script>
+    <script src="tabs/manager-badges.js?v=20261225a"></script>
+    <script src="tabs/trades.js?v=20261225a"></script>
+    <script src="tabs/draft-history.js?v=20261225a"></script>
+    <script src="tabs/h2h.js?v=20261225a"></script>
+    <script src="tabs/show-notes.js?v=20261225a"></script>
+    <script src="tabs/power-rankings.js?v=20261225a"></script>
+    <script src="tabs/draft-order.js?v=20261225a"></script>
+    <script src="tabs/league-sheets.js?v=20261225a"></script>
+    <script src="tabs/managers.js?v=20261225a"></script>
+    <script src="tabs/home.js?v=20261225a"></script>
+    <script src="tabs/offseason.js?v=20261225a"></script>
+    <script src="tabs/details.js?v=20261225a"></script>
+    <script src="tabs/search.js?v=20261225a"></script>
+    <script src="pwa.js?v=20261225a"></script>
+    <script src="chat.js?v=20261225a"></script>
+    <script src="app.js?v=20261225a"></script>
 </body>
 </html>

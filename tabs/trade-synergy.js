@@ -64,21 +64,14 @@ function renderTradeSynergy() {
 function openTradeModal(pairIndex) {
     const pairKey = sortedSynergyPairs[pairIndex];
     if (!pairKey) return;
-
-    const modal = document.getElementById('trade-modal');
-    const title = document.getElementById('modal-title');
-    const body = document.getElementById('modal-body');
-
-    const trades = tradePairDatabase[pairKey] || [];
-    title.innerText = `${pairKey} (${trades.length} Trade${trades.length > 1 ? 's' : ''})`;
-
-    const [a, b] = pairKey.split(' 🤝 ');
-    body.innerHTML = `<button type="button" onclick="closeTradeModal(); goToRivalry(this.dataset.a, this.dataset.b)" data-a="${escHtml(a)}" data-b="${escHtml(b)}" class="text-accent hover:underline text-xs font-semibold">⚔️ Open their rivalry page</button>`
-        + trades.map(t => tradeCardHtml(t.row, t.league, tradeGradeCell(t.row, t.league, tradeTimestamp(t.row)))).join('');
-
-    modal.classList.remove('hidden');
+    const trades = tradePairDatabase[pairKey] || [], [a, b] = pairKey.split(' 🤝 ');
+    openPanel({
+        title: `${a} and ${b}`,
+        sub: `${plural(trades.length, 'trade')} · <button type="button" onclick="goToRivalry(this.dataset.a, this.dataset.b)" data-a="${escHtml(a)}" data-b="${escHtml(b)}" class="link">See their rivalry</button>`,
+        body: `<div id="modal-body" class="divided">${trades.map(t => tradeCardHtml(t.row, t.league, tradeGradeCell(t.row, t.league, tradeTimestamp(t.row)))).join('')}</div>`
+    });
 }
 
 function closeTradeModal() {
-    document.getElementById('trade-modal').classList.add('hidden');
+    closePanel();
 }

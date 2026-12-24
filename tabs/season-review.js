@@ -46,7 +46,7 @@ function renderSeasonReview() {
     const A = annualAwards(league, season);
     const awardCards = [
         awardCard('💩', 'The Sacko', 'Last place', A.sacko), awardCard('🎭', 'The Fraud', '#1 seed, out in the first playoff game', A.fraud),
-        awardCard('👠', 'Cinderella', 'Champion\'s seed', A.cinderella), awardCard('🎯', 'Most Cursed', 'Most points against', A.cursed),
+        cinderellaCard(season), awardCard('🎯', 'Most Cursed', 'Most points against', A.cursed),
         awardCard('📈', 'Most Improved', 'Biggest jump in win %', A.improved),
         ...(history ? [] : [
             awardCard('🤝', 'Trade Baron', 'Most trades', A.baron), awardCard('🧠', 'Coach of the Year', 'Best Lineup IQ', A.coach),

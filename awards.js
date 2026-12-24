@@ -344,7 +344,7 @@ function annualAwardCards(league, season) {
     return [
         awardCard('💩', 'The Sacko', 'Last place in the regular-season standings (finished seasons)', A.sacko, '', 'Awarded once the season is finished.'),
         awardCard('🎭', 'The Fraud', '#1 seed that lost its first playoff game', A.fraud, '', 'No frauds this season (yet).'),
-        awardCard('👠', 'Cinderella', 'Champion from the lowest seed', A.cinderella, '', 'Awarded once a champion is crowned.'),
+        cinderellaCard(season), // one per season across every league, like the coach awards
         awardCard('🎯', 'Most Cursed', 'Most points scored against', A.cursed),
         awardCard('📈', 'Most Improved', 'Biggest jump in win % from last season', A.improved, '', 'Needs 8+ games this season and last.'),
         awardCard('😐', 'Mr. Average', 'Closest to .500 and the league median points', A.average),
@@ -366,6 +366,40 @@ function overallCoachCard(season, mode = 'overall') {
     const M = OVERALL_COACH_MODES[mode];
     const blurb = S.complete ? M.blurb(S.minLeagues) : `Race so far across all leagues (${leagueWord(S.minLeagues)}). ${M.when}`;
     return awardCard(M.icon, M.title, blurb, overallCoachEntries(season, mode), '', `Nobody played in ${leagueWord(S.minLeagues)} this season.`);
+}
+
+// --- CINDERELLA (one winner per season across every league) ---
+// The champion who came in from the lowest seed. In the history-only RSO leagues that is the place in the standings,
+// since their last playoff spots go to the most points. Ties go to the worse regular-season win %, then fewer points for.
+// Final once every league that season has crowned a champion; until then it is the race so far.
+// (annualAwards(league).cinderella still lists each league's champion and seed, for the season pages and checks.)
+function seasonCinderella(season) {
+    const sts = Object.values(buildHubData().seasons).filter(st => st.season === season && st.ranked.filter(t => t.w + t.l + t.t > 0).length >= 4);
+    const pct = t => { const g = t.w + t.l + t.t; return g ? (t.w + t.t / 2) / g : 0; };
+    const rows = sts.filter(st => st.champ && st.teams[st.champ]).map(st => {
+        const t = st.teams[st.champ];
+        return { owner: st.champ, league: st.league, seed: t.seed || 0, w: t.w, l: t.l, t: t.t, pct: pct(t), pf: t.pf, place: isHistoryOnly(st.league) };
+    }).sort((a, b) => b.seed - a.seed || a.pct - b.pct || a.pf - b.pf);
+    const waiting = sts.filter(st => !st.complete).map(st => st.league);
+    return { season, rows, waiting, complete: sts.length > 0 && !waiting.length };
+}
+
+const cinderellaSeed = r => r.place ? `${ordinalSuffix(r.seed)} place` : `#${r.seed} seed`;
+
+function cinderellaEntries(season) {
+    return seasonCinderella(season).rows.map(r => ({
+        name: r.owner, value: cinderellaSeed(r), sort: r.seed,
+        detail: `${r.place ? `Finished ${ordinalSuffix(r.seed)} in the standings` : `From the #${r.seed} seed`} (${r.w}-${r.l}${r.t ? '-' + r.t : ''}) and won the title • ${r.league}`
+    }));
+}
+
+// Always across every league (it ignores the league filter), so there is one Cinderella a season
+function cinderellaCard(season) {
+    const S = seasonCinderella(season);
+    const blurb = S.complete || !S.rows.length
+        ? 'One per season across all leagues: the champion from the lowest seed'
+        : `Race so far across all leagues: final once every league has a champion (waiting on ${S.waiting.length})`;
+    return awardCard('👠', 'Cinderella', blurb, cinderellaEntries(season), '', 'Awarded once a champion is crowned.');
 }
 
 // --- OVERALL BEST COACH + REGULAR SEASON COACH (one winner per season across every league) ---

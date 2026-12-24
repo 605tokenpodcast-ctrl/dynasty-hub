@@ -452,7 +452,7 @@ try {
     synced.forEach((st, i) => { st.complete = was[i]; });
     document.getElementById('analytics-season').value = '2026';
     renderAnalytics();
-    const consistency = document.getElementById('consistency-chart').innerHTML + document.getElementById('consistency-list').innerHTML;
+    const consistency = dotCharts['consistency-dots'].dots; // the teams in the chart and its table
     return {
       coach: names.slice(0, 2).every(n => coach.rows.some(r => r.leagues.some(l => l.league === n))),
       belts: names.filter(n => weekly.belt.some(e => e.detail.endsWith(n))).length,
@@ -460,7 +460,7 @@ try {
       cinderella: ['South Dakota Auction League', "Branden's League"].map(lg => annualAwards(lg, 2022).cinderella.map(e => `${e.value}: ${e.detail}`).join()).join(' | '),
       empty: empty.length, bowl: empty.filter(({ st, owner }) => weeklyAwards(st.league, st.season, 5).toilet[0].name === owner).length,
       waiting: String(open.waiting) === String(names) && !open.complete && document.getElementById('overall-coach').innerText.includes(`Waiting for a champion in ${names.join(', ')}`),
-      consistency: empty.some(({ st, owner }) => consistency.includes(`${owner} (${st.league} ${st.season})`))
+      consistency: !consistency.length || empty.some(({ st, owner }) => consistency.some(d => d.owner === owner && d.league === st.league && d.season === st.season))
     };
   });
   if (!rsoAwards.coach || rsoAwards.belts !== 3 || !rsoAwards.annual) failures.push(`RSO leagues in the all-league awards: ${JSON.stringify(rsoAwards)}`);

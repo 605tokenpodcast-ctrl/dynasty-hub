@@ -68,11 +68,27 @@ const DEFAULT_LEAGUE_RULES = { type: 'dynasty', playoff_start_week: { '0': 15 },
 // Every league plays its championship in week 17; week 18 is unused.
 const LAST_PLAYOFF_WEEK = 17;
 
+// NFL dates for the offseason countdowns: { draft: first day, city, kickoff }. A date that isn't listed is estimated
+// and shown as "expected" (nflDate in utils.js), so this only needs a line once the NFL announces the real one.
+const NFL_DATES = {
+    2027: { draft: '2027-04-29', city: 'Washington, D.C.' }
+};
+
+// The offseason home page starts this many days after the title games even if a result is still missing somewhere
+const OFFSEASON_GRACE_DAYS = 4;
+
+// A team scoring less than this was abandoned (or is a data gap): its games still count, but not as blowouts
+const ABANDONED_SCORE = 20;
+
 // After deploying workers/award-cards, paste its URL here. Empty = no share links.
 const AWARD_CARD_ENDPOINT = 'https://dynasty-award-cards.605tokenpodcast.workers.dev';
 
 // Dark-surface categorical palette (fixed order; validated for adjacent pairs)
 const SERIES_COLORS = ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#008300', '#9085e9', '#e66767'];
+
+// Title Race lines cross all the time, so every pair has to stay apart for colorblind readers too. Three colors
+// from the palette above do (checked on the card background); no set of four does, so every other team is gray.
+const RACE_COLORS = [SERIES_COLORS[0], SERIES_COLORS[3], SERIES_COLORS[4]];
 
 // After deploying workers/league-bot, paste its URL here to show the weekly Gazette articles.
 const LEAGUE_BOT_ENDPOINT = 'https://dynasty-league-bot.605tokenpodcast.workers.dev';
@@ -171,6 +187,12 @@ const NAIL_ODDS = [0.4, 0.6];   // a live game with odds in this range is a nail
 const TOSSUP_ODDS = [0.45, 0.55]; // an upcoming game this even is a toss-up (pre-game odds are rarely lopsided)
 
 const PLAYOFF_SIMS = 10000;
+
+// Simulated seasons behind every week of the Title Race replay (a week's odds are good to about a point)
+const RACE_SIMS = 4000;
+
+// How long the Title Race replay stays on each week, in milliseconds
+const RACE_STEP_MS = 650;
 
 // Weekly lineups and waiver moves run to thousands of rows, so they stay folded until asked for
 const FOLDED_LEAGUE_SECTIONS = ['lineups', 'moves'];

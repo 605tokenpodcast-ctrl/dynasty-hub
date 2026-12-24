@@ -94,6 +94,7 @@ window.addEventListener('DOMContentLoaded', async () => {
                 if (masterRes.status === 'fulfilled' && masterRes.value.ok) {
                     globalMasterData = await masterRes.value.json();
                     initApp();
+                    onDataLoaded(masterRes.value);
                 } else {
                     throw new Error('Could not fetch sleeper_leagues_master.json');
                 }
@@ -200,7 +201,9 @@ window.addEventListener('DOMContentLoaded', async () => {
             requestAnimationFrame(labelPhoneTables);
             if (tabId === 'matchups') renderMatchups();
             else stopMatchupRefresh();
+            if (tabId === 'h2h') calculateH2H();
             if (tabId === 'playoffs') renderPlayoffOdds();
+            else stopRace();
             if (['analytics', 'weeklyawards', 'awardcenter', 'review'].includes(tabId)) ensureAnalyticsTab();
             if (tabId === 'analytics') renderAnalytics();
             if (tabId === 'weeklyawards') renderWeeklyAwardsTab();
@@ -213,22 +216,46 @@ window.addEventListener('DOMContentLoaded', async () => {
             if (!Object.keys(globalMasterData).length) return;
             const params = new URLSearchParams(window.location.search);
             const tab = params.get('tab') || 'dashboard';
-            if (tab === 'h2h') {
-                // Bring back the two managers the link was for
-                const sel1 = document.getElementById('h2h-mgr-1'), sel2 = document.getElementById('h2h-mgr-2');
-                const has = (sel, v) => v && [...sel.options].some(o => o.value === v);
-                if (has(sel1, params.get('m1'))) sel1.value = params.get('m1');
-                if (has(sel2, params.get('m2'))) sel2.value = params.get('m2');
-                calculateH2H();
+            if (tab === 'h2h') { // the two managers the link was for
+                pickOption('h2h-mgr-1', params.get('m1'));
+                pickOption('h2h-mgr-2', params.get('m2'));
             }
+            if (tab === 'journey') {
+                document.getElementById('journey-search').value = params.get('player') || '';
+                if (renderedTabs.has('journey')) renderPlayerJourney();
+            }
+            if (tab === 'playoffs') pickTitleRace(params);
+            closeSearch();
             switchTab(tab, true);
         });
 
         document.addEventListener('keydown', e => {
             if (e.key !== 'Escape') return;
+            closeSearch();
             closeRecordModal();
             closeTradeModal();
         });
+        document.addEventListener('keydown', onSearchShortcut);
+
+        // The installed app (pwa.js)
+        window.addEventListener('beforeinstallprompt', e => {
+            e.preventDefault(); // offered in the page's own words instead (offerInstall)
+            pwa.installEvent = e;
+            setTimeout(offerInstall, INSTALL_OFFER_AFTER);
+        });
+        window.addEventListener('appinstalled', () => document.getElementById('install-link').classList.add('hidden'));
+        document.addEventListener('visibilitychange', checkForUpdate);
+        window.addEventListener('online', checkForUpdate);
+
+        // Charts drawn at the screen's real width are drawn again when it changes (a phone turned sideways)
+        let chartWidth = window.innerWidth;
+        window.addEventListener('resize', () => {
+            if (window.innerWidth === chartWidth) return; // phones also fire this when the address bar hides
+            chartWidth = window.innerWidth;
+            if (currentActiveTab === 'h2h') drawRivalryChart();
+            if (currentActiveTab === 'playoffs') drawTitleRace();
+        });
+        if (window.visualViewport) window.visualViewport.addEventListener('resize', fitSearchPanel);
 
         function toggleBroadcastMode() {
             document.body.classList.toggle('broadcast-mode');
@@ -249,10 +276,18 @@ window.addEventListener('DOMContentLoaded', async () => {
                 url.searchParams.delete('m1');
                 url.searchParams.delete('m2');
             }
+            const player = document.getElementById('journey-search').value.trim();
+            if (currentActiveTab === 'journey' && player) url.searchParams.set('player', player);
+            else url.searchParams.delete('player');
             const mOwner = document.getElementById('matchups-owner')?.value;
             if (currentActiveTab === 'matchups' && mOwner) url.searchParams.set('owner', mOwner);
             else url.searchParams.delete('owner');
             ['league', 'season', 'week'].forEach(k => url.searchParams.delete(k));
+            if (currentActiveTab === 'playoffs') {
+                url.searchParams.set('league', document.getElementById('playoffs-league').value);
+                const season = document.getElementById('race-season');
+                if (season && season.selectedIndex > 0) url.searchParams.set('season', season.value); // the newest one goes without saying
+            }
             if (newEntry && url.href !== window.location.href) window.history.pushState({}, '', url);
             else window.history.replaceState({}, '', url);
         }
@@ -283,8 +318,10 @@ window.addEventListener('DOMContentLoaded', async () => {
             globalMasterData = { ...globalMasterData, ...historyOnlyLeagues };
             applyScoreCorrections();
             hubCache = null;
+            allGamesCache = null;
             hitRateCache = null;
             draftGradeCache = null;
+            searchIndexCache = null;
             Object.keys(marketTopCache).forEach(k => delete marketTopCache[k]);
             document.getElementById('upload-screen').classList.add('hidden');
             document.getElementById('app-container').classList.remove('hidden');
@@ -338,15 +375,10 @@ window.addEventListener('DOMContentLoaded', async () => {
             let tabParam = params.get('tab');
             // Links from before the award tabs split (pasted Sleeper posts) point a week at the old Awards Center
             if (tabParam === 'awardcenter' && params.get('week')) tabParam = 'weeklyawards';
-            const m1Param = params.get('m1');
-            const m2Param = params.get('m2');
-            if (m1Param && document.getElementById('h2h-mgr-1')) {
-                document.getElementById('h2h-mgr-1').value = m1Param;
-            }
-            if (m2Param && document.getElementById('h2h-mgr-2')) {
-                document.getElementById('h2h-mgr-2').value = m2Param;
-            }
-            if (m1Param || m2Param) calculateH2H();
+            pickOption('h2h-mgr-1', params.get('m1'));
+            pickOption('h2h-mgr-2', params.get('m2'));
+            document.getElementById('journey-search').value = params.get('player') || '';
+            if (tabParam === 'playoffs') pickTitleRace(params);
             switchTab(tabParam || currentActiveTab, true);
             if (params.get('notes')) openShowNotes();
         }
@@ -363,7 +395,7 @@ window.addEventListener('DOMContentLoaded', async () => {
         // Tabs whose content is built the first time they are opened instead of all at page load.
         // A tab's dropdowns re-render it directly, so each one only needs building once per data load.
         // --- TAB REGISTRY: tab id -> renderer (lazy, rendered once on first visit) ---
-        // dashboard -> renderTrophyRoom / renderDashboardLeagues / renderSackoWall / renderTitleBelt
+        // dashboard -> renderOffseasonHome (offseason only) / renderTrophyRoom / renderDashboardLeagues / renderSackoWall / renderTitleBelt
         // power -> renderPowerRankings (value rankings, weekly power, value trend)   owners -> renderOwners
         // exposure -> renderPlayerExposure   awards -> renderWeeklyAwards   luck -> renderLuckIndex
         // records -> renderRecords   picks -> renderDraftPicksMatrix + renderDraftOrder   drafts -> renderDraftHistory
@@ -372,6 +404,7 @@ window.addEventListener('DOMContentLoaded', async () => {
         const TAB_RENDERERS = {
             dashboard: () => {
                 const names = Object.keys(globalMasterData).filter(k => Array.isArray(globalMasterData[k]));
+                renderOffseasonHome();
                 renderTrophyRoom(names);
                 renderDashboardLeagues(names);
                 renderSackoWall();

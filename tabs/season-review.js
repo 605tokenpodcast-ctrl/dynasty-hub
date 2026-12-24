@@ -10,11 +10,13 @@ function onReviewLeagueChange() {
     renderSeasonReview();
 }
 
-// Opens the tab on one league (Dashboard cards of the history-only leagues)
-function openSeasonReview(league) {
+// Opens the tab on one league (Dashboard cards of the history-only leagues), on its newest season unless one is given
+function openSeasonReview(league, season = '') {
     switchTab('review');
     document.getElementById('review-league').value = league;
     onReviewLeagueChange();
+    if (season && pickOption('review-season', String(season))) renderSeasonReview();
+    window.scrollTo(0, 0);
 }
 
 function renderSeasonReview() {

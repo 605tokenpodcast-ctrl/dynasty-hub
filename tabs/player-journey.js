@@ -7,12 +7,16 @@
 let journeyIndex = null;
 function buildJourneyIndex() {
     if (journeyIndex) return journeyIndex;
-    const idx = {};
+    const idx = {}, bySpelling = new Map(); // each spelling is normalized once: the lineups repeat every name hundreds of times
     const entry = (name, pos) => {
         const clean = String(name || '').trim();
         if (!clean) return null;
-        const k = normalizePlayerName(clean);
-        const e = idx[k] = idx[k] || { name: clean, pos: '', events: [], starts: {}, rostered: [] };
+        let e = bySpelling.get(clean);
+        if (!e) {
+            const k = normalizePlayerName(clean);
+            e = idx[k] = idx[k] || { name: clean, pos: '', events: [], starts: {}, rostered: [] };
+            bySpelling.set(clean, e);
+        }
         if (pos && !e.pos && !/flex/i.test(pos)) e.pos = pos;
         return e;
     };
@@ -168,6 +172,7 @@ function renderPlayerJourney() {
             <p class="text-[11px] text-slate-500">Points he scored in each manager's starting lineup, all leagues${owners.length > 1 ? `. Most for ${escHtml(owners[0].owner)}` : ''}.</p>` : ''}
         </div>
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">${sections.join('')}</div>`;
+    if (currentActiveTab === 'journey') updateUrlParams(); // the page link now opens this player
 }
 
 function openJourney(name) {

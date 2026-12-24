@@ -124,6 +124,22 @@ function finalDraftOrder(league, season, rule) {
     };
 }
 
+// The first picks of a league's next rookie draft, once the season it follows is over: { year, picks: [{ slot, holder,
+// via }] } (via: whose pick it was, when it was traded), or null for a league without future picks or results yet
+function rookieTopPicks(league, count = 3) {
+    const info = draftOrderLeagues().find(x => x.league === league);
+    if (!info) return null;
+    const year = Math.min(...info.rows.flatMap(r => r.picks.map(p => p.yr)));
+    const fin = finalDraftOrder(league, String(year - 1), rookieDraftRule(league));
+    if (!fin) return null;
+    const { holder } = rookiePickHolders(league, info.rows, year);
+    const picks = fin.rows.map(r => ({ owner: r.owner, at: r.draft.indexOf(1) })).sort((a, b) => a.at - b.at).slice(0, count).map(r => {
+        const now = (holder[`${r.owner}|1`] || { holder: r.owner }).holder;
+        return { slot: `1.${String(r.at + 1).padStart(2, '0')}`, holder: now, via: now === r.owner ? '' : r.owner };
+    });
+    return { year, picks };
+}
+
 // DRAFT_RULE_TEXT: moved to config.js
 
 function initDraftOrderSection() {

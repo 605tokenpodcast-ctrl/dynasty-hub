@@ -75,9 +75,48 @@ function hindsightTrade(breakdown, leagueName) {
     }).filter(Boolean);
 }
 
+// Every finished game, the standings and the playoff brackets of every league (collectRecordsData), built once
+let allGamesCache = null;
+function allGamesData() {
+    return allGamesCache || (allGamesCache = collectRecordsData('ALL'));
+}
+
+// Finished games by pair of managers ("a||b", sorted), oldest first
+function pairIndex() {
+    const data = allGamesData();
+    if (!data.pairs) {
+        data.pairs = {};
+        [...data.games].sort((x, y) => x.season - y.season || x.weekNum - y.weekNum).forEach(g => {
+            const k = [g.t1, g.t2].sort().join('||');
+            (data.pairs[k] = data.pairs[k] || []).push(g);
+        });
+    }
+    return data.pairs;
+}
+
+// Every finished game between two managers in any league, oldest first and from a's side. Consolation games are in
+// here too; playoff marks the bracket games and round names them ("Semifinal", "Championship", "3rd place").
+function pairGames(a, b) {
+    return (pairIndex()[[a, b].sort().join('||')] || []).map(g => {
+        const mine = g.t1 === a ? g.s1 : g.s2, theirs = g.t1 === a ? g.s2 : g.s1;
+        return {
+            league: g.league, season: g.season, week: g.week, weekNum: g.weekNum, mine, theirs, margin: mine - theirs,
+            res: mine > theirs ? 'W' : mine < theirs ? 'L' : 'T', playoff: g.playoffCounts, round: g.round
+        };
+    });
+}
+
+// Everyone a manager has played, most meetings first: [{ owner, n, w, l, t, ... }] (seriesSummary of each series)
+function rivalList(owner) {
+    return Object.keys(pairIndex()).map(k => k.split('||')).filter(pair => pair.includes(owner))
+        .map(([a, b]) => a === owner ? b : a)
+        .map(rival => ({ owner: rival, ...seriesSummary(pairGames(owner, rival)) }))
+        .sort((a, b) => b.n - a.n || a.owner.localeCompare(b.owner));
+}
+
 function buildHubData() {
     if (hubCache) return hubCache;
-    const { games, standings } = collectRecordsData('ALL');
+    const { games, standings, brackets } = allGamesData();
     const lineups = [], moves = [], trades = [];
 
     Object.keys(globalMasterData).forEach(league => {
@@ -143,7 +182,9 @@ function buildHubData() {
     });
     Object.values(seasons).forEach(st => {
         st.complete = !!st.champ;
-        st.ranked = Object.values(st.teams).sort((a, b) => (b.w + b.t / 2) - (a.w + a.t / 2) || b.pf - a.pf);
+        st.bracket = brackets[key(st.league, st.season)] || { field: [], rounds: [], alive: [], third: null };
+        // Same record: a playoff team ranks above one that missed, then points for
+        st.ranked = Object.values(st.teams).sort((a, b) => (b.w + b.t / 2) - (a.w + a.t / 2) || !!b.madePlayoffs - !!a.madePlayoffs || b.pf - a.pf);
         st.ranked.forEach((t, i) => { t.seed = i + 1; });
         if (st.complete && st.ranked.length >= 4) st.sacko = st.ranked[st.ranked.length - 1].owner;
         // Playoff games for this season, in week order (consolation games excluded)

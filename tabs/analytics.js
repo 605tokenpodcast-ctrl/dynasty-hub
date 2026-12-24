@@ -27,6 +27,7 @@ function initAnalyticsTab() {
 const LEAGUE_LINK_PARAMS = new URLSearchParams(window.location.search);
 function applyLeagueDeepLink() {
     const params = LEAGUE_LINK_PARAMS;
+    if (params.get('tab') === 'playoffs') return; // that link's league and season are for the Title Race
     const pick = (id, v) => {
         const sel = document.getElementById(id);
         if (!sel || !v || ![...sel.options].some(o => o.value === v)) return false;

@@ -16,11 +16,11 @@ function teamFinish(st, owner) {
     if (st.runner === owner) return { text: '🥈 Runner-up', tag: '' };
     if (st.third === owner) return { text: '🥉 3rd place', tag: '' };
     if (st.sacko === owner) return { text: '💩 Sacko', tag: 'tag-bad' };
-    if (st.complete) return t.madePlayoffs ? { text: 'Made the playoffs', tag: 'tag-info' } : { text: 'Missed the playoffs', tag: '' };
     if (!regularSeasonDone(st)) return { text: 'Season under way', tag: '' };
-    if (!b.field.includes(owner)) return { text: 'Missed the playoffs', tag: '' };
+    if (st.complete ? !t.madePlayoffs : !b.field.includes(owner)) return { text: 'Missed the playoffs', tag: '' };
     const lost = b.rounds.find(r => r.out.includes(owner));
-    return lost ? { text: `Out in the ${lost.name.toLowerCase()}`, tag: '' } : { text: 'Still alive', tag: 'tag-good' };
+    if (!lost) return st.complete ? { text: 'Made the playoffs', tag: '' } : { text: 'Still alive', tag: 'tag-good' };
+    return { text: st.third && lost.name === 'Semifinal' ? '4th place' : `Lost in ${lost.name.toLowerCase()}`, tag: '' };
 }
 const finishTag = (st, owner) => { const f = teamFinish(st, owner); return `<span class="tag ${f.tag}">${f.text}</span>`; };
 

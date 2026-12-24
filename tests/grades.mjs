@@ -77,9 +77,6 @@ check('verdict fleece', run(`gradeVerdictText(${sidesFleece})`), '🦈 A fleeced
 check('headline prefers a started outcome', run(`tradeHeadlineGrade({ deal: { status: "graded", sides: ${sidesEven} }, outcome: { status: "progress", empty: false, sides: ${sides18} } })`).kind, 'outcome');
 check('headline falls back to the deal', run(`tradeHeadlineGrade({ deal: { status: "graded", sides: ${sides18} }, outcome: { status: "na", reason: "some lineups from those years are missing", sides: [] } })`).kind, 'deal');
 check('headline empty when neither has letters', run(`tradeHeadlineGrade({ deal: { status: "na", reason: "trade values only go back to April 2019" }, outcome: { status: "na", reason: "only one side of it is known", sides: [] } })`), null);
-check('kind label so far', run('headlineKindLabel({ kind: "outcome", progress: true })'), 'Outcome so far');
-check('kind label deal', run('headlineKindLabel({ kind: "deal", progress: false })'), 'Deal grade');
-check('kind label final', run('headlineKindLabel({ kind: "outcome", progress: false })'), 'Outcome grade');
 
 const textWin = run(`tradeGradeText({ deal: { status: "graded", sides: ${sides18} }, outcome: { status: "graded", sides: ${sidesFleece} } })`);
 check('grade text both graded', textWin, 'Deal: ✅ A won by 18% (A: B+, B: B-) · Outcome: 🦈 A fleeced (won by 76%) (A: A+, B: F)');

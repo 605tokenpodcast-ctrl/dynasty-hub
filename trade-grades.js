@@ -121,11 +121,6 @@ function tradeGradeText(grades) {
     return parts.join(' · ');
 }
 
-// "Deal grade" / "Outcome so far" / "Outcome grade" for a tradeHeadlineGrade result
-function headlineKindLabel(h) {
-    return !h ? '' : h.kind === 'deal' ? 'Deal grade' : h.progress ? 'Outcome so far' : 'Outcome grade';
-}
-
 // Best and worst of already-scored trades for one owner (each item has a headline margin).
 // Worst only when they clearly lost (B- or worse, a 10%+ deficit — the old "under 45% of the value" cut).
 // A lone losing trade is the worst, not the best.

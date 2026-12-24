@@ -88,41 +88,45 @@ function closeOnBack(close) {
 }
 
 // --- Award and record cards ---
-// The leader, the next two and a link to the whole list, which opens in the details panel.
-// entries: [{ name, value, detail }], best first, all plain text. An entry about one game or one team's season can name
-// it, and its value then opens it: game: { league, season, week, owner } or team: { league, season, owner }.
-// kind and idx: what openAwardModal or openRecordModal opens.
+// The leader, the next two and a link to the whole list, which opens in the details panel. On a phone it's a compact row
+// with the leader only (.rank-card in styles/tailwind.css lays out both).
+// entries: [{ name, value, detail }], best first, all plain text. player: true makes the name a player's. An entry about
+// one game or one team's season can name it, and its value then opens it: game: { league, season, week, owner } or
+// team: { league, season, owner }.
+// kind and idx: what openAwardModal or openRecordModal opens. extra: a link of its own at the bottom, wide screens only.
 function rankCard({ emoji, title, blurb, entries, kind, idx, empty = 'Not enough data yet.', extra = '' }) {
     const [top, ...others] = entries, rest = others.slice(0, 2);
     const more = entries.length > 3 ? `<span class="link-row">See the top ${entries.length}${icon('arrow-right')}</span>` : '';
     return `
-        <article class="card card-pad relative flex flex-col gap-4 ${top ? 'card-link' : ''}">
-            <div class="flex items-start gap-3">
-                <span class="text-2xl leading-none" aria-hidden="true">${emoji}</span>
-                <div class="min-w-0">
-                    <h3 class="card-title">${top ? `<button type="button" data-open="${kind}" data-idx="${idx}" class="stretch text-left">${escHtml(title)}</button>` : escHtml(title)}</h3>
-                    <p class="note mt-0.5">${escHtml(blurb)}</p>
-                </div>
-            </div>
+        <article class="card rank-card ${top ? 'card-link' : ''}">
+            <span class="rank-mark" aria-hidden="true">${emoji}</span>
+            <h3 class="rank-title card-title">${top ? `<button type="button" data-open="${kind}" data-idx="${idx}" class="stretch text-left">${escHtml(title)}</button>` : escHtml(title)}</h3>
+            <p class="rank-blurb note">${escHtml(blurb)}</p>
             ${top ? `
-            <div>
-                <p class="font-display text-3xl font-bold leading-none text-white">${entryValue(top)}</p>
-                <p class="mt-2"><span class="relative z-10 break-words">${nameHtml(top.name)}</span></p>
-                <p class="note">${escHtml(top.detail)}</p>
+            <p class="rank-value">${entryValue(top)}</p>
+            <div class="rank-lead">
+                <p class="break-words"><span class="relative z-10">${entryName(top)}</span></p>
+                <p class="note text-pretty">${detailHtml(top.detail)}</p>
             </div>
-            ${rest.length ? `<ol class="space-y-2.5 border-t border-line pt-3 text-sm">${rest.map((e, i) => `
+            ${icon('right', 'rank-open text-accent')}
+            ${rest.length ? `<ol class="rank-rest">${rest.map((e, i) => `
                 <li class="flex items-start gap-2.5">
                     <span class="w-3 shrink-0 tabular-nums text-slate-400">${i + 2}</span>
                     <div class="min-w-0 flex-1">
-                        <p class="break-words"><span class="relative z-10">${nameHtml(e.name)}</span></p>
-                        <p class="note">${escHtml(e.detail)}</p>
+                        <p class="break-words"><span class="relative z-10">${entryName(e)}</span></p>
+                        <p class="note">${detailHtml(e.detail)}</p>
                     </div>
                     <span class="shrink-0 whitespace-nowrap font-semibold tabular-nums text-slate-200">${entryValue(e)}</span>
                 </li>`).join('')}</ol>` : ''}
-            ${more || extra ? `<div class="mt-auto flex flex-wrap items-center justify-between gap-2">${more || '<span></span>'}${extra ? `<span class="relative z-10">${extra}</span>` : ''}</div>` : ''}`
-            : `<p class="text-sm text-slate-400">${escHtml(empty)}</p>`}
+            ${more || extra ? `<div class="rank-more">${more}${extra ? `<span class="relative z-10 ml-auto">${extra}</span>` : ''}</div>` : ''}`
+            : `<p class="rank-lead text-sm text-slate-400">${escHtml(empty)}</p>`}
         </article>`;
 }
+
+const entryName = e => e.player ? playerLink(e.name) : nameHtml(e.name);
+
+// A detail as markup, with no line break inside a record like 40-16
+const detailHtml = text => escHtml(text).replace(/\d+-\d+(-\d+)?/g, '<span class="whitespace-nowrap">$&</span>');
 
 function entryValue({ value, game, team }) {
     const cls = 'relative z-10 underline decoration-slate-500/60 decoration-dotted decoration-1 underline-offset-4 hover:text-accent';
@@ -135,8 +139,8 @@ const rankedList = entries => entries.length ? `<ol class="divided">${entries.ma
     <li class="flex items-start gap-3 py-3">
         <span class="w-6 shrink-0 text-right text-sm font-semibold tabular-nums leading-6 text-slate-400">${i + 1}</span>
         <div class="min-w-0 flex-1">
-            <p class="break-words">${nameHtml(e.name)}</p>
-            <p class="note">${escHtml(e.detail)}</p>
+            <p class="break-words">${entryName(e)}</p>
+            <p class="note">${detailHtml(e.detail)}</p>
         </div>
         <span class="shrink-0 whitespace-nowrap font-semibold tabular-nums ${i ? 'text-slate-200' : 'text-white'}">${entryValue(e)}</span>
     </li>`).join('')}</ol>` : emptyNote('Not enough data yet.');
@@ -195,7 +199,7 @@ function dataTable(t) {
         first: 0, noun: '', sorted: -1, all: false, ...t, labels: cols, tapped: !!kept,
         sort: kept ? old.sort : t.sorted ?? -1, down: kept ? old.down : !(t.cols[t.sorted] || {}).asc
     };
-    return `<div data-table="${escHtml(t.id)}" class="overflow-x-auto">${tableHtml(uiTables[t.id])}</div>`;
+    return `<div data-table="${escHtml(t.id)}" class="relative overflow-x-auto">${tableHtml(uiTables[t.id])}</div>`;
 }
 
 function tableHtml(t) {
@@ -244,7 +248,8 @@ function toggleTableRow(tr) {
     if (!open) return;
     const i = +tr.dataset.row, row = t.rows[i], folded = t.cols.filter(c => c.from && c.fold !== false);
     const hidden = folded.map(c => `<div class="${COL_FOLD[c.from]} flex items-baseline justify-between gap-4 py-1"><dt class="text-slate-400">${escHtml(c.full || c.label)}</dt><dd class="text-right tabular-nums text-slate-100">${c.html(row, i)}</dd></div>`).join('');
-    tr.insertAdjacentHTML('afterend', `<tr class="detail ${t.detail ? '' : tableOpens(t)}"><td colspan="${tr.cells.length}">${hidden ? `<dl>${hidden}</dl>` : ''}${t.detail ? t.detail(row, i) : ''}</td></tr>`);
+    // w-0 min-w-full: it takes the width of the table, so opening a row doesn't move the columns
+    tr.insertAdjacentHTML('afterend', `<tr class="detail ${t.detail ? '' : tableOpens(t)}"><td colspan="${tr.cells.length}"><div class="w-0 min-w-full">${hidden ? `<dl>${hidden}</dl>` : ''}${t.detail ? t.detail(row, i) : ''}</div></td></tr>`);
 }
 
 function redrawTable(box, change) {

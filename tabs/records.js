@@ -267,12 +267,8 @@ function recordCard(emoji, title, blurb, entries, { empty, extra } = {}) {
 }
 
 // Three cards in a row on a wide screen and two on a tablet, stretched so that no row has a gap
-const recordGridHtml = cards => `<div class="${RECORD_ROWS} grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-6 xl:[&>*]:col-span-2 ${
+const recordGridHtml = cards => `<div class="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-6 xl:[&>*]:col-span-2 ${
     cards.length % 3 === 2 ? 'xl:[&>*:nth-child(-n+2)]:col-span-3' : ''} ${cards.length % 2 ? 'md:max-xl:[&>*:last-child]:col-span-2' : ''}">${cards.join('')}</div>`;
-
-// Where the cards are one below the other, each is a compact row: the number next to the title, and only the leader when
-// the card opens a longer list
-const RECORD_ROWS = 'max-md:[&_article]:grid max-md:[&_article]:grid-cols-[auto_1fr_auto] max-md:[&_article]:gap-x-3 max-md:[&_article]:gap-y-1 max-md:[&_article>div]:contents max-md:[&_article>div>p+p]:mt-0 max-md:[&_article_:is(div>p+p,article>p,ol)]:col-span-2 max-md:[&_article_:is(div>p+p,article>p,ol)]:col-start-2 max-md:[&_.link-row]:col-start-2 max-md:[&_.text-3xl]:text-right max-md:[&_.text-3xl]:text-2xl max-md:[&_article:has(.link-row)_ol]:hidden';
 
 function openRecordModal(idx) {
     const { icon: mark, title, blurb, entries } = recordsDetailStore[idx], { more, pair } = entries[0];

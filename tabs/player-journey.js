@@ -388,7 +388,7 @@ function journeyCoverHtml() {
     return expander('What this page knows', `
         <p>Drafts, trades, waiver moves and weekly lineups: ${Object.entries(since).sort((a, b) => a[1] - b[1]).map(([l, y]) => `${escHtml(l)} since ${y}`).join(', ')}.</p>
         <p>When a pickup was never saved, or a new manager took over a team, the first lineup a player was in stands for the day they arrived.</p>
-        ${none.length ? `<p>${escHtml(notesList(none))} ${none.length === 1 ? 'has' : 'have'} scores and standings only, so no players.</p>` : ''}`);
+        ${none.length ? `<p>${escHtml(nameList(none))} ${none.length === 1 ? 'has' : 'have'} scores and standings only, so no players.</p>` : ''}`);
 }
 
 // --- The page ---

@@ -43,16 +43,16 @@ function renderHome() {
             </div>
             <div id="dashboard-leagues-grid" class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">${seasons.map(homeLeagueHtml).join('')}</div>
         </section>
+        ${offseason ? '' : `
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            ${week && !offseason ? homeAwardsHtml(showNotesSeason(), week) : ''}
-            ${offseason ? '' : `
+            ${week ? homeAwardsHtml(showNotesSeason(), week) : ''}
             <section class="card card-pad flex flex-col gap-4">
                 <h2 class="section-title">Latest trades</h2>
                 <div id="home-trades" class="divided"><p class="note">Grading the latest trades.</p></div>
                 <p class="mt-auto">${pageLink('trades', 'All trades')}</p>
-            </section>`}
+            </section>
         </div>
-        ${offseason ? '' : homeCoachHtml()}
+        ${homeCoachHtml()}`}
         <section class="space-y-4">
             <h2 class="section-title">More to explore</h2>
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">${HOME_PAGES.map(([tab, mark, title, text]) => `
@@ -116,7 +116,7 @@ function renderHomeTeams() {
             ]
         })}</div>
         <p class="flex flex-wrap gap-x-6 gap-y-2">
-            <button type="button" onclick="goToMatchups(this.dataset.owner)" data-owner="${escHtml(me)}" class="link-row">This week's matchups${icon('arrow-right')}</button>
+            ${offseasonState().on ? '' : `<button type="button" onclick="goToMatchups(this.dataset.owner)" data-owner="${escHtml(me)}" class="link-row">This week's matchups${icon('arrow-right')}</button>`}
             <button type="button" onclick="goToWrapped(this.dataset.owner)" data-owner="${escHtml(me)}" class="link-row">Your season, wrapped${icon('arrow-right')}</button>
             ${managerLink(me, { label: 'Your career', cls: 'link-row' })}
         </p>` : ''}`;
@@ -183,10 +183,10 @@ function homeAwardsHtml(season, week) {
                 <li class="flex items-start gap-3 py-3 first:pt-0">
                     <span class="text-xl leading-none" aria-hidden="true">${mark}</span>
                     <div class="min-w-0 flex-1">
-                        <p class="text-sm"><span class="text-slate-400">${title}:</span> ${nameHtml(e.name)}</p>
-                        <p class="note">${escHtml(e.detail)}</p>
+                        <p class="text-sm"><span class="text-slate-400">${title}:</span> ${entryName(e)}</p>
+                        <p class="note">${detailHtml(e.detail)}</p>
                     </div>
-                    <span class="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-white">${escHtml(e.value)}</span>
+                    <span class="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-white">${entryValue(e)}</span>
                 </li>`).join('')}</ul>
             <p class="mt-auto">${pageLink('weeklyawards', 'All weekly awards')}</p>
         </section>`;
@@ -203,16 +203,9 @@ function renderHomeTrades() {
         <div class="space-y-1.5 py-3 text-sm first:pt-0">
             <p class="flex flex-wrap items-baseline justify-between gap-x-3"><span class="note">${escHtml(t.league)}, ${shortDate(t.date)}</span>${tradeLink(all.indexOf(t), 'Details', { cls: 'link text-[0.8125rem]' })}</p>
             ${t.sides.map(sd => `<p>${managerLink(sd.owner)} <span class="text-slate-400">gets</span> <span class="text-slate-200">${sd.items.map(x => escHtml(shortTradeItem(x.label))).join(', ') || 'nothing'}</span></p>`).join('')}
-            ${h ? `<p class="note">${escHtml(homeVerdict(h))}</p>` : ''}
+            ${h ? `<p class="note">${escHtml(gradeSentence(h))}</p>` : ''}
         </div>`;
     }).join('') || '<p class="note">No trades yet.</p>';
-}
-
-// "FloridaBills is ahead by 25% so far", from a trade's headline grade
-function homeVerdict({ kind, progress, g }) {
-    const best = [...g.sides].sort((a, b) => b.margin - a.margin)[0], when = kind === 'deal' ? ' on the day' : progress ? ' so far' : '';
-    if (marginLetter(best.margin) === 'B') return `An even trade${when}`;
-    return `${best.owner} ${progress ? 'is ahead' : 'won'} by ${Math.round(best.margin * 100)}%${when}`;
 }
 
 // --- Overall Best Coach, the race so far ---

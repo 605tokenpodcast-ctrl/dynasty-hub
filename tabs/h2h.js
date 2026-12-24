@@ -43,10 +43,20 @@ function careerStats(owner) {
     c.belts = 0; c.defenses = 0;
     Object.values(computeTitleBelts()).forEach(b => b.owners.forEach(o => { if (o.owner === owner) { c.belts += o.reigns; c.defenses += o.defenses; } }));
     c.badges = (computeManagerBadges()[owner] || []).length;
-    collectValueTeams('ALL').forEach(v => { if (v.owner === owner) c.value += v.totalValue || 0; });
+    c.value = teamValues()[owner] || 0;
     c.winPct = c.w + c.l + c.t ? (c.w + c.t / 2) / (c.w + c.l + c.t) : 0;
     c.ppg = c.games ? c.pf / c.games : 0;
     return c;
+}
+
+// What all of a manager's teams are worth today: { owner: trade value }
+function teamValues() {
+    const hub = buildHubData();
+    if (!hub.teamValues) {
+        hub.teamValues = {};
+        collectValueTeams('ALL').forEach(t => { hub.teamValues[t.owner] = (hub.teamValues[t.owner] || 0) + (t.totalValue || 0); });
+    }
+    return hub.teamValues;
 }
 
 // --- The page ---

@@ -330,7 +330,7 @@ async function refreshMatchupLive() {
     if (!leagues.length) return;
     const results = await Promise.allSettled(leagues.map(loadLiveLeague)), failed = leagues.filter((g, i) => results[i].status === 'rejected').map(g => g.league);
     if (timer !== matchupRefreshTimer) return;
-    showMatchupNote(!failed.length ? '' : `Live scores ${failed.length === leagues.length ? '' : `from ${notesList(failed)} `}can't be loaded right now. The page keeps trying.`);
+    showMatchupNote(!failed.length ? '' : `Live scores ${failed.length === leagues.length ? '' : `from ${nameList(failed)} `}can't be loaded right now. The page keeps trying.`);
     if (failed.length < leagues.length) renderMatchups(true);
 }
 
@@ -442,7 +442,7 @@ function refreshMatchupCards(box, games, owner) {
 function gamesText(views) {
     const words = { '': 'game', Championship: 'title game', 'First round': 'first-round game', '3rd place game': 'third-place game' }, count = {};
     views.forEach(m => { count[m.round] = (count[m.round] || 0) + 1; });
-    return notesList(Object.entries(count).map(([round, n]) => plural(n, words[round] || round.toLowerCase())));
+    return nameList(Object.entries(count).map(([round, n]) => plural(n, words[round] || round.toLowerCase())));
 }
 
 function managerGamesText(views) {
@@ -465,7 +465,7 @@ function closeGamesText(views) {
     if (late) return `${what}. ${late}`;
     const say = (n, word) => n && (n === 1 ? `1 ${is} a ${word}` : `${n} ${are} ${word}s`);
     const close = [say(views.filter(m => m.nail).length, 'nail-biter'), say(views.filter(m => m.tossup).length, 'toss-up')].filter(Boolean);
-    return `${what}, ${views.some(m => m.started && !m.final) ? 'live games' : 'closest'} first.${close.length ? ` ${notesList(close)}.` : ''}`;
+    return `${what}, ${views.some(m => m.started && !m.final) ? 'live games' : 'closest'} first.${close.length ? ` ${nameList(close)}.` : ''}`;
 }
 
 const lateText = views => views.some(m => m.late) ? 'The games are over, and the final scores are on their way.' : '';

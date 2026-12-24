@@ -290,7 +290,7 @@ function draftPickHtml(p, d) {
         p.graded && ['Return', p.score.toFixed(2), '1.00'], p.graded && ['Expected return', p.expected.toFixed(2), '']
     ].filter(Boolean);
     return `
-        <div class="grid w-0 min-w-full grid-cols-1 items-start gap-x-6 gap-y-3 lg:grid-cols-2">
+        <div class="grid grid-cols-1 items-start gap-x-6 gap-y-3 lg:grid-cols-2">
             <div class="well overflow-hidden"><table class="dt keep-table">
                 ${p.graded ? `<thead><tr><th></th><th class="num">This pick</th><th class="num"><span class="inline-block max-w-[6rem] whitespace-normal">Average pick, rounds 1 to ${rounds}</span></th></tr></thead>` : ''}
                 <tbody>${rows.map(([label, mine, average]) => `<tr><td class="text-slate-400">${label}</td><td class="num font-semibold text-white">${mine}</td>${p.graded ? `<td class="num">${average}</td>` : ''}</tr>`).join('')}</tbody>
@@ -316,10 +316,8 @@ function draftGradeReason(p, d) {
 
 // One manager's picks in a draft with their grades, short enough for a narrow column
 const managerPicksHtml = o => `
-    <div class="w-0 min-w-full">
-        ${draftPickList(o.picks)}
-        <button type="button" data-owner="${escHtml(o.owner)}" onclick="openManagerDrafts(this.dataset.owner)" class="btn btn-sm mt-3">All their drafts</button>
-    </div>`;
+    ${draftPickList(o.picks)}
+    <button type="button" data-owner="${escHtml(o.owner)}" onclick="openManagerDrafts(this.dataset.owner)" class="btn btn-sm mt-3">All their drafts</button>`;
 const draftPickList = (picks, where = false) => `<ul class="well divided">${picks.map(p => `
     <li class="flex items-center gap-2 px-3 py-2">
         <span class="w-9 shrink-0 tabular-nums text-slate-400">${draftPickLabel(p)}</span>
@@ -343,11 +341,9 @@ function managerDraftsHtml(owner, drafts) {
             </div>` : ''}
             <div class="card overflow-hidden">${dataTable({
                 id: 'manager-drafts', rows, first: 12, noun: 'drafts', sorted: 0, detail: (r, i) => `
-                    <div class="w-0 min-w-full">
-                        <p class="note mb-2">${draftStatus(r.d).map(escHtml).join('. ')}</p>
-                        <div class="well overflow-hidden">${draftPicksTable(`manager-draft-${i}`, r.d, r.picks, { byManager: true })}</div>
-                        <button type="button" data-league="${escHtml(r.d.league)}" onclick="openDraftBoard(this.dataset.league, ${r.d.season})" class="btn btn-sm mt-3">See the whole draft</button>
-                    </div>`,
+                    <p class="note mb-2">${draftStatus(r.d).map(escHtml).join('. ')}</p>
+                    <div class="well overflow-hidden">${draftPicksTable(`manager-draft-${i}`, r.d, r.picks, { byManager: true })}</div>
+                    <button type="button" data-league="${escHtml(r.d.league)}" onclick="openDraftBoard(this.dataset.league, ${r.d.season})" class="btn btn-sm mt-3">See the whole draft</button>`,
                 cols: [
                     { label: 'Draft', value: r => r.d.season, html: r => `<span class="font-semibold text-white">${draftName(r.d)}</span><span class="note block">${escHtml(r.d.league)}</span>` },
                     { label: 'Picks', from: 'sm', fold: false, num: true, value: r => r.picks.length, html: r => String(r.picks.length) },
@@ -395,7 +391,7 @@ function draftersTable(id, rows, rank) {
     };
     return dataTable({
         id, rows, rank, first: 10, noun: 'managers', sorted: 6, detail: t => `
-            <div class="grid w-0 min-w-full grid-cols-1 gap-3 pt-2 md:grid-cols-2">
+            <div class="grid grid-cols-1 gap-3 pt-2 md:grid-cols-2">
                 ${ends(t).map(([title, picks]) => `<div><p class="eyebrow mb-1.5">${title}</p>${draftPickList(picks, true)}</div>`).join('')}
             </div>
             <button type="button" data-owner="${escHtml(t.owner)}" onclick="openManagerDrafts(this.dataset.owner)" class="btn btn-sm mt-3">All their drafts</button>`,
@@ -489,7 +485,7 @@ function hitTableHtml(id, title, label, groups) {
 }
 
 // The picks behind one row, most starts first
-const hitPicksHtml = (id, picks) => `<div class="w-0 min-w-full pt-1">${moreList(id, [...picks].sort((a, b) => b.starts - a.starts), p => `
+const hitPicksHtml = (id, picks) => `<div class="pt-1">${moreList(id, [...picks].sort((a, b) => b.starts - a.starts), p => `
     <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-3 py-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
         <div class="min-w-0">
             <p class="break-words">${playerLink(p.name)} <span class="text-xs text-slate-400">${escHtml(p.pos)}</span></p>

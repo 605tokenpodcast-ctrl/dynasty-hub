@@ -12,34 +12,13 @@
 let awardDetailStore = []; // every award card on the site: { emoji, title, blurb, entries, rule, about, link }
 const AWARD_LIST_FIRST = 25; // how many the panel starts with
 
-// One award: rankCard (ui.js) with the first three, or on a phone a short card with first place. Both open the full list.
+// One award: a rankCard (ui.js) that opens the full list.
 // empty: what it says without a winner. For the panel: rule says how it's decided, about what it covers when its entries
 // don't name a game or team, link (markup) where to read on.
 function awardCard(emoji, title, blurb, entries, { empty, rule = '', about = '', link = '' } = {}) {
-    const idx = awardDetailStore.push({ emoji, title, blurb, entries, rule, about, link }) - 1, [top] = entries;
-    if (!top || window.innerWidth >= 768) return rankCard({ emoji, title, blurb, entries: entries.slice(0, AWARD_LIST_FIRST), kind: 'award', idx, empty });
-    return `
-        <article class="card card-link relative flex items-start gap-3 p-4">
-            <span class="text-2xl leading-none" aria-hidden="true">${emoji}</span>
-            <div class="min-w-0 flex-1">
-                <div class="flex items-baseline justify-between gap-3">
-                    <h3 class="card-title"><button type="button" data-open="award" data-idx="${idx}" class="stretch text-left">${escHtml(title)}</button></h3>
-                    <p class="whitespace-nowrap font-display text-xl font-bold leading-tight text-white">${entryValue(top)}</p>
-                </div>
-                <p class="note">${escHtml(blurb)}</p>
-                <div class="mt-1.5 flex items-end justify-between gap-3">
-                    <div class="min-w-0">
-                        <p class="break-words"><span class="relative z-10">${top.player ? playerLink(top.name) : nameHtml(top.name)}</span></p>
-                        <p class="note text-pretty">${awardDetailHtml(top.detail)}</p>
-                    </div>
-                    ${icon('right', 'text-accent')}
-                </div>
-            </div>
-        </article>`;
+    const idx = awardDetailStore.push({ emoji, title, blurb, entries, rule, about, link }) - 1;
+    return rankCard({ emoji, title, blurb, entries: entries.slice(0, AWARD_LIST_FIRST), kind: 'award', idx, empty });
 }
-
-// A detail as markup, with no line break inside a record like 40-16
-const awardDetailHtml = text => escHtml(text).replace(/\d+-\d+(-\d+)?/g, '<span class="whitespace-nowrap">$&</span>');
 
 function openAwardModal(idx) {
     const d = awardDetailStore[idx];
@@ -431,11 +410,6 @@ function cinderellaAward(season) {
         entries: S.rows.map(r => ({ name: r.owner, value: cinderellaSeed(r), sort: r.seed, detail: `Went ${fmtRecord(r)} and won the title in ${r.league}`, team: { league: r.league, season, owner: r.owner } })),
         why: 'Goes to the champion from the lowest seed, once there are champions.'
     };
-}
-
-function cinderellaCard(season) {
-    const a = cinderellaAward(season);
-    return awardCard(a.emoji, a.title, a.blurb, a.entries, { ...a, empty: a.why });
 }
 
 // --- OVERALL BEST COACH + REGULAR SEASON COACH (one winner per season across every league) ---

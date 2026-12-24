@@ -53,6 +53,7 @@ function renderWeeklyAwardsTab() {
     document.getElementById('weekly-awards-next').disabled = sel.selectedIndex === sel.options.length - 1;
     document.getElementById('weekly-awards-grid').innerHTML = week ? weeklyAwardCards(league, season, week).join('') : noAwardsYet();
     renderSleeperPosts(league, season, week);
+    if (currentActiveTab === 'weeklyawards') updateUrlParams();
 }
 
 function weeklyAwardsNote(league, season, week, games) {
@@ -85,6 +86,7 @@ function renderAwardsCenter() {
     document.getElementById('career-awards-grid').innerHTML = moreList('career-awards', careerAwardCards(league), html => html, {
         first: window.innerWidth < 768 ? 4 : 20, noun: 'career awards', cls: 'grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4 xl:grid-cols-3'
     });
+    if (currentActiveTab === 'awardcenter') updateUrlParams();
 }
 
 // Overall Best Coach and Regular Season Coach: the season's standings, every past winner and how the score works
@@ -110,12 +112,12 @@ function renderCoachSection(boxId, season, mode) {
                 ${S.complete ? '<span class="tag tag-gold">Final</span>' : '<span class="tag">Race so far</span>'}
             </div>
             <p class="section-sub">${COACH_SECTION_TEXT[mode]} Open a row to see how the score adds up.${S.complete ? '' : ` ${M.when}.`}</p>
-            ${waiting.length ? `<p class="section-sub">Waiting for ${mode === 'regular' ? 'the end of the regular season' : 'a champion'} in ${escHtml(notesList(waiting))}.</p>` : ''}
+            ${waiting.length ? `<p class="section-sub">Waiting for ${mode === 'regular' ? 'the end of the regular season' : 'a champion'} in ${escHtml(nameList(waiting))}.</p>` : ''}
         </div>
         ${S.rows.length ? `<div class="card overflow-hidden">${dataTable({
             id: boxId, rows: S.rows, rank: true, first: 5, noun: 'coaches', detail: r => coachScoreHtml(r, season, M.weights),
             cols: [
-                { label: 'Coach', html: (r, i) => `${S.complete && !i ? `<span aria-hidden="true">${M.icon}</span> ` : ''}${managerLink(r.owner)}<span class="note block text-pretty">${awardDetailHtml(overallCoachDetail(r, mode))}</span>` },
+                { label: 'Coach', html: (r, i) => `${S.complete && !i ? `<span aria-hidden="true">${M.icon}</span> ` : ''}${managerLink(r.owner)}<span class="note block text-pretty">${detailHtml(overallCoachDetail(r, mode))}</span>` },
                 part('Standings', 'record', M.weights.record), part('Points', 'points', M.weights.points),
                 ...(mode === 'regular' ? [] : [
                     part('Playoffs', 'playoffs', M.weights.playoffs),
@@ -159,7 +161,7 @@ function pastCoachesHtml(boxId, mode) {
             <button type="button" onclick="showAwardSeason(${season}, '${boxId}')" class="name-link w-11 shrink-0 tabular-nums">${season}</button>
             <div class="min-w-0 flex-1">
                 <p>${managerLink(row.owner)}</p>
-                <p class="note text-pretty">${awardDetailHtml(overallCoachDetail(row, mode))}${runnerUp ? `. Runner-up: ${escHtml(runnerUp.owner)}, ${runnerUp.score.toFixed(1)}` : ''}</p>
+                <p class="note text-pretty">${detailHtml(overallCoachDetail(row, mode))}${runnerUp ? `. Runner-up: ${escHtml(runnerUp.owner)}, ${runnerUp.score.toFixed(1)}` : ''}</p>
             </div>
             <span class="font-semibold tabular-nums text-white">${row.score.toFixed(1)}</span>
         </li>`).join('')}</ul>`) : '';

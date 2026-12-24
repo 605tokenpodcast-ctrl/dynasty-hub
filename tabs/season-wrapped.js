@@ -5,12 +5,12 @@
 let wrappedRecap = ''; // the text behind "Copy as text"
 
 function initWrapped() {
-    const hub = buildHubData(), link = LEAGUE_LINK_PARAMS.get('tab') === 'wrapped' ? LEAGUE_LINK_PARAMS : new URLSearchParams();
+    const hub = buildHubData(), link = new URLSearchParams(window.location.search);
     const owners = [...new Set(hub.games.flatMap(g => [g.t1, g.t2]))].sort((a, b) => a.localeCompare(b));
     const seasons = [...new Set(hub.games.map(g => g.season))].sort((a, b) => b - a);
     document.getElementById('wrapped-manager').innerHTML = owners.map(o => `<option value="${escHtml(o)}">${escHtml(o)}</option>`).join('');
     document.getElementById('wrapped-season').innerHTML = seasons.map(s => `<option value="${s}">${s}</option>`).join('');
-    // From the link in a copied recap, else the last one looked at, else whoever this device belongs to
+    // From a copied link (without one, the address names nobody yet), else the last one looked at, else whoever this device belongs to
     [link.get('owner'), chatStore('wrappedManager'), chatStore('chatWho'), 'Smokers Haven'].some(o => pickOption('wrapped-manager', o));
     pickOption('wrapped-season', link.get('season'));
     renderWrapped();
@@ -97,6 +97,7 @@ function renderWrapped() {
     [...sel.options].forEach(o => { o.disabled = !played.has(o.value); });
     if (!played.has(sel.value)) sel.value = [...sel.options].find(o => !o.disabled).value;
     chatStore('wrappedManager', owner);
+    if (currentActiveTab === 'wrapped') updateUrlParams();
     const d = wrappedData(owner, Number(sel.value)), { good, bad } = wrappedMoments(d);
     wrappedRecap = wrappedText(d, [...good, ...bad]);
     document.getElementById('wrapped-content').innerHTML = `
@@ -167,7 +168,7 @@ function wrappedMoments(d) {
 function wrappedSackos({ owner, season, leagues }) {
     const last = leagues.filter(st => st.sacko === owner), [st] = last;
     return !st ? [] : [{
-        mark: '💩', label: 'Sacko', value: last.length > 1 ? `${last.length} last places` : teamRecord(st.teams[owner]), detail: `last in ${notesList(last.map(x => x.league))}`,
+        mark: '💩', label: 'Sacko', value: last.length > 1 ? `${last.length} last places` : teamRecord(st.teams[owner]), detail: `last in ${nameList(last.map(x => x.league))}`,
         open: last.length === 1 && (text => teamLink(st.league, season, owner, { label: text }))
     }];
 }
@@ -191,7 +192,7 @@ function wrappedHeroHtml(d, good) {
         [Math.round(d.pf).toLocaleString(), 'points']
     ];
     // Every title by name; a long list of leagues only by its number
-    const names = list => list.length > 2 ? `${list.length} of ${leagues.length} leagues` : notesList(list.map(st => teamLink(st.league, season, owner, { label: escHtml(st.league) })));
+    const names = list => list.length > 2 ? `${list.length} of ${leagues.length} leagues` : nameList(list.map(st => teamLink(st.league, season, owner, { label: escHtml(st.league) })));
     return `
         <section class="card grid grid-cols-1 lg:grid-cols-2">
             <div class="p-5 sm:p-6 lg:self-center">

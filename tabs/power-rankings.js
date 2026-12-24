@@ -393,12 +393,6 @@ function valueTrendFor(league) {
     return { league, days, teams };
 }
 
-// "+1.8", "−0.4" or "0.0": no sign on what rounds to nothing
-const plusMinus = (n, digits = 0) => {
-    const size = Math.abs(n).toFixed(digits);
-    return `${Number(size) ? (n > 0 ? '+' : '−') : ''}${digits ? size : Number(size).toLocaleString()}`;
-};
-
 // "+2,003 +1.7%", green or red
 const valueChange = (diff, share) => `<span class="whitespace-nowrap font-semibold ${diff > 0 ? 'text-emerald-300' : diff < 0 ? 'text-rose-300' : 'text-slate-300'}">${plusMinus(diff)}</span> <span class="whitespace-nowrap text-slate-400">${plusMinus(100 * share, 1)}%</span>`;
 

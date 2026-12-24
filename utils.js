@@ -37,12 +37,14 @@ function isColumnHeaderRow(col0) {
 
 // ---- Moved from app.js (pure helpers: no DOM, no app.js state) ----
 
-function powerMoveHtml(move, hasPrev) {
-    if (!hasPrev || move === null) return '<span class="text-slate-500 text-xs font-bold w-8 text-center">—</span>';
-    if (move > 0) return `<span class="text-emerald-400 text-xs font-bold w-8 text-center">▲${move}</span>`;
-    if (move < 0) return `<span class="text-rose-400 text-xs font-bold w-8 text-center">▼${-move}</span>`;
-    return '<span class="text-slate-500 text-xs font-bold w-8 text-center">•</span>';
-}
+// ['Kronik', 'JayLeno', 'lilfishy'] -> "Kronik, JayLeno and lilfishy"
+const nameList = names => names.length <= 2 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+
+// "+1.8", "−0.4" or "0.0": no sign on what rounds to nothing
+const plusMinus = (n, digits = 0) => {
+    const size = Math.abs(n).toFixed(digits);
+    return `${Number(size) ? (n > 0 ? '+' : '−') : ''}${digits ? size : Number(size).toLocaleString()}`;
+};
 
 // Current streak per manager in one league this season: { owner: { kind: 'W' | 'L', n } }
 function notesStreaks(games) {
@@ -255,17 +257,6 @@ function gazettePlainText(md) {
         .trim();
 }
 
-// Season Review badge: the trade's outcome grade (marked "So far" until it's final), or its deal grade before the
-// outcome has anything to count; same wording and letters as the Trades tab
-function hindsightBadge(t) {
-    const h = tradeHeadlineGrade(hubTradeGrades(t));
-    if (!h) return '<span class="text-slate-500">• not graded</span>';
-    const label = h.kind === 'deal' ? '🤝 Deal: ' : h.progress ? '📈 So far: ' : '📈 ';
-    const tip = h.kind === 'deal' ? 'Deal grade: was it fair on the trade date (see the Trades tab)' : h.progress ? 'Outcome grade so far: the window is still open (see the Trades tab)' : 'Final outcome grade (see the Trades tab)';
-    return `<span class="ml-1 bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 px-1.5 py-0.5 rounded font-bold" title="${tip}">${label}${escHtml(gradeVerdictText(h.g.sides))}</span>
-        <span class="text-slate-500 ml-1">${h.g.sides.map(s => `${gradeBadge(s.letter)}${escHtml(s.owner)}`).join(' <span class="mx-1">vs</span> ')}</span>`;
-}
-
 function beltWhen(p) {
     return p.weekNum ? `${p.season} Wk ${p.weekNum}` : String(p.season);
 }
@@ -304,12 +295,6 @@ function tradeItemPlayerName(item) {
     return m ? m[1] : s;
 }
 
-// Letter grade from a side's share of the trade, scaled so an even split is 50% however many teams
-function tradeLetter(share, sides) {
-    const s = share * sides / 2;
-    return s >= 0.70 ? 'A+' : s >= 0.62 ? 'A' : s >= 0.55 ? 'B' : s >= 0.45 ? 'C' : s >= 0.38 ? 'D' : 'F';
-}
-
 // Draft years of a picks-only trade (every item on every side is a pick), else null
 function pickOnlyYears(breakdown) {
     const items = String(breakdown || '').split(' <---> ').flatMap(side => {
@@ -330,26 +315,8 @@ function draftRatioLetter(r, career = false) {
     return r >= aPlus ? 'A+' : r >= a ? 'A' : r >= b ? 'B' : r >= c ? 'C' : r >= d ? 'D' : 'F';
 }
 
-function draftGradeBadge(gr, title = '') {
-    const color = gr.startsWith('A') ? 'text-emerald-300 border-emerald-500/30 bg-emerald-500/10' : gr === 'B' ? 'text-sky-300 border-sky-500/30 bg-sky-500/10'
-        : gr === 'C' ? 'text-slate-300 border-slate-600 bg-slate-800' : gr === 'D' ? 'text-amber-300 border-amber-500/30 bg-amber-500/10' : 'text-rose-300 border-rose-500/30 bg-rose-500/10';
-    return `<span class="inline-block min-w-[2rem] text-center border rounded font-bold px-1 ${color}"${title ? ` title="${escHtml(title)}"` : ''}>${gr}</span>`;
-}
-
 function draftPickLabel(p) {
     return `${p.round}.${String(p.inRound).padStart(2, '0')}`;
-}
-
-function draftOwnerChips(d) {
-    const owners = Object.values(d.owners || {}).sort((a, b) => b.ratio - a.ratio);
-    if (!owners.length) return '';
-    return `<div class="flex flex-wrap gap-2">${owners.map(o => `<div class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs flex items-center gap-2">
-        ${draftGradeBadge(o.grade)}<span class="font-semibold text-slate-200">${escHtml(o.owner)}</span>
-        <span class="font-mono text-slate-400" title="What their picks produced vs what those slots should have">${o.ratio.toFixed(2)}×</span></div>`).join('')}</div>`;
-}
-
-function draftTitle(d) {
-    return `${d.season} ${escHtml(d.kind)} Draft`;
 }
 
 // One head-to-head series in numbers. games: oldest first, each { mine, theirs, margin, res: 'W' | 'L' | 'T' } from
@@ -692,7 +659,7 @@ function rookieDraftOrder(order, fin, rule) {
 }
 
 function pct(p) {
-    if (p === null || p === undefined) return '—';
+    if (p === null || p === undefined) return '–';
     if (p >= 0.9995) return '100%';
     if (p > 0 && p < 0.005) return '<1%';
     if (p < 1 && p > 0.995) return '>99%';

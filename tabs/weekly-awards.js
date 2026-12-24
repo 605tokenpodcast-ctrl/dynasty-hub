@@ -77,7 +77,10 @@ function weekTopsHtml(rows, all) {
             <div class="card overflow-hidden">${dataTable({
                 id: 'week-tops', rows, first: 8, noun: 'weeks', sorted: 0, cols: [
                     { label: 'Week', value: r => r.week, html: r => r.week },
-                    { label: 'Manager', html: ({ teams: [t] }) => `${managerLink(t.owner)}${all ? `<span class="note block">${escHtml(t.league)}</span>` : ''}` },
+                    { label: 'Manager', html: ({ teams: [t] }) => {
+                        const note = [all && t.league, !t.res && 'no game that week'].filter(Boolean).join(', ');
+                        return `${managerLink(t.owner)}${note ? `<span class="note block">${escHtml(note)}</span>` : ''}`;
+                    } },
                     { label: 'Best starter', from: 'md', fold: false, html: ({ teams: [t] }) => starter(t) },
                     { label: 'Score', num: true, value: r => r.teams[0].score, html: ({ teams: [t] }) => `<span class="font-semibold">${teamGameLink(t, t.score)}</span>` }
                 ],

@@ -99,7 +99,7 @@ function renderAwardHistory() {
             id: 'award-history-table', rows, first: 5, noun: 'winners',
             cols: [
                 { label: 'Season', value: w => w.season, html: year },
-                { label: 'Winner', asc: true, value: w => w.name, html: w => `${w.player ? playerLink(w.name) : nameHtml(w.name)}${w.open ? ' <span class="tag">So far</span>' : ''}${showLeague ? `<span class="note block md:hidden">${escHtml(w.league)}</span>` : ''}<span class="note block text-pretty">${awardDetailHtml(w.detail)}</span>` },
+                { label: 'Winner', asc: true, value: w => w.name, html: w => `${entryName(w)}${w.open ? ' <span class="tag">So far</span>' : ''}${showLeague ? `<span class="note block md:hidden">${escHtml(w.league)}</span>` : ''}<span class="note block text-pretty">${detailHtml(w.detail)}</span>` },
                 ...(showLeague ? [{ label: 'League', from: 'md', fold: false, asc: true, value: w => w.league, html: w => leagueLink(w.league) }] : []),
                 { label: opt.cross && opt.key !== 'cinderella' ? 'Score' : 'Result', num: true, html: w => `<span class="whitespace-nowrap font-semibold text-white">${entryValue(w)}</span>` }
             ]

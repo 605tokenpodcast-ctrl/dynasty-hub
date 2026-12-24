@@ -97,35 +97,23 @@ const BADGE_RULES = [
     { icon: '🏆', name: 'Champion', kind: 'gold', rule: 'Won a league title.', test: m => m.titles },
     { icon: '🔁', name: 'Back-to-Back', kind: 'gold', rule: 'Won the same league two seasons in a row.', test: m => m.repeats },
     { icon: '🥈', name: 'Bridesmaid', kind: 'good', rule: 'Finished runner-up two or more times.', test: m => m.runners >= 2 ? m.runners : 0 },
-    { icon: '🎟️', name: 'Playoff Regular', kind: 'good', rule: 'Made the playoffs in five or more finished seasons.', test: m => m.playoffs >= 5 ? m.playoffs : 0 },
-    { icon: '📈', name: 'Points Machine', kind: 'good', rule: 'Led a league in regular-season points for a finished season.', test: m => m.pfTitles },
-    { icon: '💥', name: 'Record Setter', kind: 'gold', rule: "Owns a league's highest single-game score of all time.", test: m => m.highGame },
-    { icon: '🔥', name: 'Heater', kind: 'good', rule: 'Won eight or more games in a row in one league (streaks carry across seasons).', test: m => m.winStreak >= 8 ? m.winStreak : 0, count: v => `${v} straight` },
-    { icon: '💯', name: 'Winning Machine', kind: 'good', rule: 'Career winning percentage of .600 or better over 50+ games.', test: m => (m.games >= 50 && m.winPct >= 0.6) ? m.winPct : 0, count: v => v.toFixed(3).replace(/^0/, '') },
-    { icon: '🥊', name: 'Belt Holder', kind: 'good', rule: 'Has held a Title Belt (count = reigns).', test: m => m.beltReigns },
-    { icon: '🛡️', name: 'Belt Legend', kind: 'gold', rule: 'Ten or more Title Belt defenses in one reign.', test: m => m.beltBest >= 10 ? m.beltBest : 0, count: v => `${v} def.` },
+    { icon: '🎟️', name: 'Playoff Regular', kind: 'good', rule: 'Made the playoffs five or more times.', test: m => m.playoffs >= 5 ? m.playoffs : 0 },
+    { icon: '📈', name: 'Points Machine', kind: 'good', rule: 'Scored the most regular-season points in a league.', test: m => m.pfTitles },
+    { icon: '💥', name: 'Record Setter', kind: 'gold', rule: "Holds a league's record for the highest score in a game.", test: m => m.highGame },
+    { icon: '🔥', name: 'Heater', kind: 'good', rule: 'Won eight or more games in a row in one league. A streak carries over to the next season.', test: m => m.winStreak >= 8 ? m.winStreak : 0, count: v => `${v} straight` },
+    { icon: '💯', name: 'Winning Machine', kind: 'good', rule: 'Won at least 60% of 50 or more games.', test: m => (m.games >= 50 && m.winPct >= 0.6) ? m.winPct : 0, count: v => pct1(v) },
+    { icon: '🥊', name: 'Belt Holder', kind: 'good', rule: 'Has held a Title Belt. The number says how many times.', test: m => m.beltReigns },
+    { icon: '🛡️', name: 'Belt Legend', kind: 'gold', rule: 'Defended a Title Belt ten or more times in a row.', test: m => m.beltBest >= 10 ? m.beltBest : 0, count: v => `${v} defenses` },
     { icon: '🤝', name: 'Wheeler-Dealer', kind: 'good', rule: 'Made 25 or more trades.', test: m => m.trades >= 25 ? m.trades : 0 },
-    { icon: '🎖️', name: 'Veteran', kind: 'good', rule: 'Played ten or more league-seasons.', test: m => m.seasons >= 10 ? m.seasons : 0 },
+    { icon: '🎖️', name: 'Veteran', kind: 'good', rule: 'Played ten or more seasons, counting each league by itself.', test: m => m.seasons >= 10 ? m.seasons : 0 },
     { icon: '🌎', name: 'Globetrotter', kind: 'good', rule: 'Played in four or more of these leagues.', test: m => m.leagues >= 4 ? m.leagues : 0 },
     { icon: '💔', name: 'Heartbreak Kid', kind: 'shame', rule: 'Lost five or more games by less than two points.', test: m => m.heartbreaks >= 5 ? m.heartbreaks : 0 },
-    { icon: '🥶', name: 'Ice Cold', kind: 'shame', rule: 'Lost ten or more games in a row in one league (streaks carry across seasons).', test: m => m.lossStreak >= 10 ? m.lossStreak : 0, count: v => `${v} straight` },
-    { icon: '💩', name: 'Sacko', kind: 'shame', rule: 'Finished last in the regular season of a finished league season.', test: m => m.sackos }
+    { icon: '🥶', name: 'Ice Cold', kind: 'shame', rule: 'Lost ten or more games in a row in one league. A streak carries over to the next season.', test: m => m.lossStreak >= 10 ? m.lossStreak : 0, count: v => `${v} straight` },
+    { icon: '💩', name: 'Sacko', kind: 'shame', rule: 'Finished last in the regular season.', test: m => m.sackos }
 ];
-
-const BADGE_STYLES = {
-    gold: 'bg-amber-500/15 border-amber-500/40 text-amber-200',
-    good: 'bg-blue-500/15 border-blue-500/30 text-blue-200',
-    shame: 'bg-rose-500/15 border-rose-500/30 text-rose-200'
-};
 
 // After deploying worker.js to Cloudflare, paste the Worker URL here.
 const CHAT_ENDPOINT = 'https://league-chat.605tokenpodcast.workers.dev';
-
-const DRAFT_RULE_TEXT = {
-    playoff_finish: 'non-podium teams in reverse regular-season standings (worse record first, lower points for breaks ties), then the 3rd place team, runner-up and champion',
-    finals: 'every team in reverse regular-season standings (worse record first, lower points for breaks ties), except the runner-up and champion, who pick last',
-    standings: 'reverse regular-season standings for every team (worse record first, lower points for breaks ties)'
-};
 
 // Trades are built into rows only a page at a time: grading every trade at once took seconds on phones
 const TRADES_PAGE_SIZE = 25;

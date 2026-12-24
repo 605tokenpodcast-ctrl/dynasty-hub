@@ -82,7 +82,7 @@ try {
     return { count: Number(document.querySelector('#trade-pairs tbody .num').textContent), deals: deals.length, graded: deals.filter(d => /Deal grade.*Outcome grade/s.test(d.textContent)).length };
   });
   if (!modal.count || modal.deals !== modal.count || modal.graded !== modal.count) failures.push(`the first pair has ${modal.count} trades, its panel shows ${modal.deals}, ${modal.graded} with grades`);
-  await page.evaluate(() => closeTradeModal());
+  await page.evaluate(() => closePanel());
   // The Gazette still shows (as plain text) when the Markdown scripts from the CDN don't load
   const gazette = await page.evaluate(async () => {
     switchTab('review');
@@ -462,7 +462,7 @@ try {
     button(panel, 'Season Review').click(); await wait();
     if (panel.open || currentActiveTab !== 'review' || document.getElementById('review-league').value !== lg) bad.push(`its Season Review button opened ${currentActiveTab} for ${document.getElementById('review-league').value}`);
     if (/Coach of the Year|Season MVP|Trades \(/.test(text('review-content'))) bad.push('season review shows lineup or trade sections');
-    if (!/Made the playoffs|Still alive|Out in the/.test(text('review-content'))) bad.push('season review does not show who made the playoffs');
+    if (!/Champion|Still alive|Lost in/.test(text('review-content'))) bad.push('season review does not show who made the playoffs');
     if (!/last playoff spot goes to the most points/.test(text('review-content'))) bad.push('season review does not explain the last playoff spot');
     openSeasonReview('Sioux Falls Fantasy Addicts'); // 2026: one team without a point all season
     const worst = (text('review-content').match(/WORST WEEK\s+([\d.]+)/i) || [])[1];
@@ -502,7 +502,7 @@ try {
       annual: names.slice(0, 2).every(n => annualAwards('ALL', 2025).sacko.some(e => e.detail.endsWith(n))),
       cinderella: ['South Dakota Auction League', "Branden's League"].map(lg => annualAwards(lg, 2022).cinderella.map(e => `${e.value}: ${e.detail}`).join()).join(' | '),
       empty: empty.length, bowl: empty.filter(({ st, owner }) => weeklyAwards(st.league, st.season, 5).toilet[0].name === owner).length,
-      waiting: String(open.waiting) === String(names) && !open.complete && document.getElementById('overall-coach').innerText.includes(`Waiting for a champion in ${notesList(names)}.`),
+      waiting: String(open.waiting) === String(names) && !open.complete && document.getElementById('overall-coach').innerText.includes(`Waiting for a champion in ${nameList(names)}.`),
       consistency: !consistency.length || empty.some(({ st, owner }) => consistency.some(d => d.owner === owner && d.league === st.league && d.season === st.season))
     };
   });

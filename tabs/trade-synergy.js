@@ -142,7 +142,3 @@ function openTradeModal(idx) {
         ready: body => { if (n === 1) body.querySelector('details').open = true; }
     });
 }
-
-function closeTradeModal() {
-    closePanel();
-}

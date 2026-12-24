@@ -19,7 +19,7 @@ const SEARCH_TAB_WORDS = {
 const SEARCH_SECTIONS = [
     ['home', 'offseason-home', 'Offseason home', 'countdown rookie draft date nfl draft kickoff champions risers fallers latest trades'],
     ['dashboard', 'league-champions', 'Champions by league', 'who won winners every year title history'],
-    ['dashboard', 'title-belt-grid', 'The Title Belt', 'lineal belt holder defenses'],
+    ['dashboard', 'title-belt-grid', 'The Title Belts', 'lineal belt holder defenses'],
     ['dashboard', 'sacko-wall', 'The Sacko', 'last place'],
     ['awardcenter', 'overall-coach', 'Overall Best Coach', 'coach of the year award formula'],
     ['awardcenter', 'regular-coach', 'Regular Season Coach', 'coach of the year award'],
@@ -153,8 +153,10 @@ function goToPage(tab, elementId = '') {
 
 function goToManager(owner) {
     switchTab('owners');
-    if (!searchIndex().managers[owner].now.size) toggleInactiveOwners(true); // their card is hidden until then
-    spotlight([...document.getElementById('owners-grid').children].find(c => c.dataset.owner === owner));
+    if (!searchIndex().managers[owner].now.size) toggleInactiveOwners(true); // their row is hidden until then
+    const row = [...document.getElementById('owners-grid').children].find(c => c.dataset.owner === owner);
+    row.open = true;
+    spotlight(row);
 }
 
 function goToPlayer(name) {

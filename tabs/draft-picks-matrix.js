@@ -24,7 +24,7 @@ function renderDraftPicksMatrix() {
 }
 
 // One manager's picks: a box per league, a line per year
-const heldPicksHtml = m => `<div class="grid w-0 min-w-full grid-cols-1 gap-3 lg:grid-cols-2">${m.leagues.map(lg => `
+const heldPicksHtml = m => `<div class="grid grid-cols-1 gap-3 lg:grid-cols-2">${m.leagues.map(lg => `
     <div class="well space-y-2 p-3">
         <p class="flex flex-wrap items-baseline justify-between gap-x-3">${leagueLink(lg.league)}<span class="note">${lg.picks.length ? `${plural(lg.picks.length, 'pick')}, trade value ${lg.value.toLocaleString()}` : 'No picks left'}</span></p>
         ${[...new Set(lg.picks.map(p => p.yr))].sort().map(yr => `

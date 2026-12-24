@@ -21,29 +21,18 @@ function initAnalyticsTab() {
     populateSeasonSelect('weeklyawards-season', 'weeklyawards-league', false);
     populateSeasonSelect('review-season', 'review-league', false);
     populateAwardWeeks();
-    applyLeagueDeepLink();
+    const params = new URLSearchParams(window.location.search), page = params.get('tab');
+    if (page === 'awardcenter' && params.get('week')) pickLeagueFromLink(params, 'weeklyawards'); // from before the award pages were split
+    else if (['weeklyawards', 'awardcenter', 'review'].includes(page)) pickLeagueFromLink(params, page);
 }
 
-// ?league=&season=&week= (from the Post to Sleeper links) pick that league on the two award tabs and the review tab
-// Read once at load: the tabs' own URL updates drop these params
-const LEAGUE_LINK_PARAMS = new URLSearchParams(window.location.search);
-function applyLeagueDeepLink() {
-    const params = LEAGUE_LINK_PARAMS;
-    if (params.get('tab') === 'playoffs') return; // that link's league and season are for the Title Race
-    const pick = (id, v) => {
-        const sel = document.getElementById(id);
-        if (!sel || !v || ![...sel.options].some(o => o.value === v)) return false;
-        sel.value = v;
-        return true;
-    };
-    const league = params.get('league'), season = params.get('season'), week = params.get('week');
-    if (pick('awardcenter-league', league)) populateSeasonSelect('awardcenter-season', 'awardcenter-league', false);
-    pick('awardcenter-season', season);
-    if (pick('weeklyawards-league', league)) populateSeasonSelect('weeklyawards-season', 'weeklyawards-league', false);
-    if (pick('weeklyawards-season', season) || league) populateAwardWeeks();
-    pick('weeklyawards-week', week);
-    if (pick('review-league', league)) populateSeasonSelect('review-season', 'review-league', false);
-    pick('review-season', season);
+// ?league=&season=&week= in a link to one of the two award pages or Season Review
+function pickLeagueFromLink(params, page) {
+    if (pickOption(`${page}-league`, params.get('league'))) populateSeasonSelect(`${page}-season`, `${page}-league`, false);
+    pickOption(`${page}-season`, params.get('season'));
+    if (page !== 'weeklyawards') return;
+    populateAwardWeeks();
+    pickOption('weeklyawards-week', params.get('week'));
 }
 
 function seasonsFor(league) {
@@ -117,9 +106,6 @@ const nameCell = (link, note) => `<span class="grid grid-cols-1 justify-items-st
 const strongHtml = html => `<strong class="font-semibold text-white">${html}</strong>`;
 const recordHtml = r => `<span class="whitespace-nowrap">${fmtRecord(r)}</span>`;
 const pointsText = v => Number(v.toFixed(1)).toLocaleString(undefined, { minimumFractionDigits: 1 }); // rounds like toFixed does on the other pages
-
-// w-0 min-w-full: an opened row takes the width of its table, so opening one doesn't move the columns
-const toolTable = t => dataTable({ ...t, detail: t.detail && ((row, i) => `<div class="w-0 min-w-full">${t.detail(row, i)}</div>`) });
 
 // For opened rows: facts with their label on the left, lists, and small numbers side by side with a label above each
 const factList = facts => `<dl>${facts.filter(Boolean).map(([label, html]) => `
@@ -279,7 +265,7 @@ function renderElo(league) {
     hub.games.forEach(g => { if (league === 'ALL' || g.league === league) [g.t1, g.t2].forEach(o => { played[o] = Math.max(played[o] || 0, g.season); }); });
     const name = r => nameCell(managerLink(r.owner), played[r.owner] < Math.max(...years) && `last played in ${played[r.owner]}`);
     eloView = { league, table, top: rows.slice(0, first), at: -1 };
-    const list = toolTable({
+    const list = dataTable({
         id: 'elo', rows, rank: true, first, noun: 'managers', sorted: 1, detail: eloDetail, cols: [
             { label: 'Manager', value: r => r.owner, html: (r, i) => lines ? `<span class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2">${colorDot(i < first ? SERIES_COLORS[i] : 'transparent')}${name(r)}</span>` : name(r) },
             { label: 'Rating', num: true, value: r => r.rating, html: r => strongHtml(Math.round(r.rating)) },
@@ -402,7 +388,7 @@ function renderScheduleSwap(league, season) {
     const worst = r => r.all[r.all.length - 1].record;
     box.innerHTML = `
         ${toolHead(head)}
-        <div class="card overflow-hidden md:hidden">${toolTable({
+        <div class="card overflow-hidden md:hidden">${dataTable({
             id: 'schedule-swap', rows, first: 5, noun: 'teams', sorted: 1, detail: swapDetail, cols: [
                 { label: 'Team', value: r => r.owner, html: r => nameCell(teamLink(lg, s, r.owner)) },
                 { label: 'Real', full: 'Real record', num: true, value: r => winShare(r.real), html: r => strongHtml(recordHtml(r.real)) },
@@ -506,7 +492,7 @@ function renderConsistency(league, season) {
     });
     box.innerHTML = `
         ${toolHead(head)}
-        ${chartAndTable(chart, `<div id="consistency-list">${toolTable({
+        ${chartAndTable(chart, `<div id="consistency-list">${dataTable({
             id: 'consistency', rows: teams, rank: true, first: 5, noun: 'teams', sorted: 2, detail: consistencyDetail, cols: [
                 { label: 'Team', value: t => t.owner, html: t => nameCell(toolTeam(t, s), league === 'ALL' && escHtml(t.league)) },
                 { label: 'Average', full: 'Average points a week', num: true, value: t => t.mean, html: t => t.mean.toFixed(1) },
@@ -579,7 +565,7 @@ function renderContenders(league) {
     else if (old && young) head.answer = `${managerLink(old.owner)}${inLeague(league, old)} has the most valuable of the older teams, and ${managerLink(young.owner)}${inLeague(league, young)} the most valuable of the young ones.`;
     box.innerHTML = `
         ${toolHead(head)}
-        ${chartAndTable(chart, toolTable({
+        ${chartAndTable(chart, dataTable({
             id: 'contenders', rows: teams, rank: true, first: 5, noun: 'teams', sorted: 1, detail: rosterAgeHtml, cols: [
                 { label: 'Team', value: t => t.owner, html: t => nameCell(managerLink(t.owner), league === 'ALL' ? escHtml(t.league) : t.corner) },
                 { label: 'Value', full: 'Trade value of the whole roster', num: true, value: t => t.total, html: t => strongHtml(value(t)) },
@@ -644,7 +630,7 @@ function renderLineupIQ(league, season) {
     if (!all && hasNoBench(league)) {
         box.innerHTML = `
             ${toolHead({ ...head, answer: `Everyone, every week: ${escHtml(league)} has no bench, so nobody can be left out.`, text: 'What does differ is who carries each team.' })}
-            <div class="card overflow-hidden">${toolTable({ ...table, id: 'best-players', rows: rows.sort((a, b) => b.mvpPts - a.mvpPts), sorted: 2, cols: [
+            <div class="card overflow-hidden">${dataTable({ ...table, id: 'best-players', rows: rows.sort((a, b) => b.mvpPts - a.mvpPts), sorted: 2, cols: [
                 { ...team, html: r => nameCell(toolTeam(r, season), `<span class="sm:hidden">${playerLink(r.mvpName)}</span>`) },
                 { label: 'Best player', from: 'sm', fold: false, value: r => r.mvpName, html: r => playerLink(r.mvpName) },
                 { label: 'Points', full: 'Points of the best player', num: true, value: r => r.mvpPts, html: r => strongHtml(pointsText(r.mvpPts)) },
@@ -656,7 +642,7 @@ function renderLineupIQ(league, season) {
     head.answer = `${name(best)}, with ${pct1(best.iq)} of the points there were to get. ${name(left)} left the most on the bench: ${pointsText(left.left)}.`;
     box.innerHTML = `
         ${toolHead(head)}
-        <div class="card overflow-hidden">${toolTable({ ...table, id: 'lineup-iq', sorted: 1, detail: r => lineupIqDetail(r, league, season), cols: [
+        <div class="card overflow-hidden">${dataTable({ ...table, id: 'lineup-iq', sorted: 1, detail: r => lineupIqDetail(r, league, season), cols: [
             team,
             { label: 'IQ', full: 'Lineup IQ', num: true, value: r => r.iq, html: r => strongHtml(pct1(r.iq)) },
             { label: 'On bench', full: 'Points left on the bench', num: true, value: r => r.left, html: r => pointsText(r.left) },
@@ -759,7 +745,7 @@ function renderBestBall(league, season) {
     const line = (x, key, text) => x[key] ? `<span class="note block md:hidden">${text}: ${escHtml(x[key].owner)}, ${bestBallChange(x[key])}</span>` : '';
     box.innerHTML = `
         ${toolHead(head)}
-        <div class="card overflow-hidden">${all ? toolTable({
+        <div class="card overflow-hidden">${all ? dataTable({
             id: 'best-ball', rows: tables, detail: x => `<div class="well -mx-4 overflow-hidden rounded-none border-x-0 sm:mx-0 sm:rounded-lg sm:border-x">${bestBallRows(x, s)}</div>`, cols: [
                 { label: 'League', html: x => `<h4 class="font-semibold text-white">${escHtml(x.league)}</h4>${line(x, 'up', 'Gains most')}${line(x, 'down', 'Loses most')}` },
                 { label: 'Would gain the most', from: 'md', fold: false, html: x => who(x, 'up') },
@@ -771,7 +757,7 @@ function renderBestBall(league, season) {
 }
 
 function bestBallRows({ league, rows }, season, first = 0) {
-    return toolTable({
+    return dataTable({
         id: `best-ball-${league}`, rows, rank: true, first, noun: 'teams', sorted: 1, detail: r => bestBallDetail(r, league, season), cols: [
             { label: 'Team', value: r => r.owner, html: r => nameCell(teamLink(league, season, r.owner), `<span class="md:hidden">really ${recordHtml(r)}, ${ordinalSuffix(r.rank)}</span>`) },
             { label: 'Best ball', full: 'Record in best ball', num: true, value: r => r.bw + r.bt / 2, html: r => strongHtml(bestBallRecord(r)) },
@@ -813,7 +799,7 @@ function renderPickupReport(league, season) {
     head.answer = best.pts ? `${toolTeam(best, season)}${inLeague(league, best)}: ${pointsText(best.pts)} points from ${plural(best.adds, 'pickup')}.` : 'Nobody has started one of their pickups yet.';
     box.innerHTML = `
         ${toolHead(head)}
-        <div class="card overflow-hidden">${toolTable({
+        <div class="card overflow-hidden">${dataTable({
             id: 'pickups', rows, rank: true, first: 5, noun: 'teams', sorted: 1, detail: r => pickupDetail(r, season), cols: [
                 { label: 'Team', value: r => r.owner, html: r => nameCell(toolTeam(r, season), all && escHtml(r.league)) },
                 { label: 'Points', full: 'Points from pickups', num: true, value: r => r.pts, html: r => strongHtml(pointsText(r.pts)) },

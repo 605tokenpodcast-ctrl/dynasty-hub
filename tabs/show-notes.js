@@ -25,7 +25,6 @@ function showNotesWeeks(season) {
 
 const notesPts = n => Number(n || 0).toFixed(2);
 const notesDetail = e => String((e && e.detail) || '').replace(/\s*•\s*[^•]*$/, '').trim(); // drop "• League"
-const notesList = names => names.length <= 2 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 
 // Power rankings through a week, with the move from the week before (null when there's no week before)
 function notesPower(league, season, week, ctx) {
@@ -129,9 +128,9 @@ function leagueShowNotes(league, season, week, ctx) {
                     .sort((a, b) => Math.abs(a.playoff - 0.5) - Math.abs(b.playoff - 0.5)).slice(0, 5).sort((a, b) => b.playoff - a.playoff);
                 const outs = sim.rows.filter(x => x.playoff <= 0.01).map(x => x.owner);
                 const parts = [];
-                if (locks.length) parts.push(`Basically in: ${notesList(locks)}`);
+                if (locks.length) parts.push(`Basically in: ${nameList(locks)}`);
                 if (bubble.length) parts.push(`On the bubble: ${bubble.map(x => `${x.owner} ${pct(x.playoff)}`).join(', ')}`);
-                if (outs.length) parts.push(`Done: ${notesList(outs)}`);
+                if (outs.length) parts.push(`Done: ${nameList(outs)}`);
                 if (parts.length) lines.push(`🎲 Playoff race (${sim.cfg.teams} spots, ${weeksLeft} week${weeksLeft === 1 ? '' : 's'} left): ${parts.join('. ')}.`);
                 [...bubble].sort((a, b) => Math.abs(a.playoff - 0.5) - Math.abs(b.playoff - 0.5)).filter(x => x.scenario).slice(0, 2).forEach(x => lines.push(`   ${x.owner}: ${x.scenario}`));
             } catch (e) { /* odds are a bonus */ }
@@ -195,8 +194,8 @@ function hubShowNotes(leagues, season, week) {
     const many = Object.entries(multi).filter(([, m]) => m.leagues.length >= 2);
     const sweeps = many.filter(([, m]) => !m.l && !m.t).sort((a, b) => b[1].w - a[1].w).slice(0, 3);
     const swept = many.filter(([, m]) => !m.w && !m.t).sort((a, b) => b[1].l - a[1].l).slice(0, 3);
-    if (sweeps.length) lines.push(`🧹 Perfect week: ${sweeps.map(([o, m]) => `${o} went ${m.w}-0 (${notesList(m.leagues)})`).join('; ')}.`);
-    if (swept.length) lines.push(`💀 Rough week: ${swept.map(([o, m]) => `${o} went 0-${m.l} (${notesList(m.leagues)})`).join('; ')}.`);
+    if (sweeps.length) lines.push(`🧹 Perfect week: ${sweeps.map(([o, m]) => `${o} went ${m.w}-0 (${nameList(m.leagues)})`).join('; ')}.`);
+    if (swept.length) lines.push(`💀 Rough week: ${swept.map(([o, m]) => `${o} went 0-${m.l} (${nameList(m.leagues)})`).join('; ')}.`);
     // Season record across every league for managers in 3 or more
     const seasonRec = {};
     hub.games.filter(g => set.has(g.league) && g.season === season && g.weekNum <= week && g.weekNum < playoffStartWeek(g.league, season)).forEach(g => {

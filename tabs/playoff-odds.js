@@ -199,7 +199,7 @@ function bracketHtml(st) {
             <div class="flex flex-col gap-2">
                 ${heading(roundWords(c.name), c.week)}
                 <div class="flex flex-1 flex-col justify-around gap-2">${c.games.map(box).join('') || '<p class="empty !py-3">To be decided</p>'}</div>
-                ${!i && byes.length && c.games.length ? `<p class="note">${byes.length > 1 ? 'Byes' : 'Bye'}: ${notesList(byes.map(o => escHtml(o)))}</p>` : ''}
+                ${!i && byes.length && c.games.length ? `<p class="note">${byes.length > 1 ? 'Byes' : 'Bye'}: ${nameList(byes.map(o => escHtml(o)))}</p>` : ''}
                 ${third && c === columns[columns.length - 1] ? `<div class="space-y-2 pt-2">${heading('3rd place game', third.weekNum)}${box(result(third).sort((a, b) => seed(a.o) - seed(b.o)))}</div>` : ''}
             </div>`).join('')}</div>
         <p class="note mt-4">The number in front of a name is its seed.${open.length ? ' A percentage is the chance to win that game.' : ''}</p>`;

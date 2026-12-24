@@ -47,7 +47,7 @@ function trophyRow(r, place, most) {
             <summary class="flex items-center gap-2 px-4 py-3 text-sm text-slate-200 sm:gap-3 lg:py-4 hover:bg-raised/40 group-open:bg-raised/40">
                 <span class="min-w-0 flex-1 break-words">${managerLink(r.owner)}</span>
                 <span class="order-first w-5 shrink-0 text-right text-sm font-semibold tabular-nums text-slate-400">${place}</span>
-                <span class="hidden w-1/4 sm:block">${meter(r.champ.length / most, '!bg-amber-300')}</span>
+                <span class="hidden w-1/4 sm:block">${meter(r.champ.length / most, 'bg-amber-300')}</span>
                 ${count('Titles', r.champ, 'w-9 font-semibold')}
                 ${count('2nd', r.runner, 'w-7')}
                 ${count('3rd', r.third, 'w-7')}

@@ -34,6 +34,7 @@ function renderSeasonReview() {
     const st = seasonOf(league, parseInt(sel.value, 10)), box = document.getElementById('review-content');
     document.getElementById('review-older').disabled = sel.selectedIndex >= sel.options.length - 1;
     document.getElementById('review-newer').disabled = sel.selectedIndex <= 0;
+    if (currentActiveTab === 'review') updateUrlParams();
     if (!st) { box.innerHTML = emptyNote('No games yet.'); return; }
     const played = reviewLastWeek(st) > 0, trades = reviewTradesHtml(st);
     box.innerHTML = `
@@ -73,7 +74,7 @@ function reviewStoryHtml(st) {
     const start = playoffStartWeek(league, season), spots = playoffTeamCount(league, season);
     const kickoff = new Date(nflDate(season, 'kickoff').ts).toLocaleDateString('en-US', { timeZone: 'America/Chicago', month: 'long', day: 'numeric' });
     const [title, text] = !week ? ['No games yet', `Week 1 starts ${kickoff}.`]
-        : inPlayoffs(st) ? [`${plural(alive.length, 'team')} can still win it`, `${notesList(alive.map(o => teamLink(league, season, o)))} are still alive.${next ? ` The ${round} ${round.endsWith('s') ? 'are' : 'is'} in Week ${next.week}.` : ''}`]
+        : inPlayoffs(st) ? [`${plural(alive.length, 'team')} can still win it`, `${nameList(alive.map(o => teamLink(league, season, o)))} are still alive.${next ? ` The ${round} ${round.endsWith('s') ? 'are' : 'is'} in Week ${next.week}.` : ''}`]
             : [`${teamLink(league, season, st.ranked[0].owner, { cls: 'text-left hover:text-accent' })} leads the league`, `They are ${teamRecord(st.ranked[0])}. The playoffs start in Week ${start}, with ${spots} teams.`];
     return `
         <section class="card p-5 sm:p-6">
@@ -141,7 +142,7 @@ function reviewPlayoffsHtml(st) {
                 <div class="space-y-2">
                     <h3 class="flex items-baseline justify-between gap-3"><span class="card-title">${reviewRound(r.name)}</span><span class="note">${r.open ? 'Win odds, ' : ''}Week ${r.week}</span></h3>
                     <div class="grid grid-cols-1 gap-2 ${rounds.length === 1 ? 'md:grid-cols-2' : ''}">${r.games.map(g => game(g, r.open)).join('')}</div>
-                    ${!i && byes.length ? `<p class="note">${notesList(byes.map(escHtml))} had the first week off.</p>` : ''}
+                    ${!i && byes.length ? `<p class="note">${nameList(byes.map(escHtml))} had the first week off.</p>` : ''}
                     ${b.third && r.name === 'Championship' ? `<p class="note pt-1">3rd-place game</p>${game(b.third)}` : ''}
                 </div>`).join('')}
             </div>
@@ -215,7 +216,7 @@ function reviewAwardsHtml(st) {
                     <span class="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-white">${entryValue(top)}</span>
                 </li>`;
             }).join('')}</ul>
-            ${waiting.length ? `<p class="note">Decided once the season is over: ${notesList(waiting)}.</p>` : ''}
+            ${waiting.length ? `<p class="note">Decided once the season is over: ${nameList(waiting)}.</p>` : ''}
         </section>`;
 }
 
@@ -285,7 +286,7 @@ function reviewTradesHtml(st) {
         .sort((a, b) => gap(b) - gap(a) || b.ts - a.ts);
     const trade = t => `
         <div class="space-y-1.5 px-4 py-4 text-sm sm:px-5">
-            <p class="flex items-baseline justify-between gap-3"><span class="font-semibold text-white">${t.headline ? escHtml(homeVerdict(t.headline)) : 'Not graded'}</span>${tradeLink(t.idx, 'Details', { cls: 'link text-[0.8125rem]' })}</p>
+            <p class="flex items-baseline justify-between gap-3"><span class="font-semibold text-white">${t.headline ? escHtml(gradeSentence(t.headline)) : 'Not graded'}</span>${tradeLink(t.idx, 'Details', { cls: 'link text-[0.8125rem]' })}</p>
             ${t.sides.map(sd => `<p class="break-words">${managerLink(sd.owner)} <span class="text-slate-400">gets</span> <span class="text-slate-200">${sd.items.map(x => escHtml(shortTradeItem(x.label))).join(', ') || 'nothing'}</span></p>`).join('')}
             <p class="note">${shortDate(t.date)}</p>
         </div>`;

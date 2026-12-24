@@ -2,6 +2,18 @@
 // Classic script, loaded after utils.js and before app.js (see index.html). Top-level code here only
 // declares functions/state; calls into app.js functions happen at runtime, after every script has loaded.
 
+let showInactiveOwners = false; // managers in no league right now stay hidden until asked for
+
+// The button that shows or hides managers who are in no league now
+function toggleInactiveOwners(show = !showInactiveOwners) {
+    showInactiveOwners = show;
+    const cards = [...document.querySelectorAll('#owners-grid > [data-inactive]')];
+    cards.forEach(c => c.classList.toggle('hidden', !show));
+    const btn = document.getElementById('owners-inactive-toggle');
+    btn.classList.toggle('hidden', !cards.length);
+    btn.textContent = `${show ? 'Hide' : 'Show'} inactive managers (${cards.length})`;
+}
+
 // --- TAB 3: UNIFIED MANAGERS ---
 function renderOwners() {
     const grid = document.getElementById('owners-grid');
@@ -72,20 +84,24 @@ function renderOwners() {
         return (unifiedOwners[b].ktcRosterCapital + unifiedOwners[b].ktcPickCapital) - (unifiedOwners[a].ktcRosterCapital + unifiedOwners[a].ktcPickCapital);
     });
 
+    const known = searchIndex().managers; // who is in which league now, the same answer the search box gives
     sortedOwners.forEach(masterName => {
         const data = unifiedOwners[masterName];
+        const active = known[masterName].now.size > 0;
         const totalGames = data.totalWins + data.totalLosses + data.totalTies;
         const winPct = totalGames > 0 ? (((data.totalWins + data.totalTies / 2) / totalGames) * 100).toFixed(1) : "0.0";
         const totalKtcEmpire = data.ktcRosterCapital + data.ktcPickCapital;
 
         const card = document.createElement('div');
         card.dataset.owner = masterName; // search scrolls to it
+        if (!active) card.dataset.inactive = '';
         card.className = "bg-cardbg border border-slate-700 rounded-xl p-6 shadow-sm flex flex-col justify-between space-y-4";
         card.innerHTML = `
                     <div class="space-y-3">
                         <div class="flex justify-between items-start gap-2">
                             <div>
                                 <h3 class="text-xl font-bold text-accent">${escHtml(masterName)}</h3>
+                                ${active ? '' : `<p class="text-xs text-slate-400">Inactive, last played in ${Math.max(...known[masterName].seasons)}</p>`}
                             </div>
                             <span class="bg-amber-500/10 text-amber-400 border border-amber-500/20 px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap">🏆 ${data.champs} Titles</span>
                         </div>
@@ -117,4 +133,5 @@ function renderOwners() {
                 `;
         grid.appendChild(card);
     });
+    toggleInactiveOwners(showInactiveOwners);
 }

@@ -135,6 +135,7 @@ function goToPage(tab, elementId = '') {
 
 function goToManager(owner) {
     switchTab('owners');
+    if (!searchIndex().managers[owner].now.size) toggleInactiveOwners(true); // their card is hidden until then
     spotlight([...document.getElementById('owners-grid').children].find(c => c.dataset.owner === owner));
 }
 

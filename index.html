@@ -275,62 +275,36 @@
                 </div>
 
                 <!-- ANALYTICS -->
-                <div id="tab-analytics" class="hidden space-y-6">
-                    <div class="page-head">
-                        <div>
-                            <h1 class="page-title">Analytics</h1>
-                            <p class="page-sub">Team ratings, schedule swaps, consistency, lineup decisions and the waiver wire.</p>
+                <!-- Search and links scroll to the ids of the sections. tabs/analytics.js fills them, headings included -->
+                <div id="tab-analytics" class="hidden space-y-10">
+                    <div class="space-y-6">
+                        <div class="page-head">
+                            <div>
+                                <h1 class="page-title">Analytics</h1>
+                                <p class="page-sub">Seven tools that look past the standings: who is really good, who got an easy schedule, and who leaves points on the bench.</p>
+                            </div>
+                            <div class="toolbar">
+                                <label class="field"><span>League</span><select id="analytics-league" onchange="onAnalyticsLeagueChange()" class="control"><option value="ALL">All leagues</option></select></label>
+                                <label class="field"><span>Season</span><select id="analytics-season" onchange="renderAnalytics()" class="control"></select></label>
+                            </div>
                         </div>
-                        <div class="toolbar">
-                            <label class="field"><span>League</span><select id="analytics-league" onchange="onAnalyticsLeagueChange()" class="control"><option value="ALL">All leagues</option></select></label>
-                            <label class="field"><span>Season</span><select id="analytics-season" onchange="renderAnalytics()" class="control"></select></label>
+                        <div class="pill-row">
+                            <button type="button" onclick="spotlight(document.getElementById('elo-chart'))" class="pill">Elo ratings</button>
+                            <button type="button" onclick="spotlight(document.getElementById('schedule-swap'))" class="pill">Schedule swap</button>
+                            <button type="button" onclick="spotlight(document.getElementById('consistency-chart'))" class="pill">Consistency</button>
+                            <button type="button" onclick="spotlight(document.getElementById('contender-chart'))" class="pill">Contender or rebuilder</button>
+                            <button type="button" onclick="spotlight(document.getElementById('lineup-iq'))" class="pill">Lineup IQ</button>
+                            <button type="button" onclick="spotlight(document.getElementById('best-ball'))" class="pill">Best ball</button>
+                            <button type="button" onclick="spotlight(document.getElementById('pickup-report'))" class="pill">Waiver wire</button>
                         </div>
                     </div>
-                    <div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
-                        <section class="card card-pad space-y-2 lg:col-span-3">
-                            <h2 class="section-title">Elo ratings</h2>
-                            <p class="section-sub">Every game since 2015. Beating a strong team is worth more, and ratings drift a quarter of the way back to 1500 each season. Each line is a manager's rating at the end of the season, for the top 8.</p>
-                            <div id="elo-chart"></div>
-                        </section>
-                        <div class="card overflow-hidden lg:col-span-2">
-                            <div id="elo-table"></div>
-                        </div>
-                    </div>
-                    <section class="card card-pad space-y-2">
-                        <h2 class="section-title">Schedule swap</h2>
-                        <div id="schedule-swap" class="overflow-x-auto"></div>
-                    </section>
-                    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                        <section class="card card-pad space-y-2">
-                            <h2 id="consistency-title" class="section-title">Consistency</h2>
-                            <div id="consistency-chart"></div>
-                            <div id="consistency-list" class="space-y-1 text-sm"></div>
-                        </section>
-                        <section class="card card-pad space-y-2">
-                            <h2 class="section-title">Contending or rebuilding</h2>
-                            <p class="section-sub">Current rosters: total trade value, and the age of the 10 most valuable players.</p>
-                            <div id="contender-chart"></div>
-                        </section>
-                    </div>
-                    <section class="card overflow-hidden">
-                        <div class="card-pad">
-                            <h2 class="section-title">Lineup decisions and team MVPs</h2>
-                            <p class="section-sub">Points scored as a share of the best possible lineup from the same roster each week.</p>
-                        </div>
-                        <div id="lineup-iq" class="overflow-x-auto"></div>
-                    </section>
-                    <section class="card card-pad space-y-2">
-                        <h2 class="section-title">Best-ball standings</h2>
-                        <p class="section-sub">The standings if every team had started its best possible lineup every week.</p>
-                        <div id="best-ball"></div>
-                    </section>
-                    <section class="card overflow-hidden">
-                        <div class="card-pad">
-                            <h2 class="section-title">Waiver wire</h2>
-                            <p class="section-sub">Points started from players each team picked up, what they spent, and how active they were.</p>
-                        </div>
-                        <div id="pickup-report" class="overflow-x-auto"></div>
-                    </section>
+                    <section id="elo-chart" class="space-y-4 rounded-xl"></section>
+                    <section id="schedule-swap" class="space-y-4 rounded-xl"></section>
+                    <section id="consistency-chart" class="space-y-4 rounded-xl"></section>
+                    <section id="contender-chart" class="space-y-4 rounded-xl"></section>
+                    <section id="lineup-iq" class="space-y-4 rounded-xl"></section>
+                    <section id="best-ball" class="space-y-4 rounded-xl"></section>
+                    <section id="pickup-report" class="space-y-4 rounded-xl"></section>
                 </div>
 
                 <!-- ===== MANAGERS AND PLAYERS ===== -->

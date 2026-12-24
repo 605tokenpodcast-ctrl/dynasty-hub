@@ -444,6 +444,14 @@ try {
   if (!rsoAwards.empty || rsoAwards.bowl || rsoAwards.consistency) failures.push(`team without a point all season: ${JSON.stringify(rsoAwards)}`);
   // RSO saves its last playoff spots for the most points, so a champion's place in the standings isn't a playoff seed there
   if (!/^9th place: Finished 9th in the standings and won the title • South Dakota Auction League \| #\d seed: /.test(rsoAwards.cinderella)) failures.push(`Cinderella 2022: ${rsoAwards.cinderella}`);
+  // One Cinderella a season across every league, whatever the league filter says: lowest seed, then worse record (2021), then fewer points (2025)
+  const cinderella = await page.evaluate(() => {
+    const wins = awardHistoryRows('cinderella', "Branden's League").filter(r => r.season >= 2021 && r.season <= 2025);
+    const card = document.createElement('div');
+    card.innerHTML = annualAwardCards("Branden's League", 2025).find(c => c.includes('Cinderella'));
+    return { wins: wins.map(r => `${r.season} ${r.winners.map(w => w.name).join('+')}`).join(), card: card.textContent.includes('Kolbilly') };
+  });
+  if (cinderella.wins !== '2025 Kolbilly,2024 tokenwhiteguy,2023 InsideInsightt,2022 Smokers Haven,2021 tokenwhiteguy' || !cinderella.card) failures.push(`one Cinderella per season: ${JSON.stringify(cinderella)}`);
   if (!rsoAwards.waiting) failures.push('Overall Best Coach does not say which leagues still need a champion');
   // Season Wrapped takes the best and worst week from the games when a league has no lineups (Keith only played on RSO)
   const wrapped = await page.evaluate(() => { const d = wrappedData('Keith', 2018); return d && d.best && d.worst ? `${d.best.score} ${d.worst.score}` : 'missing'; });

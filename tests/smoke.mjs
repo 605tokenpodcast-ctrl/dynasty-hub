@@ -419,7 +419,7 @@ try {
     button(panel, 'Season Review').click(); await wait();
     if (panel.open || currentActiveTab !== 'review' || document.getElementById('review-league').value !== lg) bad.push(`its Season Review button opened ${currentActiveTab} for ${document.getElementById('review-league').value}`);
     if (/Coach of the Year|Season MVP|Trades \(/.test(text('review-content'))) bad.push('season review shows lineup or trade sections');
-    if (!/🎟️ Playoffs/.test(text('review-content'))) bad.push('season review does not show who made the playoffs');
+    if (!/Made the playoffs|Still alive|Out in the/.test(text('review-content'))) bad.push('season review does not show who made the playoffs');
     if (!/last playoff spot goes to the most points/.test(text('review-content'))) bad.push('season review does not explain the last playoff spot');
     openSeasonReview('Sioux Falls Fantasy Addicts'); // 2026: one team without a point all season
     const worst = (text('review-content').match(/WORST WEEK\s+([\d.]+)/i) || [])[1];

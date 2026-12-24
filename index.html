@@ -410,14 +410,14 @@
                     <div class="page-head">
                         <div>
                             <h1 class="page-title">Season Wrapped</h1>
-                            <p class="page-sub">One manager's season across every league: best and worst weeks, luck, lineup calls, pickups, trades and rivals.</p>
+                            <p class="page-sub">One manager's season, ready to share.</p>
                         </div>
                         <div class="toolbar">
                             <label class="field"><span>Manager</span><select id="wrapped-manager" onchange="renderWrapped()" class="control"></select></label>
                             <label class="field"><span>Season</span><select id="wrapped-season" onchange="renderWrapped()" class="control"></select></label>
                         </div>
                     </div>
-                    <div id="wrapped-content"></div>
+                    <div id="wrapped-content" class="space-y-6"></div>
                 </div>
 
                 <!-- PLAYER JOURNEY -->
@@ -695,14 +695,21 @@
                     <div class="page-head">
                         <div>
                             <h1 class="page-title">Season Review</h1>
-                            <p class="page-sub">The full record of a season: podium, standings, awards, trades and the weekly Gazette.</p>
+                            <p class="page-sub">The permanent record of one league's season.</p>
                         </div>
                         <div class="toolbar">
-                            <label class="field"><span>League</span><select id="review-league" onchange="onReviewLeagueChange()" class="control"></select></label>
-                            <label class="field"><span>Season</span><select id="review-season" onchange="renderSeasonReview()" class="control"></select></label>
+                            <label class="field field-wide"><span>League</span><select id="review-league" onchange="onReviewLeagueChange()" class="control"></select></label>
+                            <div class="field field-wide">
+                                <span id="review-season-label">Season</span>
+                                <div class="flex gap-2">
+                                    <button type="button" id="review-older" onclick="stepReviewSeason(1)" aria-label="The season before" class="btn btn-icon shrink-0"><svg class="icon" aria-hidden="true"><use href="#i-left"></use></svg></button>
+                                    <select id="review-season" onchange="renderSeasonReview()" aria-labelledby="review-season-label" class="control"></select>
+                                    <button type="button" id="review-newer" onclick="stepReviewSeason(-1)" aria-label="The season after" class="btn btn-icon shrink-0"><svg class="icon" aria-hidden="true"><use href="#i-right"></use></svg></button>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                    <div id="review-content" class="space-y-6"></div>
+                    <div id="review-content" class="space-y-10"></div>
                 </div>
 
                 <!-- RAW DATA SHEETS (not in the menu: see the link at the bottom of the page) -->

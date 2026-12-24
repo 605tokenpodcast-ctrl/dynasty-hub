@@ -75,6 +75,11 @@ function searchIndex() {
                 e.teams.push({ league, owner: m.owner });
             });
         });
+        // A league that can't sync has no rosters here: whoever played its newest season is in it now
+        if (isHistoryOnly(league)) {
+            const newest = leagueProfile(league)['Current Season'];
+            sectionRows(league, 'standings').filter(r => r[1] && String(r[0]).trim() === newest).forEach(r => { at.teams++; manager(r[1]).now.add(league); });
+        }
         leagues.push(at);
     });
     const nav = [...document.querySelectorAll('#main-nav button[id^="nav-"]')].map(b => ({ tab: b.id.slice(4), label: b.textContent.trim() }));
@@ -195,13 +200,13 @@ function playerResult(p) {
 }
 
 function leagueResult(l) {
-    const champ = [...l.titles].sort((a, b) => b[0] - a[0])[0];
+    const champ = [...l.titles].sort((a, b) => b[0] - a[0])[0], history = isHistoryOnly(l.league); // no rosters, drafts or odds to show
     return {
         ref: `league:${l.league}`, icon: '🏟️', title: l.league,
-        sub: [`${leagueRules(l.league).type === 'redraft' ? 'Redraft' : 'Dynasty'}, ${plural(l.teams, 'team')}`, champ ? `🏆 ${champ[0]}: ${champ[1]}` : ''].filter(Boolean).join(' · '),
-        go: () => goToLeague(l.league),
-        links: [{ label: '📰 Season Review', go: () => goToLeague(l.league, 'review') }, { label: '🎲 Playoff Odds', go: () => goToLeague(l.league, 'playoffs') },
-            { label: '📋 Drafts', go: () => goToLeague(l.league, 'drafts') }, { label: '🏅 Records', go: () => goToLeague(l.league, 'records') }]
+        sub: [`${history ? 'RSO, ' : ''}${leagueRules(l.league).type === 'redraft' ? 'Redraft' : 'Dynasty'}, ${plural(l.teams, 'team')}`, champ ? `🏆 ${champ[0]}: ${champ[1]}` : ''].filter(Boolean).join(' · '),
+        go: () => goToLeague(l.league, history ? 'review' : 'power'),
+        links: [!history && { label: '📰 Season Review', go: () => goToLeague(l.league, 'review') }, !history && { label: '🎲 Playoff Odds', go: () => goToLeague(l.league, 'playoffs') },
+            !history && { label: '📋 Drafts', go: () => goToLeague(l.league, 'drafts') }, { label: '🏅 Records', go: () => goToLeague(l.league, 'records') }].filter(Boolean)
     };
 }
 

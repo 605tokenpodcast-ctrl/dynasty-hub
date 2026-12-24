@@ -325,12 +325,6 @@ def nfl_week_sunday(season, week):
     return labor_day + dt.timedelta(days=6 + 7 * (week - 1))
 
 
-def playoff_start(cfg, season):
-    weeks = (cfg or {}).get('playoff_start_week') or {}
-    keys = [int(k) for k in weeks if int(k) <= season]
-    return int(weeks[str(max(keys))]) if keys else 15
-
-
 def league_games(rows, aliases):
     """[(season, week, owner1, owner2, score1, score2)] from a league's MATCHUPS section."""
     out, section = [], ''
@@ -357,7 +351,7 @@ def tier_at(games, cfg, owner, pick_year, as_of):
     the league = Early pick, top third = Late. None when fewer than 4 weeks of that season were played by
     then (too early to tell, so the round average is used) or the owner isn't found."""
     season = pick_year - 1
-    ps = playoff_start(cfg, season)
+    ps = league_config.playoff_start(cfg, season)
     rec, weeks = {}, set()
     for s, wk, o1, o2, s1, s2 in games:
         if s != season or wk >= ps or not (s1 > 0 or s2 > 0) or nfl_week_sunday(s, wk) + dt.timedelta(days=2) > as_of:

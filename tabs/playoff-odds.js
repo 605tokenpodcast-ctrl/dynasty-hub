@@ -8,7 +8,7 @@ function initPlayoffsTab() {
     sel.innerHTML = '';
     const season = matchupCurrentSeason();
     const leagues = [...new Set(matchupGames.filter(g => g.season === season).map(g => g.league))]
-        .filter(lg => !isAwardExcluded(lg));
+        .filter(lg => !isAwardExcluded(lg) && !isHistoryOnly(lg));
     leagues.forEach(lg => sel.appendChild(new Option(lg, lg)));
     if (prev && leagues.includes(prev)) sel.value = prev;
 }

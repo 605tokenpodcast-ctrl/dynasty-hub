@@ -103,9 +103,11 @@ function madePlayoffs(placement) {
 // record, points for breaking ties. When a tie decides the last spot, the first playoff week's games have the
 // final say, because not every league breaks ties on points (Fleaflicker goes by head-to-head): a tied team
 // that plays a sure playoff team is in, and one that plays a team that surely missed is out.
+// RSO leagues give their last spots to the most points, so their standings name who missed and that decides it.
 // Returns the owners in seed order.
 function playoffField(rows, spots, firstWeekGames) {
     const ranked = [...rows].sort((a, b) => (b.w - a.w) || (a.l - b.l) || (b.pf - a.pf));
+    if (rows.some(s => /missed/i.test(s.placement))) return ranked.filter(s => madePlayoffs(s.placement)).map(s => s.owner);
     const bar = ranked[spots - 1], next = ranked[spots];
     if (!bar || !next || bar.w !== next.w || bar.l !== next.l) return ranked.slice(0, spots).map(s => s.owner);
     const above = ranked.filter(s => s.w > bar.w || (s.w === bar.w && s.l < bar.l));

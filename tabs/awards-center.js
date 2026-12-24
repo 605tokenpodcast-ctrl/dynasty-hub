@@ -105,6 +105,7 @@ function renderCoachSection(boxId, season, mode) {
             ${status}
         </div>
         <p class="text-xs text-slate-400">${about} It ignores the league filter, and it is not the per-league 🧠 Coach of the Year (Lineup IQ).</p>
+        ${S.waiting.length && S.waiting.length < S.leagues ? `<p class="text-xs text-amber-300">Waiting for ${reg ? 'the end of the regular season' : 'a champion'} in ${escHtml(S.waiting.join(', '))}.</p>` : ''}
         ${S.rows.length ? `<div class="overflow-x-auto -mx-1">
             <table class="keep-table w-full text-left text-sm border-collapse">
                 <thead class="text-slate-400 text-[11px] uppercase"><tr>

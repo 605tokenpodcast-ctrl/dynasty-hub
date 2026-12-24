@@ -28,10 +28,13 @@ function wrappedData(owner, season) {
     if (!out.leagues.length) return null;
     out.titles = out.leagues.filter(x => x.champ).length;
 
-    // Weeks: best, worst, lineup calls (no-bench leagues have no lineup calls to make)
+    // Weeks: best, worst, lineup calls (no-bench leagues have no lineup calls to make). History-only leagues have
+    // no lineups, so their weeks come from the games.
     const mine = hub.lineups.filter(l => l.owner === owner && l.season === season);
-    out.best = mine.reduce((b, l) => (!b || l.score > b.score ? l : b), null);
-    out.worst = mine.filter(l => l.score >= 20).reduce((b, l) => (!b || l.score < b.score ? l : b), null);
+    const weeks = [...mine, ...hub.games.filter(g => g.season === season && isHistoryOnly(g.league) && (g.t1 === owner || g.t2 === owner))
+        .map(g => ({ league: g.league, week: g.week, score: g.t1 === owner ? g.s1 : g.s2 }))];
+    out.best = weeks.reduce((b, l) => (!b || l.score > b.score ? l : b), null);
+    out.worst = weeks.filter(l => l.score >= 20).reduce((b, l) => (!b || l.score < b.score ? l : b), null);
     const calls = mine.filter(l => !hasNoBench(l.league));
     const sc = calls.reduce((a, l) => a + l.score, 0), opt = calls.reduce((a, l) => a + l.optimal, 0);
     out.iq = opt ? sc / opt : null;

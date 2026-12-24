@@ -25,9 +25,13 @@ def set_var(path, key, value):
         f.write(text)
 
 
+def live_leagues():
+    """Leagues still being played with a live feed: merge_into / end_season entries are over, history_only ones can't sync"""
+    return [lg for lg in league_config.leagues() if not any(lg.get(k) for k in ('merge_into', 'end_season', 'history_only'))]
+
+
 def main():
-    # Only leagues still being played: merge_into / end_season entries are history-only
-    active = [lg for lg in league_config.leagues() if not lg.get('merge_into') and not lg.get('end_season')]
+    active = live_leagues()
     sleeper = [lg['id'] for lg in active if lg['platform'] == 'sleeper']
     flea = [lg['id'] for lg in active if lg['platform'] == 'fleaflicker']
 

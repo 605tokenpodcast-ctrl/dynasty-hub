@@ -74,7 +74,7 @@ function renderTrophyRoom(leagueNames) {
             </div>
             <div class="pt-3 border-t border-slate-800 text-xs space-y-1.5">
                 <p class="text-slate-400">Title Banners: <span class="text-amber-300 font-semibold">${escHtml(data.titleDetails.join(', '))}</span></p>
-                <p class="text-slate-400">Active Leagues (${data.allLeagues.size}): <span class="text-slate-200 font-semibold">${escHtml(Array.from(data.allLeagues).join(', '))}</span></p>
+                <p class="text-slate-400">Leagues (${data.allLeagues.size}): <span class="text-slate-200 font-semibold">${escHtml(Array.from(data.allLeagues).join(', '))}</span></p>
             </div>
         `;
         grid.appendChild(card);

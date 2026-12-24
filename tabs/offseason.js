@@ -8,8 +8,9 @@ let draftDates = null; // league -> { next: { season, status, start }, last: { s
 
 // { on, preview, season }: on from the moment every league has its champion (or a few days after the title games, if
 // one result is late) until the next season kicks off. ?offseason=1 shows the page early, with the last finished season.
+// Leagues that can't sync (RSO) don't hold it back: their results are added by hand, whenever that happens.
 function offseasonState(now = Date.now()) {
-    const played = Object.values(buildHubData().seasons).filter(st => st.ranked.some(t => t.w + t.l + t.t > 0));
+    const played = Object.values(buildHubData().seasons).filter(st => !isHistoryOnly(st.league) && st.ranked.some(t => t.w + t.l + t.t > 0));
     const season = Math.max(0, ...played.map(st => st.season));
     if (!season) return { on: false, preview: false, season: 0 };
     const latest = played.filter(st => st.season === season);
@@ -24,7 +25,7 @@ function renderOffseasonHome() {
     box.classList.toggle('hidden', !state.on);
     document.getElementById('nav-dashboard').textContent = state.on ? '🏆 Offseason & Trophies' : '🏆 Trophy Room';
     if (!state.on) { box.innerHTML = ''; return; }
-    const seasons = Object.values(buildHubData().seasons).filter(st => st.season === state.season && st.ranked.length);
+    const seasons = Object.values(buildHubData().seasons).filter(st => st.season === state.season && st.ranked.length && (st.champ || !isHistoryOnly(st.league)));
     const crowned = seasons.filter(st => st.champ), kickoff = nflDate(currentOffseasonYear(state), 'kickoff');
     const titles = {};
     crowned.forEach(st => { titles[st.champ] = (titles[st.champ] || 0) + 1; });
@@ -90,7 +91,7 @@ function championCard(st) {
             <p class="text-xs text-slate-300">${final ? `beat ${escHtml(st.runner)}, <span class="whitespace-nowrap">${Math.max(final.s1, final.s2).toFixed(2)} to ${Math.min(final.s1, final.s2).toFixed(2)}</span>` : st.runner ? `beat ${escHtml(st.runner)}` : ''}</p>
             <p class="flex flex-wrap gap-1">${chips}</p>
             <p class="flex flex-wrap gap-x-3 text-[11px] text-slate-400">${[st.third && `🥉 ${escHtml(st.third)}`, st.sacko && `💩 ${escHtml(st.sacko)}`].filter(Boolean).map(x => `<span class="whitespace-nowrap">${x}</span>`).join('')}</p>
-            <button type="button" data-league="${escHtml(st.league)}" onclick="goToRace(this.dataset.league, ${st.season})" class="mt-auto pt-1 text-left text-xs font-semibold text-accent hover:underline">How it was won →</button>
+            <button type="button" data-league="${escHtml(st.league)}" onclick="${isHistoryOnly(st.league) ? 'openSeasonReview' : 'goToRace'}(this.dataset.league, ${st.season})" class="mt-auto pt-1 text-left text-xs font-semibold text-accent hover:underline">How it was won →</button>
         </div>`;
 }
 
@@ -154,8 +155,8 @@ function renderCountdowns(state) {
         daysUntil(draft.ts) >= 0 ? tile('🎓', 'NFL Draft', `${when(draft.ts)}${draft.expected ? ' (expected)' : ''}${draft.city ? `, ${escHtml(draft.city)}` : ''}`, draft.ts) : '',
         tile('🏈', 'NFL kickoff', `${when(kickoff.ts)}${kickoff.expected ? ' (expected)' : ''}`, kickoff.ts)
     ];
-    // A redraft league only shows up once its draft has a date
-    const drafts = Object.keys(globalMasterData).filter(lg => Array.isArray(globalMasterData[lg]))
+    // A redraft league only shows up once its draft has a date, and so does a league that can't sync
+    const drafts = Object.keys(globalMasterData).filter(lg => Array.isArray(globalMasterData[lg]) && (!isHistoryOnly(lg) || leagueRules(lg).rookie_draft_date))
         .map(league => ({ league, dynasty: leagueRules(league).type !== 'redraft', ...nextDraft(league, year) }))
         .filter(d => d.dynasty || d.kind === 'live' || d.kind === 'date');
     const order = { live: 0, date: 1, none: 2, done: 3 };

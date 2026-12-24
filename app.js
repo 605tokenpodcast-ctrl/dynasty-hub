@@ -14,6 +14,8 @@
 
 // --- 1. GLOBAL STATE & CONFIG ---
 let globalMasterData = {};
+        // Leagues without a sync (rso_history.json, from scripts/build_rso.py): league name -> rows, added by initApp
+        let historyOnlyLeagues = {};
         let currentLeagueFilter = 'all';
         let currentActiveTab = 'dashboard';
         let lineageOnlyMode = false;
@@ -46,14 +48,19 @@ let globalMasterData = {};
         // --- 3. DATA LOADING & PARSING ---
 window.addEventListener('DOMContentLoaded', async () => {
             try {
-                const [masterRes, ktcRes, mgrRes, metaRes, leaguesRes, tradeValuesRes] = await Promise.allSettled([
+                const [masterRes, ktcRes, mgrRes, metaRes, leaguesRes, tradeValuesRes, historyRes] = await Promise.allSettled([
                     fetch('sleeper_leagues_master.json'),
                     fetch('ktc_values.json'),
                     fetch('managers_config.json'),
                     fetch('player_meta.json'),
                     fetch('leagues.json'),
-                    fetch('trade_values.json')
+                    fetch('trade_values.json'),
+                    fetch('rso_history.json')
                 ]);
+
+                if (historyRes.status === 'fulfilled' && historyRes.value.ok) {
+                    try { historyOnlyLeagues = await historyRes.value.json(); } catch (e) { /* the synced leagues still load */ }
+                }
 
                 if (tradeValuesRes.status === 'fulfilled' && tradeValuesRes.value.ok) {
                     try { tradeValuesAtGrade = (await tradeValuesRes.value.json()).trades || {}; } catch (e) { /* grades fall back to today's values */ }
@@ -308,6 +315,7 @@ window.addEventListener('DOMContentLoaded', async () => {
         }
 
         function initApp() {
+            globalMasterData = { ...globalMasterData, ...historyOnlyLeagues };
             applyScoreCorrections();
             hubCache = null;
             allGamesCache = null;
@@ -326,7 +334,8 @@ window.addEventListener('DOMContentLoaded', async () => {
             playerMetaNorm = null;
             recordsSnapshot = [];
             analyticsReady = false;
-            document.getElementById('sync-banner').innerText = `Synced with Sleeper Master JSON • ${leagueNames.length} Active Leagues`;
+            document.getElementById('sync-banner').innerText = `Synced with Sleeper Master JSON • ${leagueNames.filter(n => !isHistoryOnly(n)).length} Active Leagues`
+                + (leagueNames.some(isHistoryOnly) ? ` • ${leagueNames.filter(isHistoryOnly).length} RSO Leagues (history only)` : '');
 
             // Season labels and the Luck tab's season list come from the data, not a hardcoded year
             const hubSeason = latestSeason();
@@ -348,6 +357,7 @@ window.addEventListener('DOMContentLoaded', async () => {
                 if (firstOpt) sel.appendChild(firstOpt);
                 leagueNames.forEach(name => {
                     if (id === 'records-league-filter' && isAwardExcluded(name)) return;
+                    if (['power-league-selector', 'awards-league-filter'].includes(id) && isHistoryOnly(name)) return; // rosters and lineups only
                     sel.appendChild(new Option(name, name));
                 });
             });

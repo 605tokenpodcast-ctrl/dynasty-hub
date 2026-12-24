@@ -3,7 +3,7 @@
 // declares functions/state; calls into other scripts happen at runtime, after every script has loaded.
 
 // Every data file the site reads. The offline copy keeps them all (tests/pwa.mjs checks that none is missing).
-const DATA_FILES = ['sleeper_leagues_master.json', 'ktc_values.json', 'managers_config.json', 'player_meta.json', 'leagues.json', 'trade_values.json', 'value_history.json'];
+const DATA_FILES = ['sleeper_leagues_master.json', 'ktc_values.json', 'managers_config.json', 'player_meta.json', 'leagues.json', 'trade_values.json', 'value_history.json', 'rso_history.json'];
 const UPDATE_CHECK_EVERY = 30 * 60000; // coming back to a page older than this looks for something newer
 const INSTALL_OFFER_AFTER = 20000;     // let people look around first
 

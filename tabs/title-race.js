@@ -20,7 +20,8 @@ function pickTitleRace(params) {
 }
 
 // One league season's race: { league, season, owners, points: [{ week, label, playoff, title }], champ, ... }, or null
-// when it can't be worked out (a Fleaflicker season in progress: the rest of its schedule isn't saved).
+// when it can't be worked out (a Fleaflicker season in progress: the rest of its schedule isn't saved, and RSO leagues:
+// they give their last playoff spots to the most points, which the simulation doesn't do).
 // The math is titleRaceOdds in utils.js; this gathers its input from the games and the retraced bracket.
 function titleRace(league, season, sims = RACE_SIMS) {
     const hub = buildHubData(), key = `${league}||${season}`, done = sims === RACE_SIMS ? (hub.races = hub.races || {}) : {};
@@ -29,7 +30,7 @@ function titleRace(league, season, sims = RACE_SIMS) {
     const games = matchupGames.filter(g => g.league === league && g.season === String(season));
     const regular = games.filter(g => g.week < start);
     const lastWeek = Math.max(0, ...regular.map(g => g.week));
-    if (!st || lastWeek < start - 1) return (done[key] = null);
+    if (!st || lastWeek < start - 1 || isHistoryOnly(league)) return (done[key] = null);
     const owners = [...new Set(regular.flatMap(g => [g.o1, g.o2]))], num = o => owners.indexOf(o);
     const over = regular.every(isFinal);
     const row = g => ({ week: g.week, a: num(g.o1), b: num(g.o2), sa: g.s1, sb: g.s2, done: isFinal(g) });

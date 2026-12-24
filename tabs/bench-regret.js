@@ -49,6 +49,7 @@ function renderBenchRegret() {
             <h3 class="text-xl font-bold">😱 Bench Regret Hall</h3>
             <p class="text-slate-400 text-sm">Playoff and title games a manager lost even though the points to win were sitting on the bench.</p>
         </div>`;
+    if (league !== 'ALL' && isHistoryOnly(league)) { box.innerHTML = head + historyOnlyNote(); return; }
     if (!losses.length) {
         box.innerHTML = `${head}<p class="bg-cardbg border border-slate-700 rounded-xl p-5 text-sm text-slate-400">${league !== 'ALL' && hasNoBench(league) ? `${escHtml(league)} has no bench, so there is nothing to regret.` : 'No playoff losses here yet.'}</p>`;
         return;
@@ -78,12 +79,12 @@ function renderBenchRegret() {
             </div>
             ${regretTallyHtml(losses)}
         </div>
-        <p class="text-[11px] text-slate-500">Most points to spare first. Best lineup means the best one that league's roster spots allowed with that week's roster. Playoff bracket and 3rd place games only; consolation games don't count${league === 'ALL' ? noBenchNote() : ''}.</p>`;
+        <p class="text-[11px] text-slate-500">Most points to spare first. Best lineup means the best one that league's roster spots allowed with that week's roster. Playoff bracket and 3rd place games only; consolation games don't count.${league === 'ALL' ? leftOutNote() : ''}</p>`;
 }
 
-function noBenchNote() {
-    const none = Object.keys(globalMasterData).filter(lg => Array.isArray(globalMasterData[lg]) && hasNoBench(lg));
-    return none.length ? `, and ${none.join(' and ')} is out because it has no bench` : '';
+function leftOutNote() {
+    const leagues = Object.keys(globalMasterData).filter(lg => Array.isArray(globalMasterData[lg])), none = leagues.filter(hasNoBench);
+    return (none.length ? ` ${none.join(' and ')} is out because it has no bench.` : '') + (leagues.some(isHistoryOnly) ? ' The RSO leagues are out because their lineups aren\'t saved.' : '');
 }
 
 function regretHtml(x) {

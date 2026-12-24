@@ -26,6 +26,9 @@ check('the first playoff week overrules points', playoffField(table, 5, [game(15
 check('a tied team playing a team that missed is out', playoffField(table, 5, [game(15, 'G', 95, 110, 'E')]), ['A', 'B', 'C', 'D', 'F']);
 check('two spots for three tied teams', playoffField([team('A', 9, 5, 1), team('X', 7, 7, 300), team('Y', 7, 7, 200), team('Z', 7, 7, 100), team('G', 3, 11, 1)], 3,
   [game(15, 'A', 1, 2, 'Z'), game(15, 'Y', 1, 2, 'G')]), ['A', 'Z', 'X']);
+// RSO: the last spot goes to the most points, so its standings say who missed
+const named = [team('A', 11, 3, 1600), team('B', 8, 6, 1500), team('C', 7, 7, 1400), team('D', 6, 8, 1900)].map((t, i) => ({ ...t, placement: ['🏆 League Champion', '4th Place', 'Missed Playoffs', 'Made Playoffs'][i] }));
+check('standings that name who missed decide it', playoffField(named, 3, []), ['A', 'B', 'D']);
 check('a league smaller than the field', playoffField(table.slice(0, 3), 6, []), ['A', 'B', 'C']);
 
 // --- What happened in the bracket: six teams, byes for the top two ---

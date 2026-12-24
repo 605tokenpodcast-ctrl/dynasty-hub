@@ -175,7 +175,8 @@ function renderRecordWatch(games, filter) {
     if (!box) return;
     const cur = Math.max(0, ...games.map(g => g.season));
     // All Leagues: each league against its own history (one league's records mean little in another)
-    const leagues = filter === 'ALL' ? [...new Set(games.filter(g => g.season === cur).map(g => g.league))].sort() : [filter];
+    // History-only leagues don't update during the season, so they only show when picked
+    const leagues = filter === 'ALL' ? [...new Set(games.filter(g => g.season === cur).map(g => g.league))].filter(l => !isHistoryOnly(l)).sort() : [filter];
     const items = leagues.flatMap(lg => recordWatchItems(games.filter(g => g.league === lg), cur)
         .map(it => ({ ...it, title: filter === 'ALL' ? `${lg}: ${it.title}` : it.title })));
     const chip = st => st === 'broken'

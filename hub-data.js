@@ -132,6 +132,9 @@ function buildHubData() {
     standings.forEach(s => {
         const st = seasons[key(s.league, s.season)] = seasons[key(s.league, s.season)] || { league: s.league, season: s.season, teams: {} };
         const t = st.teams[s.owner] = st.teams[s.owner] || { owner: s.owner, w: s.w, l: s.l, t: s.t, pf: s.pf, pa: 0, scores: [] };
+        // The league's own standings win over the sum of its saved games, when both cover the same games: Sleeper
+        // rescored some old weeks after the fact, which changed a few results in Fish's League 2018 and 2019
+        if (s.w + s.l + s.t === t.w + t.l + t.t) Object.assign(t, { w: s.w, l: s.l, t: s.t, pf: s.pf });
         t.placement = s.placement;
         t.madePlayoffs = s.madePlayoffs;
         if (/league champion/i.test(s.placement)) st.champ = s.owner;

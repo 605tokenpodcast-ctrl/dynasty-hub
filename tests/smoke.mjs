@@ -153,6 +153,21 @@ try {
   if (extras.career < 15) failures.push(`career comparison shows ${extras.career} rows`);
   if (!extras.bestBall || !extras.balanced) failures.push(`best-ball standings: ${extras.bestBall} leagues, balanced ${extras.balanced}`);
   if (extras.hitRows < 5 || !extras.hitsOk) failures.push(`rookie hit rates: ${extras.hitRows} rows, consistent ${extras.hitsOk}`);
+  // Season tables (awards, reviews, head-to-head) follow each league's own final standings. Sleeper rescored some old
+  // weeks after the fact, so in Fish's League 2018 and 2019 the saved games add up to slightly different records.
+  const tables = await page.evaluate(() => {
+    const hub = buildHubData(), off = [];
+    hub.standings.forEach(x => {
+      const t = hub.seasons[`${x.league}||${x.season}`].teams[x.owner];
+      if (t.w + t.l + t.t === x.w + x.l + x.t && (t.w !== x.w || t.l !== x.l || Math.abs(t.pf - x.pf) > 0.01)) off.push(`${x.league} ${x.season} ${x.owner}: ${t.w}-${t.l}, ${t.pf.toFixed(2)} (standings ${x.w}-${x.l}, ${x.pf})`);
+    });
+    const fish = hub.seasons["Fish's League||2019"];
+    return { off, field: fish.ranked.slice(0, 6).map(t => t.owner).join(', '), sacko: hub.seasons["Fish's League||2018"].sacko };
+  });
+  if (tables.off.length) failures.push(`season tables don't match the standings: ${tables.off.slice(0, 3).join('; ')} (${tables.off.length} in all)`);
+  // Week 14 of 2019: Wade55720 (#4) played bandito26 (#5), Smokers Haven (#3) played KillerCards (#6)
+  if (tables.field !== 'lilfishy, austin143, Smokers Haven, Wade55720, bandito26, KillerCards') failures.push(`Fish's League 2019 playoff seeds: ${tables.field}`);
+  if (tables.sacko !== 'DerrickFish') failures.push(`Fish's League 2018 last place: ${tables.sacko}`);
   // Reality Sports Online leagues (rso_history.json, "history_only" in leagues.json): every saved game counts, and the
   // finishes are the ones in the file, not the top six by record
   const rso = await page.evaluate(() => {

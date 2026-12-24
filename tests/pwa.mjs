@@ -31,13 +31,16 @@ manifest.icons.concat(manifest.shortcuts.flatMap(s => s.icons)).forEach(({ src, 
 manifest.shortcuts.forEach(({ url }) => check(html.includes(`id="tab-${new URL(url, 'https://x/').searchParams.get('tab')}"`), `manifest.json: no tab for the shortcut ${url}`));
 
 // --- A visitor's browser ---
-let mode = 'up';   // 'up', 'down' (no connection) or 'stuck' (connected, but nothing comes back)
-const stuck = [];  // the requests waiting for an answer meanwhile
+const PATIENCE = 3000; // shorter than the real one in sw.js, to keep this test short
+let mode = 'up';   // 'up', 'down' (no connection) or 'slow' (nothing is answered before slowEnds)
+let slowEnds = null, busy = 0; // busy: requests still waiting for their answer
 let deploy = 1;    // every deploy gives every file a new ETag, like GitHub Pages does
-const edits = {};  // path -> what this deploy changes in the file
-const server = createServer((req, res) => {
+const edits = { 'sw.js': s => s.replace(/PATIENCE = \d+/, `PATIENCE = ${PATIENCE}`) }; // path -> what this deploy changes in the file
+const server = createServer(async (req, res) => {
   if (mode === 'down') return req.socket.destroy();
-  if (mode === 'stuck') return stuck.push(req.socket);
+  busy++;
+  res.on('close', () => busy--);
+  if (mode === 'slow') await slowEnds;
   const path = decodeURIComponent(req.url.split('?')[0]).replace(/^\/hub\/?/, '') || 'index.html', file = join(ROOT, path);
   if (!req.url.startsWith('/hub/') || !file.startsWith(ROOT) || !existsSync(file)) { res.writeHead(404); return res.end(); }
   const body = edits[path] ? edits[path](read(path)) : readFileSync(file);
@@ -55,7 +58,6 @@ try {
   const context = await browser.newContext({ viewport: { width: 412, height: 915 } });
   await context.route(/^https?:\/\/(?!localhost)/, r => r.abort()); // no live APIs, CDNs or workers
   const page = await context.newPage();
-  page.setDefaultTimeout(30000);
   let pageErrors = [];
   page.on('pageerror', e => pageErrors.push(e.message));
   const opened = (timeout = 30000) => page.waitForFunction(() => !document.getElementById('app-container').classList.contains('hidden'), null, { timeout }).then(() => true, () => false);
@@ -81,7 +83,7 @@ try {
 
   // No connection: everything opens and says how old the copy is, straight from a link into the site too
   mode = 'down';
-  check(await visit('?tab=trades'), 'the page did not open without a connection');
+  check(await visit('?tab=trades') && await page.evaluate(() => currentActiveTab) === 'trades', 'a link into the site did not open without a connection');
   check(/No connection|no connection/.test(await banner()) && /saved [A-Z][a-z]{2} \d/.test(await banner()), `offline banner: "${await banner()}"`);
   for (const tab of await page.evaluate(() => [...document.querySelectorAll('[id^="tab-"]')].map(e => e.id.slice(4)))) {
     await page.evaluate(t => switchTab(t), tab);
@@ -120,16 +122,20 @@ try {
   check(await page.evaluate(() => window.deployed) === 'two', 'after a broken deploy the last working version does not open');
   pageErrors = pageErrors.filter(m => m !== 'broken deploy');
 
-  // Connected, but nothing comes back: waits once, not once per file
-  mode = 'stuck';
-  const started = Date.now();
-  check(await visit(), 'the page did not open on a stuck connection');
-  check(Date.now() - started < 11000, `a stuck connection held the page up for ${Math.round((Date.now() - started) / 1000)} seconds`);
-  check(await page.evaluate(() => window.deployed) === 'two', 'a stuck connection did not open the kept version');
-  mode = 'up';
-  stuck.forEach(socket => socket.destroy());
-  edits['app.js'] = s => `${s}\nwindow.deployed = 'four';`;
+  // A connection that is too slow: the page waits for it once, then takes every file from the kept version. The answers
+  // that still come in are from a newer deploy, and must not end up in it.
   newVersion('four');
+  edits['app.js'] = s => `${s}\nwindow.deployed = 'four';`;
+  slowEnds = new Promise(done => setTimeout(done, PATIENCE + 1500));
+  mode = 'slow';
+  check(await visit() && await page.evaluate(() => window.deployed) === 'two', 'a slow connection did not open the kept version');
+  await slowEnds;
+  do await page.waitForTimeout(500); while (busy);
+  await page.evaluate(() => keepOffline()); // as if the data had made it in time
+  await page.waitForTimeout(500);
+  mode = 'down';
+  check(await visit() && await page.evaluate(() => window.deployed) === 'two', 'late answers from a newer deploy got into the kept version');
+  mode = 'up';
   await visit();
   check(await waitForKept('four'), 'the fixed deploy did not replace the offline copy');
 

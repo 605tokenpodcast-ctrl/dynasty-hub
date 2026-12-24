@@ -38,7 +38,7 @@ self.addEventListener('fetch', event => {
     if (page) slowUntil = 0; // every visit gives the network a new chance
     const key = page ? PAGE : keyOf(url);
     const network = page ? Promise.resolve(event.preloadResponse).then(res => res || fetch(req)) : fetch(req);
-    const kept = caches.open(CACHE).then(cache => cache.match(key));
+    const kept = caches.open(CACHE).then(cache => cache.match(key)).catch(() => null); // no storage: just the network
     let saving = null, late = false;
     const answer = Promise.all([network, kept]).then(([res, old]) => {
         const tag = res.headers.get('etag'), same = tag && old && old.headers.get('etag') === tag;

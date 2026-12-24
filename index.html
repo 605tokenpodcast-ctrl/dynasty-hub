@@ -186,18 +186,19 @@
                 <div id="tab-power" class="hidden space-y-6">
                     <div class="page-head">
                         <div>
-                            <h1 id="power-title" class="page-title">Power Rankings</h1>
+                            <h1 class="page-title">Power Rankings</h1>
                             <p id="power-subtitle" class="page-sub">Who is playing the best right now, based on scoring, all-play record, recent form and roster value.</p>
                         </div>
                         <div class="toolbar">
-                            <label class="field"><span>Show</span>
-                                <select id="power-mode" onchange="onPowerModeChange()" class="control">
-                                    <option value="weekly">This week's rankings</option>
-                                    <option value="value">Trade value</option>
-                                    <option value="trend">Value over time</option>
-                                </select>
-                            </label>
-                            <label class="field"><span>League</span><select id="power-league-selector" onchange="renderPowerRankings()" class="control"><option value="ALL">All leagues</option></select></label>
+                            <div class="field field-wide"><span>Show</span>
+                                <div id="power-modes" class="seg w-full" role="group" aria-label="Show">
+                                    <button type="button" data-value="weekly" onclick="setPowerMode('weekly')" aria-pressed="true">Power score</button>
+                                    <button type="button" data-value="value" onclick="setPowerMode('value')" aria-pressed="false">Trade value</button>
+                                    <button type="button" data-value="trend" onclick="setPowerMode('trend')" aria-pressed="false">Value over time</button>
+                                </div>
+                                <input type="hidden" id="power-mode" value="weekly">
+                            </div>
+                            <label class="field field-wide"><span>League</span><select id="power-league-selector" onchange="renderPowerRankings()" class="control"><option value="ALL">All leagues</option></select></label>
                         </div>
                     </div>
                     <div id="power-rankings-container" class="space-y-6"></div>
@@ -273,30 +274,14 @@
                     <div class="page-head">
                         <div>
                             <h1 class="page-title">Luck &amp; All-Play</h1>
-                            <p class="page-sub">What each manager's record would be if they played every team every week, and how much the schedule helped or hurt.</p>
+                            <p class="page-sub">All-play is the record a team would have if it had played every other team every week. Luck is how many more or fewer wins its real schedule brought.</p>
                         </div>
                         <div class="toolbar">
                             <label class="field"><span>League</span><select id="luck-league-filter" onchange="renderLuckIndex()" class="control"><option value="ALL">All leagues</option></select></label>
                             <label class="field"><span>Season</span><select id="luck-season-filter" onchange="renderLuckIndex()" class="control"><option value="ALL">All seasons</option></select></label>
                         </div>
                     </div>
-                    <div class="card overflow-hidden">
-                        <div class="overflow-x-auto">
-                            <table class="dt">
-                                <thead>
-                                    <tr>
-                                        <th>Manager</th>
-                                        <th>Actual record</th>
-                                        <th>All-play record</th>
-                                        <th>Points for / against</th>
-                                        <th>Luck</th>
-                                        <th>Verdict</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="luck-table-body"></tbody>
-                            </table>
-                        </div>
-                    </div>
+                    <div id="luck-content" class="space-y-6"></div>
                 </div>
 
                 <!-- ANALYTICS -->
@@ -440,14 +425,14 @@
                     <div class="page-head">
                         <div>
                             <h1 class="page-title">Player Exposure</h1>
-                            <p class="page-sub">See which teams roster a player, or which players a manager has on the most teams.</p>
+                            <p class="page-sub">Which teams have a player, and which players a manager has on more than one team.</p>
                         </div>
                         <div class="toolbar">
                             <label class="field"><span>Manager</span><select id="exposure-mgr-filter" onchange="renderPlayerExposure()" class="control"><option value="ALL">All managers</option></select></label>
-                            <label class="field"><span>Player</span><input type="search" id="exposure-search" placeholder="Name, position or NFL team" oninput="renderPlayerExposure()" autocomplete="off" class="control sm:w-60"></label>
+                            <label class="field"><span>Search</span><input type="search" id="exposure-search" placeholder="Name, QB or BUF" oninput="renderPlayerExposure()" autocomplete="off" class="control sm:w-60"></label>
                         </div>
                     </div>
-                    <div id="exposure-grid" class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"></div>
+                    <div id="exposure-content" class="space-y-4"></div>
                 </div>
 
                 <!-- ===== TRADES AND DRAFTS ===== -->

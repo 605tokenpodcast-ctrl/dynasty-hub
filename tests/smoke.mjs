@@ -308,6 +308,45 @@ try {
     return off;
   });
   if (search.length) failures.push(`search: ${search.join('; ')}`);
+  // Power Rankings, Luck & All-Play and Player Exposure: an opened row adds up to the number in it
+  const rankings = await page.evaluate(async () => {
+    const off = [], el = id => document.getElementById(id), wait = ms => new Promise(r => setTimeout(r, ms));
+    const rows = box => [...box.querySelectorAll('tr[data-row]')], open = row => { row.querySelector('.chev button').click(); return row.nextElementSibling; };
+    switchTab('power'); el('power-league-selector').value = 'ALL'; setPowerMode('weekly');
+    const leagues = Object.values(weeklyPowerCache).filter(r => r.now), tables = [...document.querySelectorAll('#power-rankings-container [data-table]')];
+    if (tables.length !== leagues.length) off.push(`${tables.length} rankings for ${leagues.length} leagues`);
+    leagues.forEach(({ league, now }) => {
+      const parts = [...open(rows(tables.find(t => t.dataset.table === `power-${league}`))[0]).querySelectorAll('li')].map(li => parseFloat(li.lastElementChild.textContent));
+      if (Math.abs(parts.reduce((a, b) => a + b, 0) - now.rows[0].score) > 0.3) off.push(`${league}: ${parts.join(' + ')} is not the score of ${now.rows[0].score}`);
+    });
+    setPowerMode('trend');
+    for (let i = 0; i < 50 && !document.querySelector('[data-chart] svg'); i++) await wait(100);
+    const card = document.querySelector('[data-trend]'), names = [...card.querySelectorAll('tbody [data-pick]')], last = names[names.length - 1];
+    last.click();
+    if (!card.querySelector('[data-readout]').textContent.includes(last.dataset.pick) || card.querySelectorAll('tbody [aria-pressed="true"]').length !== 1) off.push('picking a team does not follow its line');
+    if (document.querySelector('#power-modes [aria-pressed="true"]').dataset.value !== 'trend') off.push('the picked view is not marked');
+    setPowerMode('value');
+    if (rows(el('power-rankings-container')).length < 10 || /ktc/i.test(el('tab-power').innerText)) off.push('trade values are missing or called KTC');
+    setPowerMode('weekly');
+    // Every win, also in all-play, is another team's loss
+    Object.values(buildHubData().seasons).forEach(st => {
+      const all = luckRows(st.league, String(st.season)), sum = key => all.reduce((n, r) => n + r[key], 0);
+      if (sum('w') !== sum('l') || sum('apW') !== sum('apL')) off.push(`${st.league} ${st.season}: ${sum('w')}-${sum('l')}, all-play ${sum('apW')}-${sum('apL')}`);
+    });
+    switchTab('luck'); el('luck-league-filter').value = 'ALL'; el('luck-season-filter').value = 'ALL'; renderLuckIndex();
+    const game = rows(el('luck-content')).map(row => open(row).querySelector('[data-open="game"]')).find(Boolean), other = game.nextElementSibling.textContent.replace('against ', '');
+    game.click(); await wait(200);
+    if (![game.dataset.owner, other].every(name => el('panel-title').textContent.includes(name))) off.push(`a game against ${other} opened "${el('panel-title').textContent}"`);
+    closePanel();
+    switchTab('exposure'); el('exposure-mgr-filter').value = 'ALL'; el('exposure-search').value = ''; renderPlayerExposure();
+    const top = rows(el('exposure-content'))[0], teams = Number(top.cells[3].textContent), owners = [...open(top).querySelectorAll('[data-open="manager"]')].map(b => b.dataset.owner);
+    if (teams < 2 || owners.length !== teams) off.push(`a player on ${teams} teams opens a list of ${owners.length}`);
+    el('exposure-mgr-filter').value = owners[0]; renderPlayerExposure();
+    if (!el('exposure-content').textContent.includes(owners[0])) off.push('the manager filter does nothing');
+    el('exposure-mgr-filter').value = 'ALL';
+    return off.slice(0, 5);
+  });
+  if (rankings.length) failures.push(`Power Rankings, Luck and Exposure: ${rankings.join('; ')}`);
   // Offseason home: on once the title games are in, off at kickoff, and right about champions, drafts, values and trades
   const spring = await browser.newPage({ serviceWorkers: 'block' });
   spring.on('pageerror', e => failures.push(`offseason page error: ${e.message}`));

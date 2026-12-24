@@ -245,27 +245,17 @@
                 </div>
 
                 <!-- HIGH SCORES & BENCH -->
-                <div id="tab-awards" class="hidden space-y-6">
+                <div id="tab-awards" class="hidden space-y-8 text-pretty">
                     <div class="page-head">
                         <div>
                             <h1 class="page-title">High Scores &amp; Bench</h1>
-                            <p class="page-sub">The <span class="season-label">current</span> season's top weekly scores, and the points left on the bench.</p>
+                            <p class="page-sub">Who had the biggest weeks of the <span id="high-scores-season">current</span> season, and who left the most points on the bench.</p>
                         </div>
                         <div class="toolbar">
                             <label class="field"><span>League</span><select id="awards-league-filter" onchange="renderWeeklyAwards()" class="control"><option value="ALL">All leagues</option></select></label>
                         </div>
                     </div>
-                    <div id="awards-summary-cards" class="grid grid-cols-1 gap-4 md:grid-cols-3"></div>
-                    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                        <section class="card card-pad space-y-4">
-                            <h2 class="section-title">Most points left on the bench</h2>
-                            <div id="bench-blunders-list" class="space-y-2.5"></div>
-                        </section>
-                        <section class="card card-pad space-y-4">
-                            <h2 class="section-title">Top score of each week</h2>
-                            <div id="weekly-highs-list" class="space-y-2.5"></div>
-                        </section>
-                    </div>
+                    <div id="high-scores" class="space-y-8"></div>
                 </div>
 
                 <!-- LUCK & ALL-PLAY -->
@@ -670,11 +660,11 @@
                 </div>
 
                 <!-- HALL OF RECORDS -->
-                <div id="tab-records" class="hidden space-y-8">
+                <div id="tab-records" class="hidden space-y-8 text-pretty">
                     <div class="page-head">
                         <div>
                             <h1 class="page-title">Hall of Records</h1>
-                            <p class="page-sub">The longest streaks, biggest games and best seasons in league history.</p>
+                            <p class="page-sub">The biggest games, best seasons and longest streaks in league history.</p>
                         </div>
                         <div class="toolbar">
                             <label class="field"><span>League</span><select id="records-league-filter" onchange="renderRecords()" class="control"><option value="ALL">All leagues</option></select></label>
@@ -682,12 +672,16 @@
                     </div>
                     <div class="pill-row">
                         <button type="button" onclick="spotlight(document.getElementById('records-watch'))" class="pill">Record watch</button>
-                        <button type="button" onclick="spotlight(document.getElementById('records-grid'))" class="pill">All records</button>
+                        <button type="button" onclick="spotlight(document.getElementById('records-games'))" class="pill">Single games</button>
+                        <button type="button" onclick="spotlight(document.getElementById('records-seasons'))" class="pill">Seasons</button>
+                        <button type="button" onclick="spotlight(document.getElementById('records-streaks'))" class="pill">Streaks</button>
+                        <button type="button" onclick="spotlight(document.getElementById('records-titles'))" class="pill">Titles</button>
+                        <button type="button" onclick="spotlight(document.getElementById('records-rivalries'))" class="pill">Rivalries</button>
                         <button type="button" onclick="spotlight(document.getElementById('bench-regret'))" class="pill">Bench regrets</button>
                     </div>
-                    <div id="records-watch"></div>
-                    <div id="records-grid" class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"></div>
-                    <div id="bench-regret" class="space-y-4 rounded-xl"></div>
+                    <section id="records-watch" class="space-y-4 rounded-xl"></section>
+                    <div id="records-grid" class="space-y-8"></div>
+                    <section id="bench-regret" class="space-y-4 rounded-xl"></section>
                 </div>
 
                 <!-- SEASON REVIEW -->

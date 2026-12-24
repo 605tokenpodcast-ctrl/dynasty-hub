@@ -80,6 +80,7 @@ function inspect(tab) {
 
 // Runs in the browser: opens whatever can be opened on this page, and looks at what comes out
 async function openEverything(tab) {
+  const pages = { player: 'journey', season: 'review', rivalry: 'h2h' }; // names that open a page, not the details panel
   const bad = [], box = document.getElementById(`tab-${tab}`), panel = document.getElementById('panel');
   const wait = () => new Promise(r => setTimeout(r, 60)), broken = text => (text.match(/.{0,40}(?:\bundefined\b|\bNaN\b|\[object ).{0,20}/) || [])[0];
   const visible = sel => [...box.querySelectorAll(sel)].filter(el => el.checkVisibility());
@@ -93,8 +94,8 @@ async function openEverything(tab) {
     for (const b of visible(`[data-open="${kind}"]`).slice(0, 2)) {
       const what = `"${b.innerText.trim().slice(0, 40)}" (${kind})`;
       b.click(); await wait();
-      if (kind === 'player') {
-        if (currentActiveTab !== 'journey') bad.push(`${what} does not open the player's page`);
+      if (pages[kind]) {
+        if (currentActiveTab !== pages[kind]) bad.push(`${what} opens the page "${currentActiveTab}"`);
         switchTab(tab); await wait();
         break;
       }

@@ -13,7 +13,7 @@ const icon = (name, cls = '') => `<svg class="icon ${cls}" aria-hidden="true"><u
 const openButton = (kind, data, html, cls) => `<button type="button" data-open="${kind}"${Object.entries(data)
     .map(([k, v]) => ` data-${k}="${escHtml(v)}"`).join('')} class="${cls}">${html}</button>`;
 
-// Each opens the details panel (tabs/details.js). label: escaped text or markup to show instead of the name
+// These open the details panel (tabs/details.js), the last three a page. label: escaped text or markup to show instead of the name
 const managerLink = (owner, { label = escHtml(owner), cls = 'name-link' } = {}) => openButton('manager', { owner }, label, cls);
 const leagueLink = (league, { label = escHtml(league), cls = 'name-link' } = {}) => openButton('league', { league }, label, cls);
 // One team's season in one league: every week's result
@@ -24,6 +24,10 @@ const gameLink = (league, season, week, owner, label, { cls = 'name-link' } = {}
 const tradeLink = (idx, label, { cls = 'link' } = {}) => openButton('trade', { idx }, label, cls);
 // A player's page (Player Journey)
 const playerLink = (name, { label = escHtml(name), cls = 'name-link' } = {}) => openButton('player', { player: name }, label, cls);
+// A league's season on the Season Review page
+const seasonLink = (league, season, { label = String(season), cls = 'name-link' } = {}) => openButton('season', { league, season }, label, cls);
+// Two managers on the Head-to-Head page
+const rivalryLink = (a, b, label, { cls = 'link' } = {}) => openButton('rivalry', { a, b }, label, cls);
 
 // A link to another page, and optionally a section on it: pageLink('awardcenter', 'All annual awards', { to: 'career-awards-grid' })
 const pageLink = (tab, label, { to = '', cls = 'link-row' } = {}) => `<a href="?tab=${tab}" data-go="${tab}"${to ? ` data-to="${to}"` : ''} class="${cls}">${label}${cls === 'link-row' ? icon('arrow-right') : ''}</a>`;
@@ -85,7 +89,9 @@ function closeOnBack(close) {
 
 // --- Award and record cards ---
 // The leader, the next two and a link to the whole list, which opens in the details panel.
-// entries: [{ name, value, detail }], best first. kind and idx: what openAwardModal or openRecordModal opens.
+// entries: [{ name, value, detail }], best first, all plain text. An entry about one game or one team's season can name
+// it, and its value then opens it: game: { league, season, week, owner } or team: { league, season, owner }.
+// kind and idx: what openAwardModal or openRecordModal opens.
 function rankCard({ emoji, title, blurb, entries, kind, idx, empty = 'Not enough data yet.', extra = '' }) {
     const [top, ...others] = entries, rest = others.slice(0, 2);
     const more = entries.length > 3 ? `<span class="link-row">See the top ${entries.length}${icon('arrow-right')}</span>` : '';
@@ -100,7 +106,7 @@ function rankCard({ emoji, title, blurb, entries, kind, idx, empty = 'Not enough
             </div>
             ${top ? `
             <div>
-                <p class="font-display text-3xl font-bold leading-none text-white">${escHtml(top.value)}</p>
+                <p class="font-display text-3xl font-bold leading-none text-white">${entryValue(top)}</p>
                 <p class="mt-2"><span class="relative z-10 break-words">${nameHtml(top.name)}</span></p>
                 <p class="note">${escHtml(top.detail)}</p>
             </div>
@@ -111,11 +117,17 @@ function rankCard({ emoji, title, blurb, entries, kind, idx, empty = 'Not enough
                         <p class="break-words"><span class="relative z-10">${nameHtml(e.name)}</span></p>
                         <p class="note">${escHtml(e.detail)}</p>
                     </div>
-                    <span class="shrink-0 whitespace-nowrap font-semibold tabular-nums text-slate-200">${escHtml(e.value)}</span>
+                    <span class="shrink-0 whitespace-nowrap font-semibold tabular-nums text-slate-200">${entryValue(e)}</span>
                 </li>`).join('')}</ol>` : ''}
             ${more || extra ? `<div class="mt-auto flex flex-wrap items-center justify-between gap-2">${more || '<span></span>'}${extra ? `<span class="relative z-10">${extra}</span>` : ''}</div>` : ''}`
             : `<p class="text-sm text-slate-400">${escHtml(empty)}</p>`}
         </article>`;
+}
+
+function entryValue({ value, game, team }) {
+    const cls = 'relative z-10 underline decoration-slate-500/60 decoration-dotted decoration-1 underline-offset-4 hover:text-accent';
+    return game ? gameLink(game.league, game.season, game.week, game.owner, escHtml(value), { cls })
+        : team ? teamLink(team.league, team.season, team.owner, { label: escHtml(value), cls }) : escHtml(value);
 }
 
 // The whole list, for the details panel
@@ -126,7 +138,7 @@ const rankedList = entries => entries.length ? `<ol class="divided">${entries.ma
             <p class="break-words">${nameHtml(e.name)}</p>
             <p class="note">${escHtml(e.detail)}</p>
         </div>
-        <span class="shrink-0 whitespace-nowrap font-semibold tabular-nums ${i ? 'text-slate-200' : 'text-white'}">${escHtml(e.value)}</span>
+        <span class="shrink-0 whitespace-nowrap font-semibold tabular-nums ${i ? 'text-slate-200' : 'text-white'}">${entryValue(e)}</span>
     </li>`).join('')}</ol>` : emptyNote('Not enough data yet.');
 
 // --- Long lists ---
@@ -294,6 +306,8 @@ const OPENERS = {
     team: d => openTeam(d.league, Number(d.season), d.owner),
     game: d => openGame(d.league, Number(d.season), Number(d.week), d.owner),
     player: d => goToPlayer(d.player),
+    season: d => openSeasonReview(d.league, d.season),
+    rivalry: d => goToRivalry(d.a, d.b),
     award: d => openAwardModal(Number(d.idx)),
     record: d => openRecordModal(Number(d.idx)),
     pair: d => openTradeModal(Number(d.idx)),

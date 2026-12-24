@@ -52,10 +52,12 @@ and write class names out in full: Tailwind only finds whole names (`'text-' + c
 | For | Use |
 | --- | --- |
 | A manager's name | `managerLink(owner)`: opens their details |
-| A league, one team's season, one game, one trade, a player | `leagueLink`, `teamLink`, `gameLink`, `tradeLink`, `playerLink` |
+| A league, one team's season, one game, one trade | `leagueLink`, `teamLink`, `gameLink`, `tradeLink`: the same panel |
+| A player, a league's season, two managers | `playerLink`, `seasonLink`, `rivalryLink`: the page about them |
 | A name that may or may not be a manager | `nameHtml(name)` |
 | A link to another page or a section on it | `pageLink('records', 'All records', { to: 'bench-regret' })` |
 | A few big numbers | `statTile(label, value, note)` in a grid |
+| Who leads in something | `rankCard` for the leader and the next two, `rankedList` for everyone in the panel |
 | A table | `dataTable({ ... })`, see below |
 | A long list | `moreList(id, items, render, { first: 5, noun: 'trades' })`: the first few and "Show all 34 trades" |
 | An explanation, or something most people skip | `expander('How this works', html)`, or `<details class="fold">` inside a card |

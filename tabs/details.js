@@ -65,7 +65,7 @@ function openManager(owner) {
             ${managerTimelineHtml(owner)}
             ${panelSection('Most common opponents', `<div class="well divided">${rivalList(owner).slice(0, 6).map(r => `
                 <div class="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
-                    <button type="button" onclick="goToRivalry(this.dataset.a, this.dataset.b)" data-a="${escHtml(owner)}" data-b="${escHtml(r.owner)}" class="name-link">${escHtml(r.owner)}</button>
+                    ${rivalryLink(owner, r.owner, escHtml(r.owner), { cls: 'name-link' })}
                     <span class="whitespace-nowrap tabular-nums text-slate-300">${fmtRecord(r)}</span>
                 </div>`).join('')}</div>`)}
             ${panelLinks({ owner }, [
@@ -96,7 +96,7 @@ function openLeague(league) {
             })}</div>`, 'Pick a team to see its season week by week.')}
             ${panelSection('Champions', champs.length ? moreList('panel-champs', champs, x => `
                 <div class="flex items-center gap-3 px-3 py-2.5 text-sm">
-                    <button type="button" onclick="openSeasonReview(this.dataset.league, ${x.season})" data-league="${escHtml(league)}" class="name-link w-11 shrink-0 tabular-nums">${x.season}</button>
+                    ${seasonLink(league, x.season, { cls: 'name-link w-11 shrink-0 tabular-nums' })}
                     <span class="min-w-0 flex-1 break-words">${managerLink(x.champ)}</span>
                     <span class="note text-right">${x.runner ? `over ${escHtml(x.runner)}` : ''}</span>
                 </div>`, { first: 6, noun: 'seasons', cls: 'well divided' }) : '', 'Pick a year for the full season review.')}

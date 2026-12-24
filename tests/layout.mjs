@@ -1,5 +1,5 @@
-// Every page at the width of a phone, a tablet and a computer: nothing is wider than the screen, no text is too small or
-// too faint to read, and every icon, link and button leads somewhere. Then the same with everything on the page opened:
+// Every page at the width of two phones, a tablet and a computer: nothing is wider than the screen, no table has to be
+// scrolled sideways, no text is too small or too faint to read, and every icon, link and button leads somewhere. Then the same with everything on the page opened:
 // folded sections, table rows, long lists, and the names that open the details panel. Also tries the panel and the
 // tables in ui.js by themselves.
 // Run with: npm run test:layout, or for a few pages only: node tests/layout.mjs trades h2h
@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.json': 'application/json', '.js': 'text/javascript', '.woff2': 'font/woff2' };
-const WIDTHS = [390, 820, 1440];
+const WIDTHS = [360, 390, 820, 1440];
 const only = process.argv.slice(2), failures = [];
 
 const server = createServer((req, res) => {
@@ -33,6 +33,9 @@ function inspect(tab) {
     const out = [...box.querySelectorAll('*')].filter(el => el.getBoundingClientRect().right > wide + 1 && !clipped(el));
     bad.push(`is ${document.documentElement.scrollWidth}px wide: ${out.slice(0, 3).map(name).join(', ') || 'something outside the page'}`);
   }
+  box.querySelectorAll('[data-table]').forEach(t => {
+    if (t.checkVisibility() && t.scrollWidth > t.clientWidth + 1) bad.push(`has a table that is ${t.scrollWidth}px wide in a ${t.clientWidth}px box: ${t.dataset.table}`);
+  });
 
   // Text: at least 11px, and enough contrast with what's behind it (4.5:1, or 3:1 for large text)
   const rgba = c => { const m = c.match(/[\d.]+/g).map(Number); return [m[0], m[1], m[2], m[3] ?? 1]; };

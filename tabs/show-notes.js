@@ -24,7 +24,6 @@ function showNotesWeeks(season) {
 }
 
 const notesPts = n => Number(n || 0).toFixed(2);
-const notesDetail = e => String((e && e.detail) || '').replace(/\s*•\s*[^•]*$/, '').trim(); // drop "• League"
 
 // Power rankings through a week, with the move from the week before (null when there's no week before)
 function notesPower(league, season, week, ctx) {
@@ -87,7 +86,7 @@ function leagueShowNotes(league, season, week, ctx) {
         const close = byMargin[0];
         if (close && Math.abs(close.s1 - close.s2) < 10) {
             const [w, l, sw, sl] = winLose(close);
-            lines.push(`😬 Closest game: ${w} edged ${l} ${notesPts(sw)} to ${notesPts(sl)}, a ${(sw - sl).toFixed(2)} point margin.`);
+            lines.push(`😬 Closest game: ${w} edged ${l} ${notesPts(sw)} to ${notesPts(sl)}, a ${(sw - sl).toFixed(2)}-point margin.`);
         }
         const blow = byMargin[byMargin.length - 1];
         if (blow && blow !== close && Math.abs(blow.s1 - blow.s2) >= 30) {
@@ -98,9 +97,9 @@ function leagueShowNotes(league, season, week, ctx) {
         const top = k => A[k] && A[k][0];
         if (top('upset')) lines.push(`😱 Upset of the week: ${top('upset').name}, who came in averaging ${parseFloat(top('upset').value).toFixed(1)} more points a week.`);
         if (top('robbed') && top('robbed').name !== hi.o) lines.push(`🥷 Robbed: ${top('robbed').name} had the second-best score of the week and still lost.`);
-        if (top('blunder')) lines.push(`🤡 Lineup blunder: ${top('blunder').name}. ${notesDetail(top('blunder'))}.`);
-        if (top('hero')) lines.push(`🎣 Waiver hero: ${top('hero').name} got ${top('hero').value} from ${notesDetail(top('hero'))}.`);
-        if (top('army') && !ghosts.has(top('army').name) && parseFloat(top('army').value) >= 30 && parseFloat(top('army').value) < 100) lines.push(`💪 One-man army: ${top('army').name}. ${notesDetail(top('army'))}.`);
+        if (top('blunder')) lines.push(`🤡 Lineup blunder: ${top('blunder').name}. ${top('blunder').detail}.`);
+        if (top('hero')) lines.push(`🎣 Waiver hero: ${top('hero').name} got ${parseFloat(top('hero').value).toFixed(2)} points from ${top('hero').detail}.`);
+        if (top('army') && !ghosts.has(top('army').name) && parseFloat(top('army').value) >= 30 && parseFloat(top('army').value) < 100) lines.push(`💪 One-man army: ${top('army').name}. ${top('army').detail}.`);
     }
 
     if (power) {
@@ -154,12 +153,12 @@ function leagueShowNotes(league, season, week, ctx) {
         const series = g => {
             const h = headToHead(g.o1, g.o2, league);
             const n = h.w + h.l + h.t;
-            if (!n) return { n, text: 'First time they have met in this league.' };
+            if (!n) return { n, text: 'Their first meeting in this league.' };
             const lead = h.w === h.l ? `The series is tied ${fmtRecord(h)}` : h.w > h.l ? `${g.o1} leads the series ${fmtRecord(h)}` : `${g.o2} leads the series ${fmtRecord({ w: h.l, l: h.w, t: h.t })}`;
             return { n, text: `${lead}.` };
         };
         const label = o => `${o}${rankOf[o] ? ` (${rec(o)}, #${rankOf[o].rank})` : ''}`;
-        lines.push(`🍿 Game to watch in week ${week + 1}: ${label(marquee.o1)} vs ${label(marquee.o2)}. ${series(marquee).text}`);
+        lines.push(`🍿 Game to watch in Week ${week + 1}: ${label(marquee.o1)} vs ${label(marquee.o2)}. ${series(marquee).text}`);
         const rivalry = next.filter(g => g !== marquee).map(g => ({ g, s: series(g) })).sort((a, b) => b.s.n - a.s.n)[0];
         if (rivalry && rivalry.s.n >= 6) lines.push(`⚔️ Rivalry game: ${rivalry.g.o1} vs ${rivalry.g.o2}, meeting number ${rivalry.s.n + 1}. ${rivalry.s.text}`);
     }
@@ -209,7 +208,7 @@ function hubShowNotes(leagues, season, week) {
     if (wide.length >= 2) {
         wide.sort((a, b) => b.pct - a.pct);
         const best = wide[0], worst = wide[wide.length - 1];
-        lines.push(`🌎 Across all their leagues this season: ${best.o} is ${fmtRecord(best.r)} in ${best.r.lg.size} leagues, the best of anyone in 3 or more. ${worst.o} is ${fmtRecord(worst.r)} in ${worst.r.lg.size}.`);
+        lines.push(`🌎 Across all their leagues this season: ${best.o} is ${fmtRecord(best.r)} in ${best.r.lg.size} leagues, the best of anyone in 3 or more. ${worst.o} has the worst at ${fmtRecord(worst.r)} in ${worst.r.lg.size}.`);
     }
     return lines;
 }
@@ -245,6 +244,7 @@ function openShowNotes() {
     sel.dataset.season = season;
     closePanel();
     document.getElementById('notes-modal').showModal();
+    document.getElementById('notes-title').focus({ preventScroll: true }); // not the Close button
     renderShowNotes();
 }
 
@@ -302,7 +302,7 @@ function renderShowNotes() {
             const line = `📰 Gazette headline: ${lead.length > 180 ? lead.slice(0, 177) + '...' : lead}`;
             showNotesStore[i].lines.push(line);
             const ul = document.getElementById(`notes-list-${i}`);
-            if (ul) ul.insertAdjacentHTML('beforeend', `<li>${escHtml(line)}</li>`);
+            if (ul) ul.insertAdjacentHTML('beforeend', `<li>${detailHtml(line)}</li>`);
         }).catch(() => {});
     });
 }

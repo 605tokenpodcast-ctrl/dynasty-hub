@@ -777,19 +777,14 @@
                     <div class="page-head">
                         <div>
                             <h1 class="page-title">Raw Data Sheets</h1>
-                            <p class="page-sub">The synced league data behind every page, for checking numbers.</p>
+                            <p class="page-sub">Everything saved for a league, for checking the numbers on the other pages.</p>
                         </div>
                         <div class="toolbar">
-                            <label class="field"><span>League</span><select id="league-selector" onchange="renderSelectedLeague()" class="control"></select></label>
+                            <label class="field field-wide"><span>League</span><select id="league-selector" onchange="renderSelectedLeague()" class="control"></select></label>
+                            <label class="field field-wide"><span>Search</span><input type="search" id="sheet-search" placeholder="Manager, player or week" oninput="renderSelectedLeague()" autocomplete="off" class="control sm:w-64"></label>
                         </div>
                     </div>
-                    <div class="seg">
-                        <button type="button" onclick="setLeagueViewFilter('all')" id="lfilter-all" aria-pressed="true">Everything</button>
-                        <button type="button" onclick="setLeagueViewFilter('standings')" id="lfilter-standings" aria-pressed="false">Standings</button>
-                        <button type="button" onclick="setLeagueViewFilter('rosters')" id="lfilter-rosters" aria-pressed="false">Rosters and picks</button>
-                        <button type="button" onclick="setLeagueViewFilter('trades')" id="lfilter-trades" aria-pressed="false">Trades</button>
-                    </div>
-                    <div class="card card-pad"><div id="league-view-content" class="overflow-x-auto"></div></div>
+                    <div id="league-view-content" class="space-y-3"></div>
                 </div>
 
             </div>
@@ -836,7 +831,7 @@
         <div class="shrink-0 space-y-3 border-b border-line py-3 pl-4 pr-2 sm:pl-6">
             <div class="flex items-start gap-2">
                 <div class="min-w-0 flex-1 py-1.5">
-                    <h2 id="notes-title" class="section-title">Podcast show notes</h2>
+                    <h2 id="notes-title" tabindex="-1" class="section-title outline-none">Podcast show notes</h2>
                     <p id="notes-sub" class="mt-1 text-sm text-slate-400"></p>
                 </div>
                 <button type="button" onclick="closeShowNotes()" aria-label="Close" class="btn btn-quiet btn-icon shrink-0"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
@@ -853,17 +848,17 @@
     <section id="chat-panel" aria-label="Trash Talk Bot" class="hide-on-broadcast fixed inset-x-0 bottom-0 z-50 hidden h-[92vh] flex-col overflow-hidden rounded-t-2xl border border-line bg-cardbg shadow-2xl sm:inset-x-auto sm:bottom-4 sm:right-4 sm:h-[38rem] sm:max-h-[calc(100vh-6rem)] sm:w-[26rem] sm:rounded-xl">
         <div class="space-y-3 border-b border-line py-2 pl-4 pr-2">
             <div class="flex items-center justify-between">
-                <h2 class="card-title">Trash Talk Bot</h2>
+                <h2 id="chat-title" tabindex="-1" class="card-title outline-none">Trash Talk Bot</h2>
                 <button type="button" onclick="toggleChat()" aria-label="Close the chat" class="btn btn-quiet btn-icon"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
             </div>
             <div class="grid grid-cols-2 gap-2 pb-2 pr-2">
                 <label class="field"><span>You are</span><select id="chat-who" class="control sm:min-w-0"></select></label>
                 <label class="field"><span>Bot's attitude</span>
                     <select id="chat-mood" class="control sm:min-w-0">
-                        <option value="default">Classic radio host</option>
-                        <option value="ruthless">Ruthless roast</option>
-                        <option value="hype">Delusional hype man</option>
-                        <option value="detective">Conspiracy detective</option>
+                        <option value="default">Radio host</option>
+                        <option value="ruthless">Roast master</option>
+                        <option value="hype">Hype man</option>
+                        <option value="detective">Conspiracy nut</option>
                     </select>
                 </label>
             </div>

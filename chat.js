@@ -65,7 +65,8 @@ function toggleChat() {
     releaseChatBack = closeOnBack(toggleChat);
     if (!chatOpenedOnce) { chatOpenedOnce = true; initChatUi(); }
     fitChatPanel();
-    document.getElementById('chat-input').focus();
+    // On a phone the keyboard would cover the suggested questions, so it waits until someone picks the field
+    document.getElementById(matchMedia('(pointer: coarse)').matches ? 'chat-title' : 'chat-input').focus();
 }
 
 // Phones: the chat stays above the on-screen keyboard
@@ -81,7 +82,10 @@ function initChatUi() {
     sel.innerHTML = '<option value="">Pick your name</option>';
     if (src) Array.from(src.options).forEach(o => sel.appendChild(new Option(o.value, o.value)));
     sel.value = chatStore('chatWho') || '';
-    sel.onchange = () => chatStore('chatWho', sel.value);
+    sel.onchange = () => {
+        chatStore('chatWho', sel.value);
+        if (renderedTabs.has('home')) renderHomeTeams(); // it's about the same person
+    };
 
     const moodSel = document.getElementById('chat-mood');
     if (moodSel) {
@@ -155,7 +159,7 @@ function buildStaticSummary() {
         // The JSON is not in date order, so sort before picking the newest
         const recent = trades.sort((a, b) => tradeTimestamp(b) - tradeTimestamp(a)).slice(0, 8)
             .map(r => `${r[1]}: ${chatTradeText(r, p.name)}`);
-        if (recent.length) lines.push('Recent trades (newest first; drafted picks show the player taken; Deal = fair on the trade date, Outcome = how it played out, "so far" while its window is open, letters per side as on the Trades tab):\n' + recent.join('\n'));
+        if (recent.length) lines.push('Recent trades (newest first; drafted picks show the player taken; Deal = fair on the trade date, Outcome = how it played out, "so far" while its window is open, letters per side as in the Trade Log):\n' + recent.join('\n'));
     });
 
     lines.push(...chatPickValueLines());
@@ -236,12 +240,11 @@ function chatHeadToHeadLines() {
     return lines;
 }
 
-// Award winners from the Awards tab, good and bad: career (all leagues and per league),
+// Award winners from the award pages, good and bad: career (all leagues and per league),
 // every season's annual awards, and this season's weekly awards. Labels are short and
-// explained once, and details drop the league name, to keep the context small.
+// explained once, to keep the context small.
 function chatAwardLines() {
-    const detail = x => String(x.detail || '').replace(/\s*•\s*[^•]*$/, '').trim();
-    const fmt = (e, n, withDetail) => e.slice(0, n).map(x => `${x.name} ${x.value}${withDetail && detail(x) ? ` (${detail(x)})` : ''}`).join(' | ');
+    const fmt = (e, n, withDetail) => e.slice(0, n).map(x => `${x.name} ${x.value}${withDetail && x.detail ? ` (${x.detail})` : ''}`).join(' | ');
     const pick = (A, defs, n) => defs.map(([k, label, withDetail]) => A[k] && A[k].length ? `${label}: ${fmt(A[k], n, withDetail)}` : null).filter(Boolean);
     const career = [['elo', 'Elo'], ['rings', 'Ring Rate', true], ['ice', 'Ice Veins'], ['allplay', 'All-Play'],
         ['sackos', 'Sacko Collector', true], ['cursed', 'Cursed Career'], ['iron', 'Iron Man'], ['shark', 'Trade Shark', true], ['hof', 'HOF Coach']];
@@ -252,7 +255,7 @@ function chatAwardLines() {
 
     const hub = buildHubData();
     const leagues = [...new Set(Object.values(hub.seasons).map(s => s.league))].sort();
-    const lines = ['## Awards (same as the site\'s Awards tab; the bad ones count too)',
+    const lines = ['## Awards (same as on the site\'s Weekly Awards and Annual Awards pages; the bad ones count too)',
         'Career: Elo = current all-time Elo rating; Ring Rate = titles per finished season; Ice Veins = playoff win% minus regular-season win%; All-Play = win% vs every team every week; Sacko Collector = most last places; Cursed Career = most points against; Iron Man = most seasons; Trade Shark = best average outcome-grade margin on finished trades (negative = got fleeced; deal margin breaks ties); HOF Coach = best career Lineup IQ (actual / best possible points).',
         'Season: Fraud = #1 seed that lost its first playoff game; Cursed = most points against; Improved = biggest jump in win%; Mr. Average = closest to .500 and median points; Trade Baron = most trades (with their net grade margin); Coach = best Lineup IQ; MVP = most starting points by one player for one team; Waiver Wizard = most starting points from pickups; Big Spender = most FAAB. Last place is in the season finishes above.',
         'Weekly: Belt = top score; Toilet = lowest score; Robbed = 2nd-best score and still lost; Lucky = won with a bottom-3 score; Upset = beat a team averaging more; Army = biggest share of a team score from one player; Blunder = lost, but the best lineup on the bench would have won; Waiver Hero = best game from a pickup.',
@@ -506,7 +509,7 @@ async function sendChat(presetText) {
     if (!text || chatBusy) return;
 
     if (CHAT_ENDPOINT.includes('YOUR-WORKER')) {
-        addChatBubble('bot', "I'm not connected yet. Deploy worker.js and paste its URL into CHAT_ENDPOINT in index.html.");
+        addChatBubble('bot', "I'm not connected yet. My address goes into CHAT_ENDPOINT in config.js.");
         return;
     }
 
@@ -515,7 +518,7 @@ async function sendChat(presetText) {
     document.getElementById('chat-chips').innerHTML = '';
     addChatBubble('user', text);
     chatHistory.push({ role: 'user', content: text });
-    const pending = addChatBubble('bot', 'Pulling up the receipts...');
+    const pending = addChatBubble('bot', 'Pulling up the receipts…');
 
     try {
         const context = await buildChatContext();
@@ -530,7 +533,8 @@ async function sendChat(presetText) {
         pending.innerHTML = chatFormat(reply);
         chatHistory.push({ role: 'assistant', content: reply });
     } catch (e) {
-        pending.innerHTML = chatFormat(`Something broke: ${e.message}`);
+        // fetch throws a TypeError when nobody answers, with a different text in every browser
+        pending.innerHTML = chatFormat(e instanceof TypeError ? "I can't be reached right now. Check your connection, then ask again." : `That didn't work: ${e.message}`);
         chatHistory.pop(); // let them retry the same question
     } finally {
         chatBusy = false;

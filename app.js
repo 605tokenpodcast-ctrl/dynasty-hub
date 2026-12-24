@@ -5,7 +5,6 @@
 let globalMasterData = {};
         // Leagues without a sync (rso_history.json, from scripts/build_rso.py): league name -> rows, added by initApp
         let historyOnlyLeagues = {};
-        let currentLeagueFilter = 'all';
         let currentActiveTab = 'home';
         let lineageOnlyMode = false;
 
@@ -263,7 +262,8 @@ window.addEventListener('DOMContentLoaded', async () => {
             wrapped: { owner: 'wrapped-manager', season: 'wrapped-season' },
             weeklyawards: { league: 'weeklyawards-league', season: 'weeklyawards-season', week: 'weeklyawards-week' },
             awardcenter: { league: 'awardcenter-league', season: 'awardcenter-season' },
-            review: { league: 'review-league', season: 'review-season' }
+            review: { league: 'review-league', season: 'review-season' },
+            leagues: { league: 'league-selector' }
         };
 
         // newEntry adds a browser history entry (a tab switch) instead of replacing the current one
@@ -296,12 +296,6 @@ window.addEventListener('DOMContentLoaded', async () => {
         function copyDeepLink() {
             updateUrlParams();
             copyText(document.getElementById('copy-link-btn'), window.location.href, 'Link copied');
-        }
-
-        function setLeagueViewFilter(filter) {
-            currentLeagueFilter = filter;
-            ['all', 'standings', 'rosters', 'trades'].forEach(f => document.getElementById(`lfilter-${f}`).setAttribute('aria-pressed', String(f === filter)));
-            renderSelectedLeague();
         }
 
         function initApp() {

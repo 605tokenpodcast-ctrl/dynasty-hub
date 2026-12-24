@@ -180,9 +180,6 @@ const RACE_SIMS = 4000;
 // How long the Title Race replay stays on each week, in milliseconds
 const RACE_STEP_MS = 650;
 
-// Weekly lineups and waiver moves run to thousands of rows, so they stay folded until asked for
-const FOLDED_LEAGUE_SECTIONS = ['lineups', 'moves'];
-
 // --- Trade grades (trade-grades.js): a deal grade (fair on the day?) and an outcome grade (how it played out) ---
 // Deal grade: each side's items valued on the trade date (DynastyProcess, trade_values.json "deal"), then
 // curved so quality beats quantity: side score = sum of (value / 1000) ^ DEAL_STUD_POWER. With 1.25, one

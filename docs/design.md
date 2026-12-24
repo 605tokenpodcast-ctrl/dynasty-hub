@@ -54,19 +54,22 @@ and write class names out in full: Tailwind only finds whole names (`'text-' + c
 | A manager's name | `managerLink(owner)`: opens their details |
 | A league, one team's season, one game, one trade | `leagueLink`, `teamLink`, `gameLink`, `tradeLink`: the same panel |
 | A player, a league's season, two managers | `playerLink`, `seasonLink`, `rivalryLink`: the page about them |
-| A name that may or may not be a manager | `nameHtml(name)` |
+| A name that may or may not be a manager | `nameHtml(name)`, and `entryName(entry)` in awards and records, where it can be a player too |
+| Several names in a sentence | `nameList(names)`: "Kronik, JayLeno and lilfishy" |
+| A sentence with records or scores in it | `detailHtml(text)`: escapes it, and never breaks a line inside "12-2" |
 | A link to another page or a section on it | `pageLink('records', 'All records', { to: 'bench-regret' })` |
 | A few big numbers | `statTile(label, value, note)` in a grid |
-| Who leads in something | `rankCard` for the leader and the next two, `rankedList` for everyone in the panel |
+| Who leads in something | `rankCard`: the leader on a phone, the next two as well on wider screens, everyone in the panel (`rankedList`) |
 | A table | `dataTable({ ... })`, see below |
 | A long list | `moreList(id, items, render, { first: 5, noun: 'trades' })`: the first few and "Show all 34 trades" |
 | An explanation, or something most people skip | `expander('How this works', html)`, or `<details class="fold">` inside a card |
 | Everything about one thing | `openPanel({ title, sub, body })`: a drawer on a computer, a sheet on a phone, with Back |
 | One choice out of two to four | `.seg` with buttons (`data-value`, `aria-pressed`), then `pickSegment(box, value)` |
 | One choice out of many | a `.field` with a `select.control` |
-| Buttons | `.btn`, plus `-primary` (one per page at most), `-quiet`, `-sm`, `-icon` |
+| Buttons | `.btn`, plus `-primary` (one per page at most), `-quiet`, `-sm`, `-icon`. One that stays on gets `aria-pressed` |
 | A status | `.tag`, plus `-gold`, `-good`, `-bad`, `-info`, `-live`. `resultTag('W')` for results |
 | A share | `meter(0.4)` next to the number |
+| A difference | `plusMinus(1.84, 1)`: "+1.8" |
 | Nothing to show | `emptyNote('No trades match "xyz".')` |
 | Copying text | `copyText(btn, text)` |
 | An icon | `icon('trophy')`, one from the sprite at the top of `index.html` |
@@ -92,7 +95,7 @@ Never hide what a page is for behind a tap, and never put something in a `title`
 
 ## Phones first
 
-- Design for 390px wide, then use the extra room. Nothing scrolls sideways except a `.seg` or `.pill-row`.
+- Design for 390px wide, check 360px, then use the extra room. Nothing scrolls sideways except a `.seg` or `.pill-row`.
 - Things to tap are at least 36px high, 44px for main controls (`.btn` and `.control` already are). Text fields use at least 16px text, or iPhones zoom in.
 - No boxes that scroll inside the page: use `moreList`, `first` or an `expander`.
 - "Pick" or "open", not "click", "tap" or "hover".
@@ -121,6 +124,7 @@ Never hide what a page is for behind a tap, and never put something in a `title`
 ## Adding something
 
 - A page: a `tab-<id>` box in `index.html`, a link with `id="nav-<id>"` in the menu, a file in `tabs/`, a line in `TAB_RENDERERS` (`app.js`) and words in `SEARCH_TAB_WORDS` (`tabs/search.js`).
+- A filter that belongs in the page's link: a line in `LINK_FIELDS` (`app.js`). The page calls `updateUrlParams()` when it changes.
 - A section people may look for by name: a line in `SEARCH_SECTIONS` (`tabs/search.js`).
 - A data file: also in `DATA_FILES` (`pwa.js`), or it won't be there offline.
 - An icon: copy its shapes from [Lucide](https://lucide.dev) into a new `<symbol id="i-name" viewBox="0 0 24 24">` in the sprite.

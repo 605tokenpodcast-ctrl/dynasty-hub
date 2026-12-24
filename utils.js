@@ -66,7 +66,7 @@ function notesSectionHtml(idx, title, lines) {
                 <h3 class="card-title">${escHtml(title)}</h3>
                 <button type="button" onclick="copyShowNotes(this, ${idx})" class="btn btn-quiet btn-sm -mr-2 shrink-0">${icon('copy')}<span>Copy</span></button>
             </div>
-            <ul id="notes-list-${idx}" class="space-y-2 leading-relaxed text-slate-300">${lines.map(l => `<li>${escHtml(l)}</li>`).join('')}</ul>
+            <ul id="notes-list-${idx}" class="space-y-2 leading-relaxed text-slate-300">${lines.map(l => `<li>${detailHtml(l)}</li>`).join('')}</ul>
         </section>`;
 }
 

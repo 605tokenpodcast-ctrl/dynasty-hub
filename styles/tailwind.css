@@ -180,10 +180,13 @@ summary::-webkit-details-marker { display: none; }
     .dt .rank { @apply w-8 pr-0 text-right font-semibold tabular-nums text-slate-400; }
     .dt tr.opens { @apply cursor-pointer hover:bg-raised/40; }
     .dt tr.opened > td { @apply border-b-0 bg-raised/40; }
-    .dt .chev { @apply w-10 pl-0 text-right; }
+    .dt .chev:last-child { @apply w-10 pl-0 pr-2 text-right; } /* the arrow itself lines up with the edge of the text */
     .dt .chev button { @apply inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:text-white; }
     .dt tr.opened .chev svg { transform: rotate(180deg); }
     .dt tr.detail > td { @apply bg-raised/40 px-4 pb-4 pt-1; }
+    @media (max-width: 379px) {
+        .dt tr:not(.detail) > * { @apply px-1.5 first:pl-2.5 last:pr-2.5; }
+    }
 
     /* --- The menu --- */
     .nav-heading { @apply px-3 pb-1 pt-4 text-xs font-semibold text-slate-400; }

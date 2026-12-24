@@ -174,7 +174,7 @@ function journeyStayHtml(s) {
         <div class="relative pb-4 pl-5 last:pb-0">${journeyDot(s.now)}
             <details class="group">
                 <summary class="flex items-start gap-2"><span class="min-w-0 flex-1">${head}</span>${icon('down', 'mt-1 h-4 w-4 text-slate-400 transition-transform group-open:rotate-180')}</summary>
-                <table class="dt keep-table mt-2 whitespace-nowrap [&_tr>:first-child]:pl-0 [&_tr>:last-child]:pr-0">
+                <table class="dt keep-table mt-2 [&_tr>:first-child]:pl-0 [&_tr>:last-child]:pr-0">
                     <thead><tr><th scope="col">Season</th><th scope="col" class="num">Starts</th><th scope="col" class="num">Points</th><th scope="col" class="num">Best week</th></tr></thead>
                     <tbody>${seasons.map(y => {
                         const t = journeyTotals(s.weeks.filter(w => w.season === y));

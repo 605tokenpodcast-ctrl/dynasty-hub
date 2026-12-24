@@ -74,7 +74,7 @@ const tradeRecordHtml = rec => `<span class="whitespace-nowrap">${fmtRecord(rec)
 function pairLeadHtml({ a, b, rec }) {
     if (!rec) return '…';
     const { w, l, t } = rec;
-    return !(w + l + t) ? '–' : `${w === l ? 'Even' : escHtml(w > l ? a : b)} <span class="text-slate-400">${tradeRecordHtml({ w: Math.max(w, l), l: Math.min(w, l), t })}</span>`;
+    return !(w + l + t) ? '–' : `${w === l ? 'Even' : escHtml(w > l ? a : b)} <span class="block text-slate-400 sm:inline">${tradeRecordHtml({ w: Math.max(w, l), l: Math.min(w, l), t })}</span>`;
 }
 
 // Every pair, or one manager's trade partners
@@ -87,8 +87,8 @@ function drawTradePairs() {
     document.getElementById('trade-pairs').innerHTML = dataTable({
         id: 'trade-pairs', rows: me ? me.pairs : tradePairs, first: 20, noun: me ? 'partners' : 'pairs', sorted: 1,
         cols: [
-            { label: me ? 'Partner' : 'Pair', html: p => `${openButton('pair', { idx: p.idx }, name(p), 'name-link')}<span class="note block sm:hidden">since ${pairSince(p)}</span>` },
-            { label: 'Trades', num: true, value: p => p.trades.length, html: p => p.trades.length },
+            { label: me ? 'Partner' : 'Pair', html: p => `${openButton('pair', { idx: p.idx }, name(p), 'name-link')}<span class="note block sm:hidden">${plural(p.trades.length, 'trade')} since ${pairSince(p)}</span>` },
+            { label: 'Trades', num: true, from: 'sm', fold: false, value: p => p.trades.length, html: p => p.trades.length },
             { label: 'Since', num: true, from: 'sm', fold: false, value: pairSince, html: pairSince },
             { label: 'Latest', num: true, from: 'md', fold: false, value: p => p.trades[0].ts, html: p => shortDate(p.trades[0].row[1]) },
             me ? { label: 'Record', num: true, value: p => p.rec && mine(p).w - mine(p).l, html: p => p.rec ? tradeRecordHtml(mine(p)) : '…' }
@@ -104,8 +104,8 @@ function drawTradeRecords() {
     document.getElementById('trade-records').innerHTML = dataTable({
         id: 'trade-records', rows: traders, first: 10, noun: 'managers', sorted: 1, detail: traderDetailHtml,
         cols: [
-            { label: 'Manager', html: t => managerLink(t.owner) },
-            { label: 'Trades', num: true, value: t => t.trades.length, html: t => t.trades.length },
+            { label: 'Manager', html: t => `${managerLink(t.owner)}<span class="note block sm:hidden">${plural(t.trades.length, 'trade')}</span>` },
+            { label: 'Trades', num: true, from: 'sm', fold: false, value: t => t.trades.length, html: t => t.trades.length },
             { label: 'Partners', num: true, from: 'sm', value: t => t.pairs.length, html: t => t.pairs.length },
             { label: 'Record', num: true, value: t => t.rec && t.rec.w - t.rec.l, html: t => t.rec ? tradeRecordHtml(t.rec) : '…' },
             { label: 'Win %', num: true, from: 'sm', value: t => t.rec && winShare(t.rec), html: t => t.rec ? pct(winShare(t.rec)) : '…' }

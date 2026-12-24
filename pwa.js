@@ -64,7 +64,7 @@ async function checkForUpdate() {
         pwa.checked = Date.now();
         const reload = () => window.location.reload();
         if (pwa.kept) appNote('The connection is back.', 'Refresh', reload);
-        else if (etagOf(res) !== pwa.tag) appNote('The site was updated since you opened it.', 'Refresh', reload);
+        else if (etagOf(res) !== pwa.tag) appNote('The site has been updated since you opened it.', 'Refresh', reload);
     } catch (e) { /* still no connection: next time */ }
 }
 
@@ -76,9 +76,9 @@ function offerInstall() {
 
 async function installApp() {
     if (!pwa.installEvent) {
-        appNote(isIos() ? 'Tap the <strong>Share</strong> button, then <strong>Add to Home Screen</strong>.'
-            : /Android/.test(navigator.userAgent) ? 'Open the browser menu <strong>⋮</strong>, then tap <strong>Add to Home screen</strong> or <strong>Install app</strong>.'
-                : 'In Chrome or Edge, click the install icon at the right end of the address bar. In Safari on a Mac, pick <strong>File</strong>, then <strong>Add to Dock</strong>.');
+        appNote(isIos() ? 'Open the <strong>Share</strong> menu of your browser, then pick <strong>Add to Home Screen</strong>.'
+            : /Android/.test(navigator.userAgent) ? 'Open the browser menu <strong>⋮</strong>, then pick <strong>Add to Home screen</strong> or <strong>Install app</strong>.'
+                : 'In Chrome or Edge, use the install icon at the right end of the address bar. In Safari on a Mac, open the <strong>File</strong> menu, then pick <strong>Add to Dock</strong>.');
         return;
     }
     const offer = pwa.installEvent;

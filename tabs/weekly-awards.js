@@ -1,94 +1,141 @@
-// tabs/weekly-awards.js: Weekly Awards tab (bench blunders and weekly awards).
+// tabs/weekly-awards.js: High Scores & Bench page: the biggest weeks of the season, and the points left on the bench.
 // Classic script, loaded after utils.js and before app.js (see index.html). Top-level code here only
 // declares functions/state; calls into app.js functions happen at runtime, after every script has loaded.
 
-// --- TAB 5: THIS SEASON'S BENCH BLUNDERS & WEEKLY AWARDS ---
+const BENCHED_PLAYERS = 25;
+
+// The finished weeks of the newest season with lineups: { season, weeks }, weeks being a list of teams per league and week.
+// Each team is its lineup, plus starter and benched (the best player on either side of it) and res ('' without a game).
+function seasonWeeks(league) {
+    const { lineups, games } = buildHubData(), picked = lineups.filter(l => league === 'ALL' || l.league === league);
+    const season = picked.reduce((newest, l) => Math.max(newest, l.season), 0), key = (lg, week, owner = '') => `${lg}||${week}||${owner}`;
+    const results = new Map(gameSides(games.filter(g => g.season === season)).map(x => [key(x.g.league, x.g.weekNum, x.owner), x.res]));
+    const top = list => list.reduce((best, p) => !best || p.pts > best.pts ? p : best, null), weeks = {}, size = {};
+    picked.filter(l => l.season === season).forEach(l => {
+        const k = key(l.league, l.weekNum), list = weeks[k] = weeks[k] || [];
+        list.push({ ...l, starter: top(l.starters), benched: top(l.bench), res: results.get(key(l.league, l.weekNum, l.owner)) || '' });
+        size[l.league] = Math.max(size[l.league] || 0, list.length);
+    });
+    return { season, weeks: Object.values(weeks).filter(list => list.length >= size[list[0].league] * 0.75) }; // less is a week still being played
+}
+
 function renderWeeklyAwards() {
-    const leagueFilter = document.getElementById('awards-league-filter').value;
-    const benchList = [];
-    const weeklyHighs = [];
-    const managerBenchPoints = {};
-
-    // This season's lineups (every league, Fleaflicker too), one bucket per league and week
-    const season = parseInt(latestSeason(), 10) || 0;
-    const buckets = {};
-    const top = list => list.reduce((best, p) => (!best || p.pts > best.pts ? p : best), null);
-    const label = p => p ? `${p.name} (${p.pos}) (${p.pts.toFixed(2)})` : 'None (0.00)';
-    buildHubData().lineups.forEach(l => {
-        if (l.season !== season || (leagueFilter !== 'ALL' && l.league !== leagueFilter)) return;
-        const st = top(l.starters), bn = top(l.bench);
-        (buckets[`${l.league}||${l.weekNum}`] = buckets[`${l.league}||${l.weekNum}`] || []).push({
-            league: l.league, week: l.week, owner: l.owner, rawTeam: l.team, totalScore: l.score,
-            topStarter: label(st), topBench: label(bn), benchPts: bn ? bn.pts : 0
-        });
-    });
-    const teamsInLeague = {};
-    Object.values(buckets).forEach(entries => {
-        teamsInLeague[entries[0].league] = Math.max(teamsInLeague[entries[0].league] || 0, entries.length);
-    });
-
-    Object.values(buckets).forEach(entries => {
-        if (entries.length < teamsInLeague[entries[0].league] * 0.75) return; // partly played week
-
-        // Weekly High Roller
-        const sortedByTotal = [...entries].sort((a, b) => b.totalScore - a.totalScore);
-        if (sortedByTotal[0] && sortedByTotal[0].totalScore > 0) {
-            weeklyHighs.push(sortedByTotal[0]);
-        }
-
-        // Bench explosions
-        entries.forEach(e => {
-            if (e.benchPts > 0) {
-                benchList.push(e);
-                managerBenchPoints[e.owner] = (managerBenchPoints[e.owner] || 0) + e.benchPts;
-            }
-        });
-    });
-
-    benchList.sort((a, b) => b.benchPts - a.benchPts);
-    weeklyHighs.sort((a, b) => b.totalScore - a.totalScore);
-
-    const topBenchManager = Object.keys(managerBenchPoints).sort((a, b) => managerBenchPoints[b] - managerBenchPoints[a])[0] || 'N/A';
-    const highestSingleWeek = weeklyHighs[0];
-    const biggestBenchBlunder = benchList[0];
-
-    document.getElementById('awards-summary-cards').innerHTML = `
-        <div class="bg-cardbg border border-slate-700 rounded-xl p-5 space-y-1">
-            <p class="text-xs text-slate-400 font-bold uppercase">🏆 ${escHtml(latestSeason())} Single-Week High Score</p>
-            <p class="text-2xl font-extrabold text-emerald-400">${highestSingleWeek ? highestSingleWeek.totalScore.toFixed(2) + ' pts' : 'N/A'}</p>
-            <p class="text-xs text-slate-300">${highestSingleWeek ? escHtml(`${highestSingleWeek.owner} (${highestSingleWeek.league} • ${highestSingleWeek.week})`) : ''}</p>
+    const league = document.getElementById('awards-league-filter').value, all = league === 'ALL', { season, weeks } = seasonWeeks(league);
+    const box = document.getElementById('high-scores');
+    if (!weeks.length) {
+        const kickoff = nflDate(Number(latestSeason()), 'kickoff').ts;
+        box.innerHTML = emptyNote(`No finished weeks yet.${kickoff > Date.now() ? ` The season starts ${shortDate(kickoff)}.` : ''}`);
+        return;
+    }
+    document.getElementById('high-scores-season').textContent = season;
+    const rows = weekRows(weeks, all), [best] = rows.map(r => r.teams[0]).sort((a, b) => b.score - a.score);
+    const benched = weeks.flat().filter(t => t.benched && t.benched.pts > 0).sort((a, b) => b.benched.pts - a.benched.pts);
+    const managers = benchTotals(benched), [worst] = benched, [most] = managers, leagues = most ? new Set(most.weeks.map(t => t.league)).size : 0;
+    box.innerHTML = `
+        <div class="grid grid-cols-1 gap-3 md:grid-cols-3 md:gap-4">
+            ${statTile('Highest score', teamGameLink(best, best.score), `${managerLink(best.owner)} ${teamWeek(best, all)}`)}
+            ${worst ? statTile('Best player left on the bench', teamGameLink(worst, worst.benched.pts), `${lineupPlayer(worst.benched)}, benched by ${managerLink(worst.owner)} ${teamWeek(worst, all)}`) : ''}
+            ${most ? statTile('Most points left on the bench', oneDecimal(most.total), `${managerLink(most.owner)}, adding up the best benched player of each week${leagues > 1 ? ` in ${leagues} leagues` : ''}`) : ''}
         </div>
-        <div class="bg-cardbg border border-slate-700 rounded-xl p-5 space-y-1">
-            <p class="text-xs text-slate-400 font-bold uppercase">🪑 Biggest Single-Player Bench Explosion</p>
-            <p class="text-2xl font-extrabold text-amber-400">${biggestBenchBlunder ? escHtml(biggestBenchBlunder.topBench) : 'N/A'}</p>
-            <p class="text-xs text-slate-300">${biggestBenchBlunder ? escHtml(`Benched by ${biggestBenchBlunder.owner} (${biggestBenchBlunder.league} • ${biggestBenchBlunder.week})`) : ''}</p>
-        </div>
-        <div class="bg-cardbg border border-slate-700 rounded-xl p-5 space-y-1">
-            <p class="text-xs text-slate-400 font-bold uppercase">👑 Cumulative Max Bench Points Leader</p>
-            <p class="text-2xl font-extrabold text-rose-400">${escHtml(topBenchManager)}</p>
-            <p class="text-xs text-slate-300">${managerBenchPoints[topBenchManager] ? managerBenchPoints[topBenchManager].toFixed(2) + ' total top-bench points left on pine' : ''}</p>
-        </div>
-    `;
+        ${weekTopsHtml(rows, all)}
+        ${worst ? benchHtml(benched, managers, league) : ''}
+        <p>${pageLink('weeklyawards', 'Awards week by week')}</p>`;
+}
 
-    document.getElementById('bench-blunders-list').innerHTML = benchList.slice(0, 25).map(b => `
-        <div class="bg-slate-900 border border-slate-800 p-3 rounded-lg flex justify-between items-center text-xs">
+const oneDecimal = n => n.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const teamWeek = (t, all) => `in ${escHtml(`${all ? `${t.league}, ` : ''}${weekText(t)}`)}`;
+const teamGameLink = (t, points) => t.res ? gameLink(t.league, t.season, t.weekNum, t.owner, points.toFixed(2)) : points.toFixed(2); // no link in a week off
+const lineupPlayer = p => `${playerLink(p.name)} (${escHtml(p.pos)})`;
+
+// A line in an opened row: a name with a note on the left, points that open the game and its result on the right
+const teamLine = (t, points, name, note) => `
+    <div class="flex items-start justify-between gap-3 py-2">
+        <div class="min-w-0"><p class="break-words">${name}</p><p class="note">${note}</p></div>
+        <span class="flex shrink-0 items-center gap-2 tabular-nums">${teamGameLink(t, points)}${t.res ? resultTag(t.res) : ''}</span>
+    </div>`;
+
+// --- High scores ---
+
+// Newest week first: [{ week, teams }], teams being the top team of every league, or every team of the league that is picked
+function weekRows(weeks, all) {
+    const rows = {};
+    weeks.forEach(list => {
+        const teams = [...list].sort((a, b) => b.score - a.score), { weekNum } = teams[0];
+        (rows[weekNum] = rows[weekNum] || []).push(...(all ? teams.slice(0, 1) : teams));
+    });
+    return Object.keys(rows).map(Number).sort((a, b) => b - a).map(week => ({ week, teams: rows[week].sort((a, b) => b.score - a.score) }));
+}
+
+function weekTopsHtml(rows, all) {
+    const starter = t => t.starter ? `${lineupPlayer(t.starter)}, ${t.starter.pts.toFixed(2)}` : '–';
+    return `
+        <section class="space-y-4">
             <div>
-                <span class="font-bold text-accent">${escHtml(b.owner)}</span>
-                <span class="text-slate-400 ml-1">(${escHtml(b.league)} &bull; ${escHtml(b.week)})</span>
-                <p class="text-slate-300 mt-0.5">Benched: <strong class="text-amber-400">${escHtml(b.topBench)}</strong></p>
+                <h2 class="section-title">Top score of each week</h2>
+                <p class="section-sub">${all ? 'The best score in any league. Open a week for the top score of every league.' : 'Open a week for every score in the league.'}</p>
             </div>
-            <span class="bg-amber-500/10 text-amber-300 border border-amber-500/20 px-2.5 py-1 rounded font-mono font-bold">${b.benchPts.toFixed(2)} pts</span>
-        </div>
-    `).join('');
+            <div class="card overflow-hidden">${dataTable({
+                id: 'week-tops', rows, first: 8, noun: 'weeks', sorted: 0, cols: [
+                    { label: 'Week', value: r => r.week, html: r => r.week },
+                    { label: 'Manager', html: ({ teams: [t] }) => `${managerLink(t.owner)}${all ? `<span class="note block">${escHtml(t.league)}</span>` : ''}` },
+                    { label: 'Best starter', from: 'md', fold: false, html: ({ teams: [t] }) => starter(t) },
+                    { label: 'Score', num: true, value: r => r.teams[0].score, html: ({ teams: [t] }) => `<span class="font-semibold">${teamGameLink(t, t.score)}</span>` }
+                ],
+                detail: r => `<div class="divided">${r.teams.map(t => teamLine(t, t.score, `${managerLink(t.owner)}${all ? ` in ${leagueLink(t.league)}` : ''}`,
+                    `Best starter: ${starter(t)}${t.res ? '' : '. No game that week.'}`)).join('')}</div>`
+            })}</div>
+        </section>`;
+}
 
-    document.getElementById('weekly-highs-list').innerHTML = weeklyHighs.map(w => `
-        <div class="bg-slate-900 border border-slate-800 p-3 rounded-lg flex justify-between items-center text-xs">
+// --- The bench ---
+
+// The best benched player of every week added up for each manager, most first: [{ owner, weeks, total, average, more }].
+// more: what the best possible lineups would have added
+function benchTotals(benched) {
+    const by = {};
+    benched.forEach(t => { (by[t.owner] = by[t.owner] || []).push(t); });
+    return Object.entries(by).map(([owner, weeks]) => {
+        const total = weeks.reduce((sum, t) => sum + t.benched.pts, 0);
+        return { owner, weeks, total, average: total / weeks.length, more: weeks.reduce((sum, t) => sum + t.optimal - t.score, 0) };
+    }).sort((a, b) => b.total - a.total);
+}
+
+function benchHtml(benched, managers, league) {
+    const all = league === 'ALL', noBench = noBenchLeagues().join(' and ');
+    return `
+        <section id="bench-points" class="space-y-4 rounded-xl">
             <div>
-                <span class="font-bold text-accent">${escHtml(w.owner)}</span>
-                <span class="text-slate-400 ml-1">(${escHtml(w.league)} &bull; ${escHtml(w.week)})</span>
-                <p class="text-slate-300 mt-0.5">MVP Starter: <strong class="text-emerald-400">${escHtml(w.topStarter)}</strong></p>
+                <h2 class="section-title">Points left on the bench</h2>
+                <p class="section-sub">${hasNoBench(league) ? `${escHtml(league)} has no bench, but now and then a player on a roster is left out of its lineup.` : 'For each team and week, this counts the one benched player who scored the most, win or lose.'}</p>
             </div>
-            <span class="bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 px-2.5 py-1 rounded font-mono font-bold">${w.totalScore.toFixed(2)} pts</span>
-        </div>
-    `).join('');
+            <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+                <div class="card overflow-hidden">
+                    <h3 class="card-title p-4 pb-2">Biggest single weeks</h3>
+                    ${dataTable({
+                        id: 'bench-players', rows: benched.slice(0, BENCHED_PLAYERS), first: 8, noun: 'players', cols: [
+                            { label: 'Player', html: t => `${lineupPlayer(t.benched)}<span class="note block">${managerLink(t.owner)} ${teamWeek(t, all)}</span>` },
+                            { label: 'Result', html: t => t.res ? resultTag(t.res) : '–' },
+                            { label: 'Points', num: true, html: t => `<span class="font-semibold">${teamGameLink(t, t.benched.pts)}</span>` }
+                        ]
+                    })}
+                </div>
+                <div class="card overflow-hidden">
+                    <h3 class="card-title p-4 pb-2">The whole season, by manager</h3>
+                    ${dataTable({
+                        id: 'bench-managers', rank: true, rows: managers, first: 8, noun: 'managers', sorted: 2, cols: [
+                            { label: 'Manager', html: m => managerLink(m.owner) },
+                            { label: 'Average', full: 'Average per team and week', num: true, value: m => m.average, html: m => m.average.toFixed(1) },
+                            { label: 'Total', num: true, value: m => m.total, html: m => `<span class="font-semibold">${oneDecimal(m.total)}</span>` }
+                        ],
+                        detail: m => `
+                            <div class="divided">${m.weeks.slice(0, 5).map(t => teamLine(t, t.benched.pts, lineupPlayer(t.benched), escHtml(`${all ? `${t.league}, ` : ''}${weekText(t)}`))).join('')}</div>
+                            <p class="note mt-2">With the best possible lineup every week, they would have scored ${oneDecimal(m.more)} points more.</p>`
+                    })}
+                </div>
+            </div>
+            ${expander('What counts here', `
+                <p>Every finished week counts, consolation games included. A benched player counts even when there was no spot for them in the lineup.</p>
+                ${all ? `<p>The total covers every league a manager plays in, so it grows with the number of teams. The average per team and week is the fairer comparison.</p>
+                <p>The RSO leagues are missing because their lineups aren't saved.${noBench ? ` ${escHtml(noBench)} has no bench, so it only adds the odd player who was left out of a lineup.` : ''}</p>` : ''}`)}
+        </section>`;
 }

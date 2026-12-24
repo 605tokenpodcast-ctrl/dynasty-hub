@@ -32,7 +32,11 @@ const SEARCH_SECTIONS = [
     ['drafts', 'drafts-skill', 'Best drafters', 'drafting skill leaderboard'],
     ['drafts', 'drafts-hit-rates', 'Rookie pick hit rates', 'busts hits'],
     ['playoffs', 'title-race', 'Title race replay', 'odds by week chart collapse comeback season'],
+    ['awards', 'bench-points', 'Points left on the bench', 'most bench points benched players'],
     ['records', 'records-watch', 'Record watch', 'records in danger'],
+    ['records', 'records-games', 'Single-game records', 'highest score biggest blowout closest win nail biter heartbreak'],
+    ['records', 'records-streaks', 'Longest streaks', 'winning losing playoff streak record'],
+    ['records', 'records-rivalries', 'Rivalry records', 'greatest rivalry biggest nemesis lopsided'],
     ['records', 'bench-regret', 'Bench regrets', 'hall left on the bench playoff losses optimal lineup']
 ];
 

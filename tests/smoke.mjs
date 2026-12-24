@@ -166,7 +166,7 @@ try {
     const balanced = table.reduce((a, r) => a + r.bw - r.bl, 0) === 0 && table.every(r => r.bpf >= r.pf - 0.001);
     switchTab('drafts'); await wait();
     const picks = rookieHitPicks();
-    return { career, bestBall, balanced, hitRows: document.querySelectorAll('#drafts-hit-rates .border-b').length,
+    return { career, bestBall, balanced, hitRows: document.querySelectorAll('#drafts-hit-rates tr[data-row]').length,
       hitsOk: picks.length > 0 && picks.every(p => !(p.hit && p.miss)) };
   });
   if (extras.career < 15) failures.push(`career comparison shows ${extras.career} rows`);

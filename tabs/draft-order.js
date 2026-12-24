@@ -1,34 +1,36 @@
-// tabs/draft-order.js: Projected rookie draft order and tank watch (Draft Picks tab). Uses simulateLeague and matchupGames from app.js at runtime.
+// tabs/draft-order.js: the next rookie draft on the Draft Picks page: who picks where, who holds each pick now, and the race for the first one.
 // Classic script, loaded after utils.js and before app.js (see index.html). Top-level code here only
 // declares functions/state; calls into app.js functions happen at runtime, after every script has loaded.
 
-// --- PROJECTED ROOKIE DRAFT ORDER & TANK WATCH (Draft Picks tab) ---
-// Who picks where in the next rookie draft: the playoff odds simulation (simulateLeague) also plays
-// out the bracket and applies each league's rookie_draft_order rule, so every team gets odds for
-// every draft slot. Traded picks are followed to whoever holds them now.
+// --- THE NEXT ROOKIE DRAFT ---
+// While a season is on, the playoff odds simulation (simulateLeague in matchups.js) also plays out the bracket and applies
+// each league's rookie_draft_order rule, so every team gets odds for every draft slot. Traded picks are followed to
+// whoever holds them now.
+let rookieDraft = null; // the one on screen: nextRookieDraft(), plus the round that is showing
 
-// parsePickSlot: moved to utils.js
+// A pick as trades name it: "2027 Round 1st Pick (originally from Team (user))" -> year, round, whose it was
+const TRADED_DRAFT_PICK = /^(\d{4}) Round (\d+)\w* Pick \(originally from ((?:[^()]|\([^()]*\))*)\)/;
 
-// Dynasty leagues that list future picks: [{ league, rows: [{ owner, team, picks: [{yr, rd}], from: "..." }] }]
+// Dynasty leagues that list future picks: [{ league, rows: [{ owner, picks: [{ yr, rd, text }], acquired: [{ yr, rd, from }] }] }]
 function draftOrderLeagues() {
     return Object.keys(globalMasterData).filter(lg => Array.isArray(globalMasterData[lg]) && leagueRules(lg).type !== 'redraft')
-        .map(lg => ({
-            league: lg,
-            rows: sectionRows(lg, 'rosters').map(r => ({
-                owner: getMasterOwner(r[0]), team: String(r[0]).trim(),
-                picks: String(r[4] || '').split(',').map(parsePickSlot).filter(Boolean),
-                from: String(r[5] || '')
+        .map(league => ({
+            league,
+            rows: sectionRows(league, 'rosters').map(r => ({
+                owner: getMasterOwner(r[0]),
+                picks: String(r[4] || '').split(',').map(s => ({ ...parsePickSlot(s), text: s.trim() })).filter(p => p.yr),
+                acquired: String(r[5] || '').split(' | ').map(s => s.trim().match(/^(\d{4}) Round (\d+) from (.+)$/)).filter(Boolean)
+                    .map(m => ({ yr: +m[1], rd: +m[2], from: getMasterOwner(m[3]) }))
             }))
         }))
         .filter(x => x.rows.some(r => r.picks.length));
 }
 
 // Who holds each original team's pick in each round of `year`.
-// Uses the sync's "Acquired Picks" column when present, otherwise replays the trade log
-// ("2027 Round 1st Pick (originally from X)"). Either way the result is checked against the pick
-// counts each team lists, and any pick the lineage can't place is moved to the team that
+// Uses the sync's "Acquired Picks" column when present, otherwise replays the trade log. Either way the result is
+// checked against the pick counts each team lists, and any pick the lineage can't place is moved to the team that
 // has one too few (marked unsure).
-// -> { rounds, holder: { "owner|round": { holder, unsure } }, source, unsure }
+// -> { rounds, holder: { "owner|round": { holder, unsure } }, unsure }
 function rookiePickHolders(league, rows, year) {
     const owners = rows.map(r => r.owner);
     const have = {};
@@ -40,26 +42,20 @@ function rookiePickHolders(league, rows, year) {
     }));
     const holder = {};
     owners.forEach(o => { for (let rd = 1; rd <= rounds; rd++) holder[`${o}|${rd}`] = { holder: o, unsure: false }; });
-    const move = (origLabel, rd, to) => {
-        const k = `${getMasterOwner(origLabel)}|${rd}`;
-        if (holder[k] && to) holder[k].holder = to;
+    const move = (from, yr, rd, to) => {
+        const k = `${from}|${rd}`;
+        if (yr === year && holder[k] && to) holder[k].holder = to;
     };
 
-    const synced = rows.some(r => / from /.test(r.from));
-    if (synced) {
-        rows.forEach(r => r.from.split(' | ').forEach(entry => {
-            const m = entry.trim().match(/^(\d{4}) Round (\d+) from (.+)$/);
-            if (m && +m[1] === year) move(m[3], +m[2], r.owner);
-        }));
-    } else {
+    if (rows.some(r => r.acquired.length)) rows.forEach(r => r.acquired.forEach(p => move(p.from, p.yr, p.rd, r.owner)));
+    else {
         sectionRows(league, 'trades').filter(r => r[4]).sort((a, b) => tradeTimestamp(a) - tradeTimestamp(b)).forEach(r => {
             String(r[4]).split(' <---> ').forEach(side => {
                 const m = side.match(/^(.*?) received: \[(.*)\]$/);
                 if (!m) return;
-                const to = getMasterOwner(m[1]);
                 m[2].split(/,\s*(?![^()]*\))/).forEach(item => {
-                    const p = item.trim().match(/^(\d{4}) Round (\d+)\w* Pick \(originally from ((?:[^()]|\([^()]*\))*)\)/);
-                    if (p && +p[1] === year) move(p[3], +p[2], to);
+                    const p = item.trim().match(TRADED_DRAFT_PICK);
+                    if (p) move(getMasterOwner(p[3]), +p[1], +p[2], getMasterOwner(m[1]));
                 });
             });
         });
@@ -85,7 +81,7 @@ function rookiePickHolders(league, rows, year) {
             }
         });
     }
-    return { rounds, holder, source: synced ? 'sync' : 'trades', unsure };
+    return { rounds, holder, unsure };
 }
 
 // Final regular-season standings + podium for a finished season (no simulation needed).
@@ -140,179 +136,200 @@ function rookieTopPicks(league, count = 3) {
     return { year, picks };
 }
 
-// DRAFT_RULE_TEXT: moved to config.js
+// A league's next rookie draft as it looks today: {
+//   league, year, season (the one that decides the order), rule, rounds, unsure, nextWeek,
+//   state: 'live' (odds from the simulation), 'today' (the standings so far), 'playoffs' or 'final',
+//   teams: in draft order [{ owner, rec, pf, draft: [odds per slot], lo, hi, first, top3, note, ... }], none before the season starts,
+//   set: how many picks at the top of a round can't change anymore,
+//   holderOf(owner, round) -> { holder, unsure }
+// }
+function nextRookieDraft(league) {
+    const { rows } = draftOrderLeagues().find(x => x.league === league), rule = rookieDraftRule(league);
+    const year = Math.min(...rows.flatMap(r => r.picks.map(p => p.yr))), season = String(year - 1);
+    const sim = season === matchupCurrentSeason() ? simulateLeague(league) : null;
+    const order = sim || finalDraftOrder(league, season, rule) || { rows: [] }, n = order.rows.length;
+    const { rounds, holder, unsure } = rookiePickHolders(league, rows, year);
+    // Each team's average slot, its likely range (80% of the simulations) and its odds for the top picks
+    const teams = order.rows.map(r => {
+        let sum = 0, lo = null, hi = null;
+        r.draft.forEach((p, s) => {
+            sum += p;
+            if (lo === null && sum >= 0.1 - 1e-9) lo = s;
+            if (hi === null && sum >= 0.9 - 1e-9) hi = s;
+        });
+        return {
+            ...r, lo: lo ?? 0, hi: hi ?? n - 1, exp: r.draft.reduce((a, p, s) => a + p * s, 0),
+            first: r.draft[0], top3: r.draft.slice(0, 3).reduce((a, b) => a + b, 0)
+        };
+    }).sort((a, b) => a.exp - b.exp || b.first - a.first);
+
+    const st = seasonOf(league, Number(season)), done = !!st && regularSeasonDone(st);
+    const state = sim ? 'live' : !done ? 'today' : order.podiumKnown || rule === 'standings' ? 'final' : 'playoffs';
+    // Whoever can still get a finish that moves them to the end of the round, until the standings show the podium
+    const last = rule === 'playoff_finish' ? ['Semifinal', 'Championship'] : ['Championship'];
+    const alive = state === 'playoffs' ? [...st.bracket.alive, ...st.bracket.rounds.filter(r => last.includes(r.name)).flatMap(r => r.out)] : [];
+    const podium = state !== 'final' || rule === 'standings' ? {} : { [st.champ]: 'champion', [st.runner]: 'runner-up', ...(rule === 'finals' ? {} : { [st.third]: '3rd place' }) };
+    teams.forEach(t => { t.note = alive.includes(t.owner) ? 'still in the playoffs' : podium[t.owner] || ''; });
+    return {
+        league, year, season, rule, rounds, unsure, teams, state, nextWeek: sim ? sim.nextWeek : 0,
+        set: state === 'final' ? n : state === 'playoffs' ? Math.max(0, teams.findIndex(t => alive.includes(t.owner))) : 0,
+        holderOf: (owner, round) => holder[`${owner}|${round}`] || { holder: owner, unsure: false }
+    };
+}
+
+// The trade that sent a pick to whoever has it now, or who made it: its place in buildHubData().trades, or -1
+function pickTradeIndex(league, year, round, from, holder) {
+    let found = -1, last = 0;
+    buildHubData().trades.forEach((t, i) => {
+        if (t.league !== league || t.ts < last) return;
+        t.sides.forEach(sd => sd.items.forEach(x => {
+            const m = x.label.match(TRADED_DRAFT_PICK);
+            if (!m || +m[1] !== year || +m[2] !== round || getMasterOwner(m[3]) !== from) return;
+            last = t.ts;
+            found = sd.owner === holder ? i : -1;
+        }));
+    });
+    return found;
+}
+
+// "Traded Nov 17, 2026", the date opening the trade
+function pickTradeHtml(league, year, round, from, holder) {
+    const i = pickTradeIndex(league, year, round, from, holder);
+    return i < 0 ? '' : `Traded ${tradeLink(i, shortDate(buildHubData().trades[i].date), { cls: DRAFT_LINK })}`;
+}
+
+const DRAFT_LINK = 'text-left underline decoration-slate-500/60 decoration-dotted underline-offset-4 hover:text-accent'; // in a line of small text
+const draftSlot = (round, i) => `${round}.${String(i + 1).padStart(2, '0')}`;
+
+// --- On the page ---
+
+const DRAFT_ORDER_LAST = { playoff_finish: 'the 3rd-place team, the runner-up and the champion pick last', finals: 'the runner-up and the champion pick last' };
 
 function initDraftOrderSection() {
-    const sel = document.getElementById('draft-order-league');
-    if (!sel) return;
     if (!matchupGames) buildMatchupGames();
     const leagues = draftOrderLeagues().map(x => x.league);
-    const prev = sel.value || chatStore('draftOrderLeague');
-    sel.innerHTML = '';
-    leagues.forEach(lg => sel.appendChild(new Option(lg, lg)));
-    if (prev && leagues.includes(prev)) sel.value = prev;
+    const sel = document.getElementById('draft-order-league'), saved = sel.value || chatStore('draftOrderLeague');
+    sel.innerHTML = draftOptions(leagues);
+    pickOption('draft-order-league', saved);
+    document.getElementById('picks-league').innerHTML = `<option value="">All leagues</option>${draftOptions(leagues)}`;
     document.getElementById('draft-order-section').classList.toggle('hidden', !leagues.length);
     if (leagues.length) renderDraftOrder();
 }
 
 function renderDraftOrder() {
-    const league = document.getElementById('draft-order-league').value;
-    if (!league) return;
+    const league = document.getElementById('draft-order-league').value, d = nextRookieDraft(league);
     chatStore('draftOrderLeague', league);
-    const info = draftOrderLeagues().find(x => x.league === league);
-    const title = document.getElementById('draft-order-title');
-    const tankBox = document.getElementById('tank-watch');
-    const box = document.getElementById('draft-order-list');
-    const holdBox = document.getElementById('draft-order-holders');
-    const note = document.getElementById('draft-order-footnote');
-    const years = info.rows.flatMap(r => r.picks.map(p => p.yr));
-    const year = Math.min(...years);
-    const basis = String(year - 1);
-    title.textContent = `🔮 Projected ${year} Rookie Draft Order`;
-    const rule = rookieDraftRule(league);
+    rookieDraft = d;
+    document.getElementById('draft-order-title').textContent = `${d.year} rookie draft`;
+    document.getElementById('draft-order-sub').textContent = draftOrderSummary(d);
+    document.getElementById('draft-order-view').classList.toggle('hidden', !d.teams.length);
+    document.getElementById('draft-order-rules').innerHTML = d.teams.length ? expander('How the order is worked out', draftOrderRulesHtml(d)) : '';
+    if (!d.teams.length) return;
+    document.getElementById('draft-order-rounds').innerHTML = Array.from({ length: d.rounds }, (_, i) =>
+        `<button type="button" data-value="${i + 1}" onclick="showDraftOrderRound(${i + 1})" aria-label="Round ${i + 1}">${i + 1}</button>`).join('');
+    document.getElementById('draft-order-side').innerHTML = tankWatchHtml(d) + draftOrderHoldersHtml(d);
+    showDraftOrderRound(1);
+}
 
-    // Live projection while the basis season's regular season is still going, else final standings
-    let sim = basis === matchupCurrentSeason() ? simulateLeague(league) : null;
-    let rows, live = !!sim, podiumKnown = true;
-    if (sim) rows = sim.rows;
-    else {
-        const fin = finalDraftOrder(league, basis, rule);
-        if (!fin) {
-            tankBox.innerHTML = '';
-            holdBox.innerHTML = '';
-            box.innerHTML = `<p class="p-6 text-sm text-slate-400">No ${basis} results for ${escHtml(league)} yet, so there's nothing to base a draft order on.</p>`;
-            note.innerText = '';
-            return;
-        }
-        rows = fin.rows;
-        podiumKnown = fin.podiumKnown;
-    }
-    const n = rows.length;
-    const picks = rookiePickHolders(league, info.rows, year);
+function showDraftOrderRound(round) {
+    const d = rookieDraft;
+    pickSegment('draft-order-rounds', round);
+    document.getElementById('draft-order-round').textContent = `Round ${round}`;
+    document.getElementById('draft-order-list').innerHTML = d.teams.map((t, i) =>
+        (i === d.set && d.state === 'playoffs' ? '<div class="bg-well px-4 py-2 text-xs font-medium text-slate-400">Waiting for the playoffs</div>' : '') + draftOrderRowHtml(d, t, i, round)).join('');
+}
 
-    // Each original team: expected slot, likely range (10th-90th percentile), odds of the top pick
-    const teams = rows.map(r => {
-        const exp = r.draft.reduce((a, p, s) => a + p * s, 0);
-        let cum = 0, lo = null, hi = null;
-        r.draft.forEach((p, s) => {
-            cum += p;
-            if (lo === null && cum >= 0.1 - 1e-9) lo = s;
-            if (hi === null && cum >= 0.9 - 1e-9) hi = s;
-        });
-        const top3 = r.draft.slice(0, 3).reduce((a, b) => a + b, 0);
-        return { ...r, exp, lo: lo ?? 0, hi: hi ?? n - 1, first: r.draft[0] || 0, top3 };
-    }).sort((a, b) => a.exp - b.exp || b.first - a.first);
-    const slotLabel = (rd, i) => `${rd}.${String(i + 1).padStart(2, '0')}`;
-    const holderOf = (owner, rd) => picks.holder[`${owner}|${rd}`] || { holder: owner, unsure: false };
+function draftOrderSummary(d) {
+    if (!d.teams.length) return `The order comes from the ${d.season} season, which hasn't started yet.`;
+    if (d.state === 'live') return 'Where each pick is likely to land, its range, and who holds it now.';
+    if (d.state === 'today') return 'The order if the regular season ended today, and who holds each pick now.';
+    if (d.state === 'final') return 'The order is final. Picks can still be traded.';
+    return `${d.set > 1 ? `The first ${d.set} picks of every round are` : d.set ? 'The first pick of every round is' : 'Nothing is'} set. ${d.set ? 'The rest wait' : 'The order waits'} for the playoffs, because ${DRAFT_ORDER_LAST[d.rule]}.`;
+}
 
-    // --- Tank watch: who is racing for the top pick ---
-    const winsOf = rec => { const m = String(rec).match(/^(\d+)-(\d+)(?:-(\d+))?/); return m ? +m[1] + (+m[3] || 0) / 2 : 0; };
-    const worstWins = Math.min(...teams.map(t => winsOf(t.rec)));
-    const racers = teams.filter(t => t.top3 >= 0.05).sort((a, b) => b.first - a.first || a.exp - b.exp).slice(0, 5);
-    const racerSet = new Set(racers.map(t => t.owner));
-    const nextWeek = sim ? sim.nextWeek : null;
-    const nextOpp = owner => {
-        if (!nextWeek) return null;
-        const g = matchupGames.find(g => g.league === league && g.season === basis && g.week === nextWeek && (g.o1 === owner || g.o2 === owner));
-        return g ? (g.o1 === owner ? g.o2 : g.o1) : null;
+// One pick: its number, who holds it, whose it was and the season that put it there
+function draftOrderRowHtml(d, t, i, round) {
+    const { holder, unsure } = d.holderOf(t.owner, round), traded = holder !== t.owner;
+    const record = teamLink(d.league, d.season, t.owner, { label: t.rec, cls: DRAFT_LINK });
+    const trade = traded ? pickTradeHtml(d.league, d.year, round, t.owner, holder) : '';
+    const range = d.state !== 'live' ? '' : t.lo === t.hi ? `Likely ${draftSlot(round, t.lo)}` : `${draftSlot(round, t.lo)} to ${draftSlot(round, t.hi)}`;
+    return `
+        <div class="grid grid-cols-[2.75rem_minmax(0,1fr)_auto] items-start gap-x-3 px-4 py-2.5 leading-6 md:grid-cols-[3rem_11rem_minmax(0,1fr)_auto]">
+            <span class="font-display text-xl font-semibold leading-6 tabular-nums text-white">${draftSlot(round, i)}</span>
+            <p class="break-words">${managerLink(holder)}</p>
+            ${range ? `<p class="whitespace-nowrap text-sm font-semibold leading-6 tabular-nums text-slate-200 md:order-last">${range}</p>` : ''}
+            <div class="note col-span-2 col-start-2 md:col-auto md:flex md:flex-wrap md:justify-between md:gap-x-4 md:pt-0.5">
+                <p>${traded ? `${escHtml(t.owner)}'s pick${unsure ? ' (probably)' : ''}` : 'Own pick'}: ${record}, ${Math.round(t.pf).toLocaleString()} points${t.note ? `, ${t.note}` : ''}</p>
+                ${trade ? `<p>${trade}</p>` : ''}
+                ${range ? `<p class="basis-full">${draftOddsText(t, i >= d.teams.length - 3)}</p>` : ''}
+            </div>
+        </div>`;
+}
+
+// "42% for the first pick, 3% for the playoffs". late: one of the last picks, where the title odds matter
+const draftOddsText = (t, late) => [
+    t.first >= 0.005 && `${pct(t.first)} for the first pick`, `${pct(t.playoff)} for the playoffs`, late && t.champ >= 0.005 && `${pct(t.champ)} for the title`
+].filter(Boolean).join(', ');
+
+// The race for the first pick, while the season is on
+function tankWatchHtml(d) {
+    const racers = d.state === 'live' ? d.teams.filter(t => t.top3 >= 0.05).sort((a, b) => b.first - a.first || a.exp - b.exp).slice(0, 5) : [];
+    if (!racers.length) return '';
+    const wins = t => { const [w, , ties = 0] = t.rec.split('-').map(Number); return w + ties / 2; };
+    const fewest = Math.min(...d.teams.map(wins));
+    const opponent = owner => {
+        const g = matchupGames.find(x => x.league === d.league && x.season === d.season && x.week === d.nextWeek && (x.o1 === owner || x.o2 === owner));
+        return g ? (g.o1 === owner ? g.o2 : g.o1) : '';
     };
-    if (racers.length) {
-        const bowls = new Set();
-        const cards = racers.map(t => {
-            const h = holderOf(t.owner, 1);
-            const gb = winsOf(t.rec) - worstWins;
-            const opp = nextOpp(t.owner);
-            const bowl = opp && racerSet.has(opp);
-            if (bowl) bowls.add([t.owner, opp].sort().join(' vs '));
-            const status = !live ? (t.first >= 0.9995 ? 'Locked into the 1st pick' : `Pick ${slotLabel(1, t.draft.indexOf(1))}`)
-                : gb === 0 ? 'Worst record right now' : `${gb % 1 ? gb.toFixed(1) : gb} win${gb === 1 ? '' : 's'} "ahead" of the worst record`;
-            return `
-                        <div class="bg-slate-900 border ${t === racers[0] ? 'border-rose-500/50' : 'border-slate-800'} rounded-xl p-4 space-y-2">
-                            <div class="flex justify-between items-start gap-2">
-                                <div class="min-w-0">
-                                    <p class="font-bold text-white truncate">${escHtml(t.owner)}</p>
-                                    <p class="text-xs text-slate-400 truncate">${escHtml(t.team)} · ${escHtml(t.rec)}</p>
-                                </div>
-                                <div class="text-right shrink-0">
-                                    <p class="text-xl font-black text-rose-300 leading-none">${pct(t.first)}</p>
-                                    <p class="text-[10px] uppercase tracking-wider text-slate-500 mt-1">1st pick</p>
-                                </div>
-                            </div>
-                            <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-rose-500/70" style="width:${Math.round(t.top3 * 100)}%"></div></div>
-                            <p class="text-xs text-slate-300">${pct(t.top3)} top-3 pick · ${escHtml(status)}</p>
-                            ${opp ? `<p class="text-xs text-slate-400">Week ${nextWeek}: vs ${escHtml(opp)}${bowl ? ' <span class="text-amber-300 font-semibold">🚽 Tank Bowl</span>' : ''}</p>` : ''}
-                            ${h.holder !== t.owner ? `<p class="text-xs text-amber-200">💰 Their 1st belongs to <strong>${escHtml(h.holder)}</strong>${h.unsure ? '*' : ''}, who is rooting for losses.</p>` : ''}
-                        </div>`;
-        }).join('');
-        tankBox.innerHTML = `
-                    <div class="bg-cardbg border border-slate-700 rounded-xl p-4 sm:p-5 space-y-3">
-                        <div class="flex flex-wrap justify-between items-baseline gap-2">
-                            <h3 class="text-lg font-bold">🚽 Tank Watch</h3>
-                            <p class="text-xs text-slate-400">${live ? `Racing for the ${slotLabel(1, 0)} · odds from ${PLAYOFF_SIMS.toLocaleString()} simulated seasons` : `Final ${basis} standings`}</p>
+    const racing = owner => racers.some(t => t.owner === owner);
+    const bowls = racers.map(t => [t.owner, opponent(t.owner)]).filter(([a, b]) => racing(b) && a < b); // each pair once
+    return `
+        <section class="card overflow-hidden">
+            <div class="border-b border-line px-4 py-3">
+                <h3 class="card-title">Tank Watch</h3>
+                <p class="note mt-0.5">The race for the first pick, from ${PLAYOFF_SIMS.toLocaleString()} simulated finishes to the season.${bowls.map(([a, b]) => ` Week ${d.nextWeek} has a Tank Bowl: ${escHtml(a)} against ${escHtml(b)}, and the loser takes a big step toward the first pick.`).join('')}</p>
+            </div>
+            <ol class="divided">${racers.map(t => {
+                const { holder } = d.holderOf(t.owner, 1), ahead = wins(t) - fewest, team = t.team.replace(/\s*\([^()]*\)$/, ''), opp = opponent(t.owner);
+                return `
+                <li class="space-y-1.5 px-4 py-3">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <p class="break-words">${managerLink(t.owner)}</p>
+                            <p class="note break-words">${team === t.owner ? '' : `${escHtml(team)}, `}${t.rec}, ${ahead ? `${plural(ahead, 'win')} better than the worst record` : 'the worst record'}</p>
                         </div>
-                        ${bowls.size ? `<p class="text-sm text-amber-200">🚽 Tank Bowl in week ${nextWeek}: ${[...bowls].map(escHtml).join(', ')}. The loser takes a big step toward the top pick.</p>` : ''}
-                        <div class="grid grid-cols-1 sm:grid-cols-2 ${['lg:grid-cols-1', 'lg:grid-cols-2', 'lg:grid-cols-3', 'lg:grid-cols-4', 'lg:grid-cols-5'][Math.min(racers.length, 5) - 1]} gap-3">${cards}</div>
-                    </div>`;
-    } else tankBox.innerHTML = '';
-
-    // --- Round 1 projected order ---
-    box.innerHTML = teams.map((t, i) => {
-        const h = holderOf(t.owner, 1);
-        const traded = h.holder !== t.owner;
-        const range = t.lo === t.hi ? `Pick ${t.lo + 1}` : `Picks ${t.lo + 1}-${t.hi + 1}`;
-        const podium = live && t.champ >= 0.005 && i >= n - 3 ? ` · ${pct(t.champ)} title odds` : '';
-        return `
-                    <div class="flex items-center gap-3 px-4 py-3 ${i < n - 1 ? 'border-b border-slate-800' : ''}">
-                        <span class="font-mono font-black text-lg w-12 shrink-0 ${i < 3 ? 'text-amber-300' : 'text-slate-400'}">${slotLabel(1, i)}</span>
-                        <div class="min-w-0 flex-1">
-                            <p class="font-bold text-white truncate">${escHtml(traded ? h.holder : t.owner)}${traded ? `<span class="font-normal text-slate-400 text-xs"> via ${escHtml(t.owner)}${h.unsure ? '*' : ''}</span>` : ''}</p>
-                            <p class="text-xs text-slate-400 truncate">${escHtml(t.owner)}: ${escHtml(t.rec)}${t.playoff !== null && t.playoff !== undefined && live ? ` · ${pct(t.playoff)} playoffs` : ''}${podium}</p>
-                        </div>
-                        <div class="text-right shrink-0">
-                            <p class="text-xs font-semibold text-slate-200">${live ? escHtml(range) : 'Final'}</p>
-                            ${live && t.first >= 0.005 ? `<p class="text-[11px] text-rose-300">${pct(t.first)} for #1</p>` : ''}
-                        </div>
-                    </div>`;
-    }).join('');
-
-    // --- Every pick by holder ---
-    const byHolder = {};
-    for (let rd = 1; rd <= picks.rounds; rd++) {
-        teams.forEach((t, i) => {
-            const h = holderOf(t.owner, rd);
-            (byHolder[h.holder] = byHolder[h.holder] || []).push({ rd, i, label: slotLabel(rd, i), via: h.holder !== t.owner ? t.owner : '', unsure: h.unsure });
-        });
-    }
-    const holders = Object.keys(byHolder).sort((a, b) => {
-        const x = byHolder[a], y = byHolder[b];
-        for (let k = 0; k < Math.max(x.length, y.length); k++) {
-            if (!x[k]) return 1;
-            if (!y[k]) return -1;
-            const d = (x[k].rd * n + x[k].i) - (y[k].rd * n + y[k].i);
-            if (d) return d;
-        }
-        return 0;
-    });
-    holdBox.innerHTML = picks.rounds ? `
-                <div class="bg-cardbg border border-slate-700 rounded-xl p-4 sm:p-5 space-y-3">
-                    <h3 class="text-lg font-bold">📦 Every ${year} pick, projected</h3>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
-                        ${holders.map(h => `
-                            <div class="bg-slate-900 border border-slate-800 rounded-lg p-3">
-                                <div class="flex justify-between text-xs mb-1.5"><span class="font-bold text-accent">${escHtml(h)}</span><span class="text-slate-400">${byHolder[h].length} pick${byHolder[h].length === 1 ? '' : 's'}</span></div>
-                                <div class="flex flex-wrap gap-1.5">${byHolder[h].map(p => `<span class="text-xs px-2 py-0.5 rounded border ${p.rd === 1 ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 font-bold' : 'bg-slate-800 text-slate-300 border-slate-700'}" title="${p.via ? `Originally ${escHtml(p.via)}'s` : 'Own pick'}">${p.label}${p.via ? ` <span class="font-normal opacity-75">via ${escHtml(p.via)}${p.unsure ? '*' : ''}</span>` : ''}</span>`).join('')}</div>
-                            </div>`).join('')}
+                        <p class="shrink-0 text-right"><span class="block font-display text-xl font-semibold leading-tight text-white">${pct(t.first)}</span><span class="note">first pick</span></p>
                     </div>
-                </div>` : '';
+                    ${meter(t.top3)}
+                    <p class="note">${pct(t.top3)} for a top-3 pick</p>
+                    ${opp ? `<p class="note">Week ${d.nextWeek} against ${escHtml(opp)}${racing(opp) ? ' <span class="tag ml-1">Tank Bowl</span>' : ''}</p>` : ''}
+                    ${holder === t.owner ? '' : `<p class="note text-slate-200">${escHtml(holder)} holds their first-round pick and is rooting for losses.</p>`}
+                </li>`;
+            }).join('')}</ol>
+        </section>`;
+}
 
-    const parts = [];
-    parts.push(live
-        ? `Projection from ${PLAYOFF_SIMS.toLocaleString()} simulated finishes to the ${basis} season (same model as Playoff Odds, with the playoff bracket played out too). Order shown is each team's average projected slot; the range covers 80% of simulations.`
-        : `Order from the final ${basis} regular-season standings${podiumKnown ? ' and playoff finish' : '; the playoffs aren\'t finished, so teams still alive are placed by their seed for now'}.`);
-    parts.push(`Draft order rule for ${league}: ${DRAFT_RULE_TEXT[rule]}. Same order every round (linear draft), as in past drafts.`);
-    parts.push(picks.source === 'sync'
-        ? 'Traded picks come from the league\'s pick list at the last sync.'
-        : 'Traded picks are followed through the trade log.');
-    if (picks.unsure) parts.push(`*${picks.unsure} traded pick${picks.unsure === 1 ? '' : 's'} couldn't be traced to its original team (usually a team that changed managers), so it was matched to the team whose pick count was one short.`);
-    note.innerText = parts.join(' ');
+// Who holds what in this draft, whoever picks first on top
+function draftOrderHoldersHtml(d) {
+    const held = {};
+    for (let round = 1; round <= d.rounds; round++) d.teams.forEach((t, i) => {
+        const { holder } = d.holderOf(t.owner, round);
+        (held[holder] = held[holder] || []).push(`<span class="${round === 1 ? 'font-semibold text-slate-100' : ''}">${draftSlot(round, i)}</span>${holder === t.owner ? '' : ` from ${escHtml(t.owner)}`}`);
+    });
+    const without = d.teams.map(t => t.owner).filter(o => !held[o]);
+    // Objects keep their keys in the order they were added: by first pick
+    return expander(`All ${d.teams.length * d.rounds} picks by manager`, `<ul class="divided">${Object.entries(held).map(([owner, picks]) => `
+        <li class="py-3 first:pt-0 last:pb-0">
+            <p class="flex items-baseline justify-between gap-3">${managerLink(owner)}<span class="note shrink-0">${plural(picks.length, 'pick')}</span></p>
+            <p class="note mt-0.5">${picks.join(', ')}</p>
+        </li>`).join('')}</ul>${without.length ? `<p class="note">No picks in this draft: ${without.map(escHtml).join(', ')}.</p>` : ''}`, { open: d.state !== 'live' && window.innerWidth >= 1024 });
+}
+
+function draftOrderRulesHtml(d) {
+    const last = DRAFT_ORDER_LAST[d.rule];
+    return `
+        <p>The team with the worst regular-season record picks first, and a tie goes to the one with fewer points. ${last ? `In ${escHtml(d.league)}, ${last}.` : 'Playoff results don\'t change it.'} Every round has the same order.</p>
+        ${d.state === 'live' ? `<p>Until the season is over, the order comes from ${PLAYOFF_SIMS.toLocaleString()} simulated finishes, playoffs included, the same ones as on ${pageLink('playoffs', 'Playoff Odds', { cls: 'link' })}. Teams are listed by where they end up on average, and the range covers 8 out of 10 simulations.</p>` : ''}
+        ${d.state === 'playoffs' ? '<p>Teams still in the playoffs are listed by their record for now.</p>' : ''}
+        ${d.unsure ? `<p>${plural(d.unsure, 'traded pick')} couldn't be traced back to the team ${d.unsure === 1 ? 'it' : 'they'} came from, usually because a team changed managers. ${d.unsure === 1 ? 'It is' : 'They are'} matched to the team that is a pick short, and marked "probably".</p>` : ''}`;
 }

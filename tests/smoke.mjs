@@ -502,14 +502,14 @@ try {
       annual: names.slice(0, 2).every(n => annualAwards('ALL', 2025).sacko.some(e => e.detail.endsWith(n))),
       cinderella: ['South Dakota Auction League', "Branden's League"].map(lg => annualAwards(lg, 2022).cinderella.map(e => `${e.value}: ${e.detail}`).join()).join(' | '),
       empty: empty.length, bowl: empty.filter(({ st, owner }) => weeklyAwards(st.league, st.season, 5).toilet[0].name === owner).length,
-      waiting: String(open.waiting) === String(names) && !open.complete && document.getElementById('overall-coach').innerText.includes(`Waiting for a champion in ${names.join(', ')}`),
+      waiting: String(open.waiting) === String(names) && !open.complete && document.getElementById('overall-coach').innerText.includes(`Waiting for a champion in ${notesList(names)}.`),
       consistency: !consistency.length || empty.some(({ st, owner }) => consistency.some(d => d.owner === owner && d.league === st.league && d.season === st.season))
     };
   });
   if (!rsoAwards.coach || rsoAwards.belts !== 3 || !rsoAwards.annual) failures.push(`RSO leagues in the all-league awards: ${JSON.stringify(rsoAwards)}`);
   if (!rsoAwards.empty || rsoAwards.bowl || rsoAwards.consistency) failures.push(`team without a point all season: ${JSON.stringify(rsoAwards)}`);
   // RSO saves its last playoff spots for the most points, so a champion's place in the standings isn't a playoff seed there
-  if (!/^9th place: Finished 9th in the standings and won the title • South Dakota Auction League \| #\d seed: /.test(rsoAwards.cinderella)) failures.push(`Cinderella 2022: ${rsoAwards.cinderella}`);
+  if (!/^9th place: Went [\d-]+ and won the title \| #\d seed: /.test(rsoAwards.cinderella)) failures.push(`Cinderella 2022: ${rsoAwards.cinderella}`);
   // One Cinderella a season across every league, whatever the league filter says: lowest seed, then worse record (2021), then fewer points (2025)
   const cinderella = await page.evaluate(() => {
     const wins = awardHistoryRows('cinderella', "Branden's League").filter(r => r.season >= 2021 && r.season <= 2025);

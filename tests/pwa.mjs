@@ -146,7 +146,7 @@ try {
   check(await note() === '', `a note without an update: "${await note()}"`);
   deploy++;
   await comeBack();
-  check(await waitForNote('site was updated'), 'no note after an update');
+  check(await waitForNote('site has been updated'), 'no note after an update');
   await page.locator('#app-note button').last().click();
 
   // The install offer: once from the page itself, always from the footer and the search box

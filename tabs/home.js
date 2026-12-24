@@ -39,7 +39,7 @@ function renderHome() {
         <section class="space-y-4">
             <div>
                 <h2 class="section-title">Leagues</h2>
-                <p class="section-sub">Pick a league for its standings, champions and records.</p>
+                <p class="section-sub">Pick a league for its standings, champions and records.${seasons.some(st => inPlayoffs(st) && homeGames(st).length) ? ' Percentages are the odds of winning this week.' : ''}</p>
             </div>
             <div id="dashboard-leagues-grid" class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">${seasons.map(homeLeagueHtml).join('')}</div>
         </section>

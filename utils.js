@@ -37,19 +37,6 @@ function isColumnHeaderRow(col0) {
 
 // ---- Moved from app.js (pure helpers: no DOM, no app.js state) ----
 
-function highlightTrend(btn) {
-    const card = btn.closest('[data-trend-league]');
-    const owner = btn.dataset.owner;
-    const on = card.dataset.hl !== owner;
-    card.dataset.hl = on ? owner : '';
-    card.querySelectorAll('polyline').forEach(pl => {
-        const me = pl.dataset.owner === owner;
-        pl.setAttribute('stroke-width', on && me ? '4' : '2');
-        pl.setAttribute('opacity', on && !me ? '0.2' : '1');
-    });
-    card.querySelectorAll('button[data-owner]').forEach(b => b.classList.toggle('bg-slate-800', on && b.dataset.owner === owner));
-}
-
 function powerMoveHtml(move, hasPrev) {
     if (!hasPrev || move === null) return '<span class="text-slate-500 text-xs font-bold w-8 text-center">—</span>';
     if (move > 0) return `<span class="text-emerald-400 text-xs font-bold w-8 text-center">▲${move}</span>`;

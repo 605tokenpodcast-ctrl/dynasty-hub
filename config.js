@@ -49,8 +49,6 @@ const FALLBACK_PLAYER_VALUES = {
 // Pick keys from FantasyCalc look like "2027 1st", "2027 1st (Mid)" or "2028 3rd (Early)"
 const PICK_KEY_RE = /^(20\d\d) (\d+)(?:st|nd|rd|th)(?: \((Early|Mid|Late)\))?$/;
 
-const TREND_COLORS = ['#3b82f6', '#f59e0b', '#10b981', '#ef4444', '#a855f7', '#06b6d4', '#f97316', '#84cc16', '#ec4899', '#eab308', '#14b8a6', '#94a3b8', '#6366f1', '#d946ef'];
-
 // Weekly power score, 0-100: each part is scaled within the league (best team = 1, worst = 0)
 const POWER_WEIGHTS = { allPlay: 0.30, ppg: 0.20, recent: 0.15, winPct: 0.15, value: 0.20 };
 

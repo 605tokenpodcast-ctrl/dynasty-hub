@@ -180,9 +180,20 @@ function openGame(league, season, week, owner) {
 function openTrade(idx) {
     const t = buildHubData().trades[idx];
     if (!t) return;
+    const grades = hubTradeGrades(t), h = tradeHeadlineGrade(grades), week = tradeWeek(t.row);
+    const pair = t.sides.length === 2 && tradePairList().find(p => p.trades.some(x => x.row === t.row));
     openPanel({
-        title: t.sides.map(sd => sd.owner).join(' and '),
-        sub: `${leagueLink(t.league, { cls: 'link' })} · ${shortDate(t.date)}`,
-        body: tradeCardHtml(t.row, t.league, tradeGradeCell(t.row, t.league, t.ts))
+        title: new Intl.ListFormat('en').format(t.sides.map(sd => sd.owner)),
+        sub: `${leagueLink(t.league, { cls: 'link' })} · ${shortDate(t.date)}${week ? ` · ${escHtml(week)}` : ''}`,
+        body: `
+            <div class="space-y-3">
+                ${formatTradeBreakdown(t.row[4], h ? h.g.sides.map(sd => sd.letter) : [])}
+                <p class="text-sm font-medium text-slate-100">${escHtml(tradeVerdict(grades))}</p>
+            </div>
+            ${tradeGradeCell(t.row, t.league, t.ts)}
+            ${panelLinks(pair ? { idx: pair.idx, a: pair.a, b: pair.b } : {}, [
+                pair && pair.trades.length > 1 && [`All ${pair.trades.length} of their trades`, 'openTradeModal(Number(this.dataset.idx))'],
+                pair && ['Their full rivalry', 'goToRivalry(this.dataset.a, this.dataset.b)'], ['How trade grades work', 'openTradeGradesHelp()']
+            ])}`
     });
 }

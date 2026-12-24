@@ -36,6 +36,8 @@ const SEARCH_SECTIONS = [
     ['drafts', 'drafts-skill', 'Best drafters', 'drafting skill leaderboard'],
     ['drafts', 'drafts-steals', 'Biggest steals and busts', 'best worst draft picks ever'],
     ['drafts', 'drafts-hit-rates', 'Rookie pick hit rates', 'busts hits'],
+    ['trades', 'trades-help', 'How trade grades work', 'deal grade outcome grade letters margin'],
+    ['synergy', 'trade-records', 'Trade records', 'best trader won lost fleeced'],
     ['playoffs', 'title-race', 'Title race replay', 'odds by week chart collapse comeback season'],
     ['awards', 'bench-points', 'Points left on the bench', 'most bench points benched players'],
     ['records', 'records-watch', 'Record watch', 'records in danger'],

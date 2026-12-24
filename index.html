@@ -431,55 +431,55 @@
                     <div class="page-head">
                         <div>
                             <h1 class="page-title">Trade Log</h1>
-                            <p class="page-sub">Every trade since 2015, graded twice: on the day it was made and by how it turned out.</p>
+                            <p class="page-sub">Every trade since 2015 and who got the better of it. Open one to see both of its grades: was it fair on the day, and how did it turn out?</p>
                         </div>
                         <div class="toolbar">
-                            <label class="field"><span>Search</span><input type="search" id="trade-search" placeholder="Player, manager or pick" oninput="filterTradesSoon()" autocomplete="off" class="control sm:w-64"></label>
-                            <button type="button" onclick="toggleLineageOnly()" id="lineage-filter-btn" aria-pressed="false" class="btn self-end">Only trades with drafted picks</button>
+                            <label class="field field-wide"><span>Search</span><input type="search" id="trade-search" placeholder="Player, manager or pick" oninput="filterTradesSoon()" autocomplete="off" class="control sm:w-64"></label>
+                            <label class="field"><span>League</span><select id="trades-league" onchange="filterTrades()" class="control"></select></label>
+                            <button type="button" onclick="toggleLineageOnly()" id="lineage-filter-btn" aria-pressed="false" class="btn self-end whitespace-normal px-3 text-[0.8125rem] leading-tight aria-pressed:border-transparent aria-pressed:bg-accent-strong aria-pressed:text-white sm:whitespace-nowrap sm:text-sm">Only trades with drafted picks</button>
                         </div>
                     </div>
-                    <details class="expander">
-                        <summary>How trade grades work</summary>
-                        <div class="expander-body">
-                            <p><strong class="text-slate-100">Deal grade: was it fair on the day?</strong> Each side's players and picks are valued on the date of the trade, using DynastyProcess values that go back to 2019. Picks count at the tier the original owner's record pointed to. One great player is worth more than several average ones that add up to the same value.</p>
-                            <p><strong class="text-slate-100">Outcome grade: how did it turn out?</strong> Points above replacement in the weeks the new players actually started, over three years. A trade of picks counts the first three seasons of the rookies taken with them, and a redraft trade counts that season. Trade value still on the team, playoff trips and titles count too. Until that time is up, the grade says it's in progress.</p>
-                            <p><strong class="text-slate-100">Reading a grade.</strong> Both grades are margins, like "won by 18%". Within 10%, both sides get a B. An A+ and an F take a split of about 85 to 15.</p>
-                        </div>
-                    </details>
-                    <div class="card overflow-hidden">
-                        <div class="overflow-x-auto">
-                            <table class="dt">
-                                <thead>
-                                    <tr>
-                                        <th>Date</th>
-                                        <th>League</th>
-                                        <th>Teams</th>
-                                        <th>What each side got</th>
-                                        <th>Grades</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="trades-table-body"></tbody>
-                            </table>
-                        </div>
-                        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line p-4">
-                            <p id="trades-count" class="text-sm text-slate-400"></p>
-                            <div class="flex flex-wrap gap-2">
-                                <button type="button" id="trades-more-btn" onclick="showMoreTrades()" class="btn btn-primary hidden">Show more</button>
-                                <button type="button" id="trades-all-btn" onclick="showAllTrades()" class="btn hidden">Show all</button>
-                            </div>
+                    <div class="space-y-3">
+                        <p id="trades-count" role="status" class="text-sm text-slate-400"></p>
+                        <div id="trades-list" class="divided"></div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" id="trades-more-btn" onclick="showMoreTrades()" class="btn">Show more</button>
+                            <button type="button" id="trades-all-btn" onclick="showAllTrades()" class="btn btn-quiet">Show all</button>
                         </div>
                     </div>
+                    <div id="trades-help"></div>
                 </div>
 
                 <!-- TRADE PARTNERS -->
-                <div id="tab-synergy" class="hidden space-y-6">
+                <div id="tab-synergy" class="hidden space-y-8">
                     <div class="page-head">
                         <div>
                             <h1 class="page-title">Trade Partners</h1>
-                            <p class="page-sub">Who trades with whom, and how those deals turned out.</p>
+                            <p class="page-sub">Who trades the most, with whom, and who comes out ahead.</p>
                         </div>
                     </div>
-                    <div class="card overflow-hidden"><div id="synergy-content"></div></div>
+                    <div id="trade-leaders" class="grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-4"></div>
+                    <section class="space-y-4">
+                        <div class="section-head">
+                            <div><h2 id="trade-pairs-title" class="section-title">Every pair</h2><p id="trade-pairs-note" class="section-sub"></p></div>
+                            <label class="field w-full sm:w-auto"><span>Manager</span><select id="trade-pairs-manager" onchange="drawTradePairs()" class="control"></select></label>
+                        </div>
+                        <div id="trade-pairs" onclick="event.target.closest('tr[data-row]')?.querySelector('[data-open]').click()" class="card overflow-hidden [&_tbody_tr:hover]:bg-raised/40 [&_tbody_tr]:cursor-pointer"></div>
+                    </section>
+                    <section class="space-y-4">
+                        <div class="section-head">
+                            <div><h2 class="section-title">Trade records</h2><p class="section-sub">Trades won, lost and even. Open a manager for their best and worst trade.</p></div>
+                        </div>
+                        <div id="trade-records" class="card overflow-hidden"></div>
+                        <details class="expander">
+                            <summary>How this is counted</summary>
+                            <div class="expander-body">
+                                <p>Whoever has the better grade wins the trade. That is the outcome grade, or the deal grade while there is no outcome to grade yet. Within 10%, a trade is even, and an even trade is half a win in the win percentage. The best trade record needs at least 10 graded trades.</p>
+                                <p>The biggest steal is the widest margin among trades whose outcome grade is final.</p>
+                                <button type="button" onclick="openTradeGradesHelp()" class="btn btn-sm">How trade grades work</button>
+                            </div>
+                        </details>
+                    </section>
                 </div>
 
                 <!-- DRAFT PICKS -->

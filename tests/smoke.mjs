@@ -75,13 +75,13 @@ try {
   });
   if (!split.weekly.cards || split.weekly.annual) failures.push(`Weekly Awards tab: ${split.weekly.cards} cards, annual content ${split.weekly.annual}`);
   if (!split.annualCards || split.weekSel) failures.push(`Annual Awards tab: ${split.annualCards} cards, week picker ${split.weekSel}`);
-  // Trade Partners pair modal shows a grade for every trade, like the Trade Log
+  // Trade Partners: a pair opens every trade between the two, each with both of its grades, like the Trade Log
   await page.evaluate(() => { switchTab('synergy'); openTradeModal(0); });
   const modal = await page.evaluate(() => {
-    const deals = document.querySelectorAll('#modal-body > div');
-    return { deals: deals.length, graded: [...deals].filter(d => /trade grade/i.test(d.innerText)).length };
+    const deals = [...document.querySelectorAll('#modal-body > div')];
+    return { count: Number(document.querySelector('#trade-pairs tbody .num').textContent), deals: deals.length, graded: deals.filter(d => /Deal grade.*Outcome grade/s.test(d.textContent)).length };
   });
-  if (!modal.deals || modal.graded !== modal.deals) failures.push(`trade partner modal graded ${modal.graded} of ${modal.deals} trades`);
+  if (!modal.count || modal.deals !== modal.count || modal.graded !== modal.count) failures.push(`the first pair has ${modal.count} trades, its panel shows ${modal.deals}, ${modal.graded} with grades`);
   await page.evaluate(() => closeTradeModal());
   // The Gazette still shows (as plain text) when the Markdown scripts from the CDN don't load
   const gazette = await page.evaluate(async () => {
@@ -381,7 +381,7 @@ try {
     if (document.querySelectorAll('#offseason-coaches button').length !== 2) off.push('the coach awards are missing');
     const moves = id => [...document.querySelectorAll(`#${id} .font-bold`)].map(e => parseFloat(e.textContent.replace(/[^\d.]/g, '')));
     ['offseason-risers', 'offseason-fallers'].forEach(id => { const v = moves(id); if (!v.length || v.some((x, i) => i && x > v[i - 1])) off.push(`${id} are not in order: ${v}`); });
-    if (document.querySelectorAll('#offseason-trades .text-accent.uppercase').length < 1) off.push('no trades');
+    if (!document.querySelector('#offseason-trades [data-open="league"]')) off.push('no trades');
     if (!/No dates yet/.test(text('offseason-countdown')) && !/On now|days/.test(text('offseason-drafts'))) off.push('the rookie drafts are missing');
     await loadDraftDates();
     renderCountdowns(state);

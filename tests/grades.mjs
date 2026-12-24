@@ -75,18 +75,34 @@ check('verdict even', run(`gradeVerdictText(${sidesEven})`), '⚖️ Even (±3%)
 check('verdict fleece', run(`gradeVerdictText(${sidesFleece})`), '🦈 A fleeced (won by 76%)');
 
 check('headline prefers a started outcome', run(`tradeHeadlineGrade({ deal: { status: "graded", sides: ${sidesEven} }, outcome: { status: "progress", empty: false, sides: ${sides18} } })`).kind, 'outcome');
-check('headline falls back to the deal', run(`tradeHeadlineGrade({ deal: { status: "graded", sides: ${sides18} }, outcome: { status: "na", reason: "Redraft league: dynasty values don't apply", sides: [] } })`).kind, 'deal');
-check('headline empty when neither has letters', run(`tradeHeadlineGrade({ deal: { status: "na", reason: "Before the value history starts (April 2019)" }, outcome: { status: "na", reason: "Not a two-sided trade", sides: [] } })`), null);
+check('headline falls back to the deal', run(`tradeHeadlineGrade({ deal: { status: "graded", sides: ${sides18} }, outcome: { status: "na", reason: "some lineups from those years are missing", sides: [] } })`).kind, 'deal');
+check('headline empty when neither has letters', run(`tradeHeadlineGrade({ deal: { status: "na", reason: "trade values only go back to April 2019" }, outcome: { status: "na", reason: "only one side of it is known", sides: [] } })`), null);
 check('kind label so far', run('headlineKindLabel({ kind: "outcome", progress: true })'), 'Outcome so far');
 check('kind label deal', run('headlineKindLabel({ kind: "deal", progress: false })'), 'Deal grade');
 check('kind label final', run('headlineKindLabel({ kind: "outcome", progress: false })'), 'Outcome grade');
 
 const textWin = run(`tradeGradeText({ deal: { status: "graded", sides: ${sides18} }, outcome: { status: "graded", sides: ${sidesFleece} } })`);
 check('grade text both graded', textWin, 'Deal: ✅ A won by 18% (A: B+, B: B-) · Outcome: 🦈 A fleeced (won by 76%) (A: A+, B: F)');
-const textNa = run('tradeGradeText({ deal: { status: "na", reason: "Before the value history starts (April 2019)" }, outcome: { status: "na", reason: "Redraft league: dynasty values don\'t apply", sides: [] } })');
-check('grade text n/a', textNa, "Deal: n/a (Before the value history starts (April 2019)) · Outcome: n/a (Redraft league: dynasty values don't apply)");
-check('grade text pending', run(`tradeGradeText({ deal: { status: "graded", sides: ${sides18} }, outcome: { status: "pending", reason: "Waiting for the rookie draft" } })`),
+const textNa = run('tradeGradeText({ deal: { status: "na", reason: "trade values only go back to April 2019" }, outcome: { status: "nodata", reason: "some lineups from those years are missing", sides: [] } })');
+check('grade text n/a', textNa, 'Deal: n/a (trade values only go back to April 2019) · Outcome: n/a (some lineups from those years are missing)');
+check('grade text pending', run(`tradeGradeText({ deal: { status: "graded", sides: ${sides18} }, outcome: { status: "pending" } })`),
   'Deal: ✅ A won by 18% (A: B+, B: B-) · Outcome: waiting for the rookie draft');
+
+// The same as a sentence for the page, and how one manager did over several trades
+const sentence = (kind, progress, sides) => run(`gradeSentence({ kind: "${kind}", progress: ${progress}, g: { sides: ${sides} } })`);
+check('sentence so far', sentence('outcome', true, sides18), 'A is ahead by 18% so far');
+check('sentence final', sentence('outcome', false, sides18), 'A won by 18%');
+check('sentence deal', sentence('deal', false, sides18), 'A won by 18% on the day');
+check('sentence even', sentence('outcome', true, sidesEven), 'An even trade so far');
+check('sentence fleece', sentence('outcome', false, sidesFleece), 'A fleeced B by 76%');
+check('sentence fleece so far', sentence('outcome', true, sidesFleece), 'A is fleecing B by 76% so far');
+check('verdict takes the headline', run(`tradeVerdict({ deal: { status: "graded", sides: ${sides18} }, outcome: { status: "pending" } })`), 'A won by 18% on the day');
+check('verdict with nothing earned yet', run('tradeVerdict({ deal: { status: "na" }, outcome: { status: "progress", empty: true, sides: [] } })'), 'Neither side has anything to show for it yet');
+check('verdict without a grade', run('tradeVerdict({ deal: { status: "na" }, outcome: { status: "nodata", sides: [] } })'), 'Not graded');
+run('var gradedTrade = outcome => { const row = []; tradeGradeCache.set(row, { deal: { status: "na" }, outcome }); return { row }; };');
+const three = `[gradedTrade({ status: "graded", sides: ${sides18} }), gradedTrade({ status: "progress", sides: ${sidesEven} }), gradedTrade({ status: "nodata", sides: [] })]`;
+check('record of the winner', run(`tradeRecordOf("A", ${three})`), { w: 1, l: 0, t: 1, open: 1 });
+check('record of the other side', run(`tradeRecordOf("B", ${three})`), { w: 0, l: 1, t: 1, open: 1 });
 
 check('highlights empty', run('pickTradeHighlights([])'), { best: null, worst: null });
 check('highlights one win is best', run('pickTradeHighlights([{ id: "w", margin: 0.18 }])').best.id, 'w');

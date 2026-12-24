@@ -320,7 +320,7 @@ function renderWeeklyPower() {
     }
 
     const leagues = Object.keys(globalMasterData).filter(k => Array.isArray(globalMasterData[k]))
-        .filter(l => selectedLeague === 'ALL' || l === selectedLeague);
+        .filter(l => (selectedLeague === 'ALL' || l === selectedLeague) && !isHistoryOnly(l));
     const results = leagues.map(weeklyPowerFor);
     weeklyPowerCache = {};
     results.forEach(r => { weeklyPowerCache[r.league] = r; });

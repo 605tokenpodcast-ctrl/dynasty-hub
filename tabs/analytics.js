@@ -225,7 +225,7 @@ function scatterSvg(points, xLabel, yLabel, fmtX, fmtY, quadrants) {
 
 function renderConsistency(league, season) {
     const s = season === 'ALL' ? String(seasonsFor(league)[0] || '') : season;
-    const teams = teamSeasonScores(league, s).filter(t => t.scores.length >= 3).map(t => ({ ...t, ...meanSd(t.scores) }));
+    const teams = teamSeasonScores(league, s).filter(t => t.scores.length >= 3 && t.scores.some(x => x > 0)).map(t => ({ ...t, ...meanSd(t.scores) }));
     const many = league === 'ALL';
     document.getElementById('consistency-title').innerText = `📏 Consistency (${s} regular season)`;
     document.getElementById('consistency-chart').innerHTML = scatterSvg(
@@ -259,6 +259,7 @@ function renderContenderMap(league) {
         });
     });
     const box = document.getElementById('contender-chart');
+    if (isHistoryOnly(league)) { box.innerHTML = historyOnlyNote(); return; }
     if (!Object.keys(playerMeta).length) {
         box.innerHTML = '<p class="text-xs text-slate-500">Player ages arrive with the next data sync (player_meta.json).</p>';
         return;
@@ -304,7 +305,7 @@ function renderLineupIQ(league, season) {
                     <td class="p-3 text-xs text-slate-300">${escHtml(r.mvpName)} <span class="text-slate-500">${r.mvpPts.toFixed(1)} pts (${pct1(r.mvpPts / (r.score || 1))} of team)</span></td>
                 </tr>`).join('')}
             </tbody>
-        </table>` : '<p class="text-xs text-slate-500 p-4">Lineup data arrives with the next data sync.</p>';
+        </table>` : isHistoryOnly(league) ? historyOnlyNote('p-4') : '<p class="text-xs text-slate-500 p-4">Lineup data arrives with the next data sync.</p>';
 }
 
 // --- ANALYTICS: BEST-BALL WHAT IF ---
@@ -355,6 +356,7 @@ function bestBallTable(league, season) {
 function renderBestBall(league, season) {
     const box = document.getElementById('best-ball');
     if (!box) return;
+    if (isHistoryOnly(league)) { box.innerHTML = historyOnlyNote(); return; }
     if (season === 'ALL') { box.innerHTML = '<p class="text-xs text-slate-500">Pick a season to see the best-ball standings.</p>'; return; }
     const leagues = Object.keys(globalMasterData).filter(k => Array.isArray(globalMasterData[k]) && !isAwardExcluded(k))
         .filter(l => league === 'ALL' || l === league);
@@ -420,5 +422,5 @@ function renderPickupReport(league, season) {
                     <td class="p-3 font-mono">${r.adds} / ${tradesBy[`${r.owner}||${r.league}`] || 0}</td>
                 </tr>`).join('')}
             </tbody>
-        </table>` : '<p class="text-xs text-slate-500 p-4">Waiver data arrives with the next data sync.</p>';
+        </table>` : isHistoryOnly(league) ? historyOnlyNote('p-4') : '<p class="text-xs text-slate-500 p-4">Waiver data arrives with the next data sync.</p>';
 }

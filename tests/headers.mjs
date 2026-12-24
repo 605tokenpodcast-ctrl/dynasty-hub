@@ -1,4 +1,4 @@
-// Column-header row check (no browser needed). Every section in sleeper_leagues_master.json starts with a
+// Column-header row check (no browser needed). Every section in sleeper_leagues_master.json and rso_history.json starts with a
 // column-header row ("Season | Week | Matchup ID | ...", "Team / Manager | Record | ...", "Week | Team / Manager | ...").
 // Parsers skip it with isColumnHeaderRow(col0) from utils.js. If that misses a header, the header leaks in as
 // data: e.g. a fake "Season" game made matchupCurrentSeason() return "Season" and emptied Playoff Odds.
@@ -25,7 +25,7 @@ for (const d of ['2026', '2015', 'Week 1', 'Week 17', 'Current Season', 'League 
 }
 
 // Every section of the real data
-const master = JSON.parse(readFileSync(join(ROOT, 'sleeper_leagues_master.json'), 'utf8'));
+const master = Object.assign({}, ...['sleeper_leagues_master.json', 'rso_history.json'].map(f => JSON.parse(readFileSync(join(ROOT, f), 'utf8'))));
 let headers = 0, dataRows = 0;
 for (const [league, rows] of Object.entries(master)) {
   if (!Array.isArray(rows)) continue;

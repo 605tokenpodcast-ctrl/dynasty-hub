@@ -141,6 +141,7 @@ function buildStaticSummary() {
             if (section === 'trades' && r[3] && r[4]) trades.push(r);
         });
         lines.push(`## ${p.name}`);
+        if (isHistoryOnly(p.name)) lines.push(`Reality Sports Online league: only scores and standings here, through ${leagueProfile(p.name)['Results Through']}. No rosters, trades or live scores.`);
         if (current.length) lines.push('Current records: ' + current.join('; '));
         // The JSON is not in date order, so sort before picking the newest
         const recent = trades.sort((a, b) => tradeTimestamp(b) - tradeTimestamp(a)).slice(0, 8)
@@ -261,6 +262,7 @@ function chatAwardLines() {
             const a = pick(annualAwards(lg, season), annual, 1);
             if (a.length) lines.push(`${season}${seasonOf(lg, season).complete ? '' : ' (in progress)'}: ${a.join(' || ')}`);
         });
+        if (isHistoryOnly(lg)) return; // no weekly awards, to keep the context small
         const current = seasons[seasons.length - 1];
         const weeks = [...new Set(hub.games.filter(g => g.league === lg && g.season === current).map(g => g.weekNum))].sort((a, b) => a - b);
         weeks.forEach(w => {

@@ -198,6 +198,13 @@ function averagesBefore(league, season, week) {
     return out;
 }
 
+// A team without a point in any of its games this season (3+): nobody is running it
+function neverScored(league, season, owner) {
+    const scores = buildHubData().games.filter(g => g.league === league && g.season === season)
+        .flatMap(g => (g.t1 === owner ? [g.s1] : g.t2 === owner ? [g.s2] : []));
+    return scores.length >= 3 && scores.every(s => !s);
+}
+
 function weeklyAwards(league, season, week) {
     const hub = buildHubData();
     const leagues = [...new Set(hub.games.filter(g => g.season === season && g.weekNum === week && (league === 'ALL' || g.league === league)).map(g => g.league))];
@@ -209,10 +216,10 @@ function weeklyAwards(league, season, week) {
             { owner: g.t2, score: g.s2, opp: g.t1, oppScore: g.s1, g }]);
         if (sides.length < 4) return;
         const byScore = [...sides].sort((a, b) => b.score - a.score);
-        const n = byScore.length;
         const vs = x => `${x.score.toFixed(2)}–${x.oppScore.toFixed(2)} vs ${x.opp} • ${lg}`;
         A.belt.push({ name: byScore[0].owner, value: `${byScore[0].score.toFixed(2)} pts`, detail: vs(byScore[0]), sort: byScore[0].score });
-        A.toilet.push({ name: byScore[n - 1].owner, value: `${byScore[n - 1].score.toFixed(2)} pts`, detail: vs(byScore[n - 1]), sort: -byScore[n - 1].score });
+        const low = byScore.filter(x => x.score > 0 || !neverScored(lg, season, x.owner)).pop();
+        A.toilet.push({ name: low.owner, value: `${low.score.toFixed(2)} pts`, detail: vs(low), sort: -low.score });
         if (byScore[1].score < byScore[1].oppScore) A.robbed.push({ name: byScore[1].owner, value: `${byScore[1].score.toFixed(2)} (L)`, detail: `2nd-highest score of the week • ${vs(byScore[1])}`, sort: byScore[1].score });
         byScore.slice(-3).filter(x => x.score > x.oppScore).forEach(x => A.lucky.push({ name: x.owner, value: `${x.score.toFixed(2)} (W)`, detail: `Bottom-3 score, still won • ${vs(x)}`, sort: -x.score }));
         const avg = averagesBefore(lg, season, week);
@@ -247,10 +254,12 @@ function weeklyAwardCards(league, season, week) {
         awardCard('🥷', 'Robbed', 'Second-highest score of the week, and still lost', A.robbed, '', 'Nobody got robbed this week.'),
         awardCard('🍀', 'Lucky Win', 'Won with a bottom-three score', A.lucky, '', 'No lucky wins this week.'),
         awardCard('😱', 'Upset of the Week', 'Beat a team that came in averaging more points', A.upset, '', 'No upsets this week (or it is week 1).'),
-        awardCard('💪', 'One-Man Army', 'Biggest share of a team score from one player', A.army, lineupNote),
-        awardCard('🧠', 'Perfect Lineup', 'Started the best possible lineup', A.perfect, lineupNote),
-        awardCard('🤡', 'Lineup Blunder', 'Lost, but the best lineup on the roster would have won', A.blunder, lineupNote),
-        awardCard('🎣', 'Waiver Hero', 'Best game from a player picked up this season', A.hero, 'Needs the waiver data from the sync.')
+        ...(isHistoryOnly(league) ? [] : [ // from lineups and pickups
+            awardCard('💪', 'One-Man Army', 'Biggest share of a team score from one player', A.army, lineupNote),
+            awardCard('🧠', 'Perfect Lineup', 'Started the best possible lineup', A.perfect, lineupNote),
+            awardCard('🤡', 'Lineup Blunder', 'Lost, but the best lineup on the roster would have won', A.blunder, lineupNote),
+            awardCard('🎣', 'Waiver Hero', 'Best game from a player picked up this season', A.hero, 'Needs the waiver data from the sync.')
+        ])
     ];
 }
 
@@ -275,8 +284,11 @@ function annualAwards(league, season) {
             if (mine < theirs) A.fraud.push({ name: top.owner, value: `${top.w}-${top.l} → out`, detail: `#1 seed, lost first playoff game ${mine.toFixed(2)}–${theirs.toFixed(2)} to ${opp} • ${lg}`, sort: top.w });
         }
         if (st.champ && st.teams[st.champ]) {
-            const seed = st.teams[st.champ].seed;
-            A.cinderella.push({ name: st.champ, value: `#${seed} seed`, detail: `Won the title from the #${seed} seed • ${lg}`, sort: seed });
+            const seed = st.teams[st.champ].seed, place = ordinalSuffix(seed);
+            // RSO saves its last playoff spots for the most points, so there a team's place isn't its playoff seed
+            A.cinderella.push({ name: st.champ, sort: seed, ...(isHistoryOnly(lg)
+                ? { value: `${place} place`, detail: `Finished ${place} in the standings and won the title • ${lg}` }
+                : { value: `#${seed} seed`, detail: `Won the title from the #${seed} seed • ${lg}` }) });
         }
         const cursed = [...teams].sort((a, b) => b.pa - a.pa)[0];
         if (cursed && cursed.pa) A.cursed.push({ name: cursed.owner, value: `${cursed.pa.toFixed(1)} PA`, detail: `Most points scored against • ${lg}`, sort: cursed.pa / Math.max(1, cursed.scores.length) });
@@ -336,11 +348,13 @@ function annualAwardCards(league, season) {
         awardCard('🎯', 'Most Cursed', 'Most points scored against', A.cursed),
         awardCard('📈', 'Most Improved', 'Biggest jump in win % from last season', A.improved, '', 'Needs 8+ games this season and last.'),
         awardCard('😐', 'Mr. Average', 'Closest to .500 and the league median points', A.average),
-        awardCard('🤝', 'Trade Baron', 'Most trades made (net grade margin in the detail)', A.baron),
-        awardCard('🧠', 'Coach of the Year', 'Best Lineup IQ: actual points over best possible', A.coach, 'Needs the weekly lineup data from the sync.'),
-        awardCard('🌟', 'Season MVP', 'Most starting points by one player for one team', A.mvp, 'Needs the weekly lineup data from the sync.'),
-        awardCard('🎣', 'Waiver Wizard', 'Most starting points from pickups', A.wizard, 'Needs the waiver data from the sync.'),
-        awardCard('💸', 'Big Spender', 'Most FAAB spent', A.spender, 'Needs the waiver data from the sync.'),
+        ...(isHistoryOnly(league) ? [] : [ // from trades, lineups and pickups
+            awardCard('🤝', 'Trade Baron', 'Most trades made (net grade margin in the detail)', A.baron),
+            awardCard('🧠', 'Coach of the Year', 'Best Lineup IQ: actual points over best possible', A.coach, 'Needs the weekly lineup data from the sync.'),
+            awardCard('🌟', 'Season MVP', 'Most starting points by one player for one team', A.mvp, 'Needs the weekly lineup data from the sync.'),
+            awardCard('🎣', 'Waiver Wizard', 'Most starting points from pickups', A.wizard, 'Needs the waiver data from the sync.'),
+            awardCard('💸', 'Big Spender', 'Most FAAB spent', A.spender, 'Needs the waiver data from the sync.')
+        ]),
         overallCoachCard(season),
         overallCoachCard(season, 'regular')
     ];
@@ -411,7 +425,8 @@ function overallCoachStandings(season, mode = 'overall') {
             });
         });
     });
-    const complete = sts.length > 0 && sts.every(st => mode === 'regular' ? regularSeasonDone(st) : st.complete);
+    const waiting = sts.filter(st => !(mode === 'regular' ? regularSeasonDone(st) : st.complete)).map(st => st.league);
+    const complete = sts.length > 0 && !waiting.length;
     const avg = (list, k) => list.reduce((a, x) => a + x[k], 0) / list.length;
     const rows = Object.entries(per).filter(([, list]) => list.length >= minLeagues).map(([owner, list]) => {
         const titles = W.title ? list.filter(x => x.champ).length : 0;
@@ -425,7 +440,7 @@ function overallCoachStandings(season, mode = 'overall') {
             score: record + points + playoffs + titles * W.title
         };
     }).sort((a, b) => b.score - a.score || b.titles - a.titles || b.playoffCount - a.playoffCount || (b.w - b.l) - (a.w - a.l));
-    return { season, mode, complete, leagues: sts.length, minLeagues, rows };
+    return { season, mode, complete, waiting, leagues: sts.length, minLeagues, rows };
 }
 
 function overallCoachDetail(r, mode = 'overall') {
@@ -523,7 +538,9 @@ function careerAwardCards(league) {
         awardCard('💩', 'Sacko Collector', 'Most career last-place finishes', A.sackos),
         awardCard('🪦', 'Most Cursed Career', 'Most career points scored against', A.cursed),
         awardCard('🏟️', 'Iron Man', 'Most league-seasons played', A.iron),
-        awardCard('🦈', 'Trade Shark', 'Best average outcome-grade margin on finished trades (3+); deal margin breaks ties', A.shark),
-        awardCard('🧠', 'Hall of Fame Coach', 'Best career Lineup IQ (20+ weeks)', A.hof, 'Needs the weekly lineup data from the sync.')
+        ...(isHistoryOnly(league) ? [] : [ // from trades and lineups
+            awardCard('🦈', 'Trade Shark', 'Best average outcome-grade margin on finished trades (3+); deal margin breaks ties', A.shark),
+            awardCard('🧠', 'Hall of Fame Coach', 'Best career Lineup IQ (20+ weeks)', A.hof, 'Needs the weekly lineup data from the sync.')
+        ])
     ];
 }

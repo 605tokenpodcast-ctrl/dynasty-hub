@@ -344,28 +344,35 @@
                 </div>
 
                 <!-- HEAD-TO-HEAD -->
-                <div id="tab-h2h" class="hidden space-y-6">
-                    <div class="page-head">
-                        <div>
-                            <h1 class="page-title">Head-to-Head</h1>
-                            <p class="page-sub">Pick two managers to see their record, playoff meetings, biggest wins and every trade between them.</p>
-                        </div>
-                    </div>
-                    <div class="card card-pad space-y-4">
-                        <div class="grid grid-cols-[1fr_auto_1fr] items-end gap-2 sm:gap-4">
-                            <label class="field"><span>Manager A</span><select id="h2h-mgr-1" onchange="calculateH2H()" class="control"></select></label>
-                            <button type="button" onclick="swapH2HManagers()" title="Swap the managers" aria-label="Swap the managers" class="btn btn-icon"><svg class="icon" aria-hidden="true"><use href="#i-swap"></use></svg></button>
-                            <label class="field"><span>Manager B</span><select id="h2h-mgr-2" onchange="calculateH2H()" class="control"></select></label>
+                <div id="tab-h2h" class="hidden space-y-8">
+                    <div class="space-y-4">
+                        <div class="page-head">
+                            <div>
+                                <h1 class="page-title">Head-to-Head</h1>
+                                <p class="page-sub">Every game and trade between two managers.</p>
+                            </div>
+                            <div class="toolbar">
+                                <label class="field"><span>Manager</span><select id="h2h-mgr-1" onchange="calculateH2H()" class="control"></select></label>
+                                <label class="field"><span>Against</span><select id="h2h-mgr-2" onchange="calculateH2H()" class="control"></select></label>
+                            </div>
                         </div>
                         <div id="rival-strip"></div>
                     </div>
-                    <div id="h2h-results-box" class="space-y-6"></div>
-                    <section id="h2h-career-card" class="card card-pad space-y-3">
+                    <div id="h2h-results-box" class="space-y-8"></div>
+                    <section id="h2h-career-card" class="space-y-4">
                         <div>
                             <h2 class="section-title">Career comparison</h2>
-                            <p class="section-sub">Everything each manager has done in every league. The better number in each row is green.</p>
+                            <p id="h2h-career-sub" class="section-sub"></p>
                         </div>
                         <div id="h2h-career-box"></div>
+                        <details class="expander">
+                            <summary>What counts in each number</summary>
+                            <div class="expander-body">
+                                <p>The regular-season record, points per game and #1 seeds cover every league. The playoff record leaves out consolation games. The highest score can come from any game.</p>
+                                <p>An Elo rating goes up with every win and down with every loss, by more when the result is a surprise. Everyone starts at 1,500, and each new season moves everyone a quarter of the way back to it.</p>
+                                <p>A Title Belt defense is a game the league's belt holder didn't lose. Trade value today adds up every player and pick a manager holds now, in all of their leagues.</p>
+                            </div>
+                        </details>
                     </section>
                 </div>
 
@@ -385,18 +392,21 @@
                 </div>
 
                 <!-- PLAYER JOURNEY -->
-                <div id="tab-journey" class="hidden space-y-6">
-                    <div class="page-head">
-                        <div>
-                            <h1 class="page-title">Player Journey</h1>
-                            <p class="page-sub">Every team that drafted, traded for, picked up, dropped or started a player since 2015.</p>
+                <div id="tab-journey" class="hidden space-y-8">
+                    <div class="space-y-5">
+                        <div class="page-head">
+                            <div>
+                                <h1 class="page-title">Player Journey</h1>
+                                <p class="page-sub">Every team a player has been on: who drafted, traded, started and dropped them, and the points they scored.</p>
+                            </div>
                         </div>
-                        <div class="toolbar">
-                            <label class="field"><span>Player</span><input type="search" id="journey-search" list="journey-names" placeholder="Type a player's name" oninput="renderPlayerJourney()" autocomplete="off" class="control sm:w-72"></label>
-                            <datalist id="journey-names"></datalist>
-                        </div>
+                        <form onsubmit="openJourneyMatch(); return false" role="search" class="relative max-w-xl">
+                            <label for="journey-search" class="sr-only">Player</label>
+                            <svg class="icon pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true"><use href="#i-search"></use></svg>
+                            <input type="search" id="journey-search" placeholder="Type a player's name" oninput="renderPlayerJourney()" onfocus="this.select()" autocomplete="off" enterkeyhint="search" class="control h-12 pl-11 sm:h-12 sm:text-base">
+                        </form>
                     </div>
-                    <div id="journey-content"></div>
+                    <div id="journey-content" class="space-y-8"></div>
                 </div>
 
                 <!-- PLAYER EXPOSURE -->

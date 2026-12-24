@@ -157,7 +157,7 @@ try {
   const extras = await page.evaluate(async () => {
     const wait = () => new Promise(r => setTimeout(r, 300));
     switchTab('h2h'); await wait();
-    const career = document.querySelectorAll('#h2h-career-box > div').length;
+    const career = document.querySelectorAll('#h2h-career-box [data-compare]').length;
     switchTab('analytics'); await wait();
     const bestBall = document.querySelectorAll('#best-ball h4').length;
     const table = bestBallTable(Object.keys(globalMasterData).find(k => Array.isArray(globalMasterData[k]) && !hasNoBench(k) && !isAwardExcluded(k)),
@@ -180,7 +180,11 @@ try {
       goToRivalry(a, b);
       const games = pairGames(a, b), s = seriesSummary(games), deals = tradesBetween(a, b);
       for (let i = 0; i < 50 && !(document.getElementById('rivalry-trade-tally') || {}).textContent?.includes('won'); i++) await new Promise(r => setTimeout(r, 100));
-      const count = id => document.querySelectorAll(`#${id} > div`).length;
+      const count = id => { // every row, also the ones behind "Show all"
+        const more = document.querySelector(`#${id} [data-rows][aria-expanded="false"]`);
+        if (more) more.click();
+        return document.querySelectorAll(`#${id} tr[data-row]`).length;
+      };
       const got = { wins: [...document.querySelectorAll('#rivalry-hero .text-5xl')].map(e => +e.textContent), log: count('rivalry-log'), playoffs: count('rivalry-playoffs'), bars: document.querySelectorAll('#rivalry-chart path').length,
         trades: +(document.getElementById('rivalry-trades').textContent.match(/between them \((\d+)\)/) || [])[1] || 0 };
       const want = { wins: [s.w, s.l], log: games.length, playoffs: games.filter(g => g.playoff).length, bars: games.length, trades: deals };

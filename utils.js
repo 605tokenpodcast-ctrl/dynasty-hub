@@ -382,6 +382,18 @@ function seriesSummary(games) {
     return s;
 }
 
+// The one lineup change that would have added the most points, bench player for a starter at the same position (so
+// it was always allowed): { in, out, gain }, or null when no bench player outscored a starter at their position
+function bestBenchSwap(starters, bench) {
+    let best = null;
+    bench.forEach(b => starters.forEach(st => {
+        if (b.pos !== st.pos || !b.pos || /flex/i.test(b.pos)) return; // FLEX: the real position wasn't saved
+        const gain = b.pts - st.pts;
+        if (gain > 0 && (!best || gain > best.gain)) best = { in: b, out: st, gain };
+    }));
+    return best;
+}
+
 // Text as search compares it: no accents, case or punctuation ("Ja'Marr Chase" -> "jamarr chase")
 function searchKey(s) {
     return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')

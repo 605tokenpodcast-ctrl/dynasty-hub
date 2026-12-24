@@ -501,8 +501,14 @@
                             <option value="ALL">All Leagues</option>
                         </select>
                     </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="spotlight(document.getElementById('records-watch'))" class="bg-slate-900 border border-slate-700 hover:border-accent rounded-full px-3 py-1.5 text-xs font-semibold text-slate-200">👀 Record Watch</button>
+                        <button type="button" onclick="spotlight(document.getElementById('records-grid'))" class="bg-slate-900 border border-slate-700 hover:border-accent rounded-full px-3 py-1.5 text-xs font-semibold text-slate-200">🏅 The records</button>
+                        <button type="button" onclick="spotlight(document.getElementById('bench-regret'))" class="bg-slate-900 border border-slate-700 hover:border-accent rounded-full px-3 py-1.5 text-xs font-semibold text-slate-200">😱 Bench Regret Hall</button>
+                    </div>
                     <div id="records-watch"></div>
                     <div id="records-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+                    <div id="bench-regret" class="space-y-4 rounded-xl"></div>
                 </div>
 
                 <!-- TAB 7: DRAFT PICK INVENTORY MATRIX -->
@@ -842,6 +848,7 @@
     <script src="tabs/draft-picks-matrix.js?v=20261224a"></script>
     <script src="tabs/player-journey.js?v=20261224a"></script>
     <script src="tabs/records.js?v=20261224a"></script>
+    <script src="tabs/bench-regret.js?v=20261224a"></script>
     <script src="tabs/season-review.js?v=20261224a"></script>
     <script src="tabs/awards-center.js?v=20261224a"></script>
     <script src="tabs/season-wrapped.js?v=20261224a"></script>

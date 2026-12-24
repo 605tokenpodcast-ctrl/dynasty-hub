@@ -193,6 +193,29 @@ try {
     return off;
   });
   if (rivalry.length) failures.push(`rivalry page: ${rivalry.join('; ')}`);
+  // Bench Regret Hall: every loss listed really had the points on the bench, and the league filter and no-bench note work
+  const regret = await page.evaluate(async () => {
+    const off = [], wait = () => new Promise(r => setTimeout(r, 200));
+    const sel = document.getElementById('records-league-filter'), box = document.getElementById('bench-regret');
+    switchTab('records'); sel.value = 'ALL'; renderRecords(); await wait();
+    const losses = playoffLosses(), regrets = losses.filter(x => x.regret);
+    // Every bracket loss in a league with a bench has its lineup saved
+    const expected = allGamesData().games.filter(g => g.playoffCounts && g.s1 !== g.s2 && !hasNoBench(g.league)).length;
+    if (losses.length !== expected) off.push(`${losses.length} of ${expected} playoff losses have a lineup`);
+    regrets.forEach(x => {
+      if (!(x.score < x.target && x.target < x.optimal)) off.push(`${x.loser} ${x.season} ${x.week}: ${x.score}, ${x.target}, best ${x.optimal}`);
+      if (x.oneSwap && !(x.score + x.swap.gain > x.target && x.swap.in.pos === x.swap.out.pos)) off.push(`${x.loser} ${x.season} ${x.week}: the swap doesn't win it`);
+    });
+    if (!regrets.length || !box.textContent.includes(`of ${losses.length}`)) off.push('the totals are missing');
+    setRegretView('all');
+    const before = document.querySelectorAll('#regret-list > div').length;
+    showMoreRegrets();
+    if (document.querySelectorAll('#regret-list > div').length <= before) off.push('Show more adds nothing');
+    const noBench = [...sel.options].map(o => o.value).find(v => v !== 'ALL' && hasNoBench(v));
+    if (noBench) { sel.value = noBench; renderRecords(); await wait(); if (!/has no bench/.test(box.textContent)) off.push(`${noBench} shows bench regrets`); }
+    return off.slice(0, 5);
+  });
+  if (regret.length) failures.push(`Bench Regret Hall: ${regret.join('; ')}`);
   // Search box: finds managers, players, leagues, pages and rivalries, and picking a result opens the right place
   const search = await page.evaluate(async () => {
     const off = [];

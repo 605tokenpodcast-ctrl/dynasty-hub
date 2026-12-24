@@ -403,4 +403,8 @@ function renderRecords() {
             .map(p => ({ name: `${p.a} vs ${p.b}`, value: `${p.aw + p.bw} games`, detail: `Series: ${p.a} ${p.aw}-${p.bw} ${p.b}` }))));
 
     grid.innerHTML = cards.join('');
+    // The Bench Regret Hall needs every saved lineup, so it follows once the records are on screen
+    regretsShown = REGRETS_PAGE_SIZE;
+    regretView = 'titles';
+    setTimeout(renderBenchRegret, 30);
 }

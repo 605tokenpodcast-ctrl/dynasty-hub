@@ -68,6 +68,15 @@ const DEFAULT_LEAGUE_RULES = { type: 'dynasty', playoff_start_week: { '0': 15 },
 // Every league plays its championship in week 17; week 18 is unused.
 const LAST_PLAYOFF_WEEK = 17;
 
+// NFL dates for the offseason countdowns: { draft: first day, city, kickoff }. A date that isn't listed is estimated
+// and shown as "expected" (nflDate in utils.js), so this only needs a line once the NFL announces the real one.
+const NFL_DATES = {
+    2027: { draft: '2027-04-29', city: 'Washington, D.C.' }
+};
+
+// The offseason home page starts this many days after the title games even if a result is still missing somewhere
+const OFFSEASON_GRACE_DAYS = 4;
+
 // A team scoring less than this was abandoned (or is a data gap): its games still count, but not as blowouts
 const ABANDONED_SCORE = 20;
 

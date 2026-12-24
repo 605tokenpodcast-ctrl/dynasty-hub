@@ -287,6 +287,47 @@ try {
     return off;
   });
   if (search.length) failures.push(`search: ${search.join('; ')}`);
+  // Offseason home: on once the title games are in, off at kickoff, and right about champions, drafts, values and trades
+  const spring = await browser.newPage();
+  spring.on('pageerror', e => failures.push(`offseason page error: ${e.message}`));
+  await spring.route(/^https?:\/\/(?!localhost)/, r => r.abort());
+  await spring.goto(`${base}?offseason=1`);
+  await spring.waitForFunction(() => /[▲▼]/.test((document.getElementById('offseason-movers') || {}).textContent) && !/Grading/.test(document.getElementById('offseason-trades').textContent), null, { timeout: 30000 });
+  const year = await spring.evaluate(() => currentOffseasonYear(offseasonState()));
+  const soon = Date.now() + 10 * 86400000;
+  await spring.route('https://api.sleeper.app/v1/league/*/drafts', (r, req) => r.fulfill({ json: [
+    { season: String(year), status: 'pre_draft', start_time: req.url().includes('1388685966092296192') ? soon : null },
+    { season: String(year - 1), status: 'complete', start_time: Date.UTC(year - 1, 4, 3, 23) }] }));
+  const offseason = await spring.evaluate(async year => {
+    const off = [], state = offseasonState(), text = id => document.getElementById(id).textContent, box = document.getElementById('offseason-home');
+    const played = Object.values(buildHubData().seasons).filter(st => st.ranked.some(t => t.w + t.l > 0)), season = Math.max(...played.map(st => st.season));
+    const on = now => { const s = offseasonState(now); return s.on && !s.preview && s.season === season; };
+    if (!on(nflWeekSunday(season, 17) + 5 * 86400000)) off.push('not on after the title games');
+    if (on(nflDate(season + 1, 'kickoff').ts + 1)) off.push('still on after the next kickoff');
+    if (played.some(st => st.season === season && !st.complete) && on(nflWeekSunday(season, 17) - 86400000)) off.push('on before the title games');
+    const champs = played.filter(st => st.season === state.season);
+    const cards = [...document.querySelectorAll('#offseason-champs > div')];
+    if (cards.length !== champs.length) off.push(`${cards.length} champion cards for ${champs.length} leagues`);
+    champs.filter(st => st.champ).forEach(st => { if (!cards.some(c => c.textContent.includes(st.league) && c.textContent.includes(st.champ))) off.push(`${st.league}: ${st.champ} is missing`); });
+    if (document.querySelectorAll('#offseason-coaches button').length !== 2) off.push('the coach awards are missing');
+    const moves = id => [...document.querySelectorAll(`#${id} .font-bold`)].map(e => parseFloat(e.textContent.replace(/[^\d.]/g, '')));
+    ['offseason-risers', 'offseason-fallers'].forEach(id => { const v = moves(id); if (!v.length || v.some((x, i) => i && x > v[i - 1])) off.push(`${id} are not in order: ${v}`); });
+    if (document.querySelectorAll('#offseason-trades .text-accent.uppercase').length < 1) off.push('no trades');
+    if (!/No dates yet/.test(text('offseason-countdown')) && !/On now|days/.test(text('offseason-drafts'))) off.push('the rookie drafts are missing');
+    await loadDraftDates();
+    renderCountdowns(state);
+    const andys = [...document.querySelectorAll('#offseason-drafts > div')].map(e => e.textContent).find(t => t.includes('Andys league')) || '';
+    if (!leagueRules('Andys league').rookie_draft_date && !/✅/.test(andys) && !/10\s*days/.test(andys)) off.push(`a draft in 10 days shows "${andys.replace(/\s+/g, ' ').trim()}"`);
+    if (!/No date yet\. Last one: May 3, |✅/.test(text('offseason-drafts'))) off.push('a league without a date does not show its last draft');
+    if (/\bundefined\b|\bNaN\b|Invalid Date/.test(box.innerText)) off.push('it shows undefined, NaN or Invalid Date');
+    if (window.__xss) off.push('an unescaped team name ran script');
+    const button = cards.map(c => c.querySelector('button')).find(Boolean), league = button.dataset.league;
+    button.click();
+    if (currentActiveTab !== 'playoffs' || document.getElementById('playoffs-league').value !== league || document.getElementById('race-season').value !== String(state.season)) off.push(`"How it was won" opened ${currentActiveTab}`);
+    return off;
+  }, year);
+  if (offseason.length) failures.push(`offseason home: ${offseason.join('; ')}`);
+  await spring.close();
   // The home-screen manifest and its icons exist
   const manifest = await page.evaluate(async () => {
     const r = await fetch('manifest.json');

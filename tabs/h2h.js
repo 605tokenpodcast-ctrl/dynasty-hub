@@ -412,7 +412,7 @@ function renderRivalryTrades(a, b, all = false) {
     box.innerHTML = rivalryCard(`🤝 Every trade between them${trades.length ? ` (${trades.length})` : ''}`, '', !trades.length
         ? '<p class="text-sm text-slate-400">They have never made a trade with each other.</p>'
         : `<p id="rivalry-trade-tally" class="text-sm text-slate-300">Adding up who won...</p>
-           <div class="space-y-4 divide-y divide-slate-800">${shown.map(t => { const g = hubTradeGrades(t); return tradeCardHtml(t.row, t.league, dealGradeHtml(g.deal) + outcomeGradeHtml(g.outcome)); }).join('')}</div>
+           <div class="space-y-4 divide-y divide-slate-700">${shown.map(t => { const g = hubTradeGrades(t); return tradeCardHtml(t.row, t.league, dealGradeHtml(g.deal) + outcomeGradeHtml(g.outcome)); }).join('')}</div>
            ${shown.length < trades.length ? `<button type="button" onclick="renderRivalryTrades(document.getElementById('h2h-mgr-1').value, document.getElementById('h2h-mgr-2').value, true)" class="w-full bg-slate-900 border border-slate-700 hover:border-accent rounded-lg px-3 py-2 text-xs font-semibold text-slate-200">Show all ${trades.length} trades</button>` : ''}`);
     if (trades.length) tallyRivalryTrades(a, b, trades);
 }

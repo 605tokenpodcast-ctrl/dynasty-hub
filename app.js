@@ -374,7 +374,7 @@ window.addEventListener('DOMContentLoaded', async () => {
         // Tabs whose content is built the first time they are opened instead of all at page load.
         // A tab's dropdowns re-render it directly, so each one only needs building once per data load.
         // --- TAB REGISTRY: tab id -> renderer (lazy, rendered once on first visit) ---
-        // dashboard -> renderTrophyRoom / renderDashboardLeagues / renderSackoWall / renderTitleBelt
+        // dashboard -> renderOffseasonHome (offseason only) / renderTrophyRoom / renderDashboardLeagues / renderSackoWall / renderTitleBelt
         // power -> renderPowerRankings (value rankings, weekly power, value trend)   owners -> renderOwners
         // exposure -> renderPlayerExposure   awards -> renderWeeklyAwards   luck -> renderLuckIndex
         // records -> renderRecords   picks -> renderDraftPicksMatrix + renderDraftOrder   drafts -> renderDraftHistory
@@ -383,6 +383,7 @@ window.addEventListener('DOMContentLoaded', async () => {
         const TAB_RENDERERS = {
             dashboard: () => {
                 const names = Object.keys(globalMasterData).filter(k => Array.isArray(globalMasterData[k]));
+                renderOffseasonHome();
                 renderTrophyRoom(names);
                 renderDashboardLeagues(names);
                 renderSackoWall();

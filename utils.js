@@ -506,6 +506,41 @@ function simulateBracket(field, play, thirdGame) {
     return { champ: alive[0], ru, third };
 }
 
+// "2027-05-08" or "2027-05-08 19:00" on a Central time clock, as a timestamp (a date alone counts as noon)
+function centralTime(text) {
+    const m = String(text || '').trim().match(/^(\d{4})-(\d\d?)-(\d\d?)(?:[ T](\d\d?):(\d\d))?$/);
+    if (!m) return null;
+    const wall = Date.UTC(+m[1], m[2] - 1, +m[3], +(m[4] ?? 12), +(m[5] ?? 0));
+    const shown = Date.parse(new Date(wall).toLocaleString('sv-SE', { timeZone: 'America/Chicago' }).replace(' ', 'T') + 'Z');
+    return wall + (wall - shown);
+}
+
+// Whole days from now until a moment, both on the Central time calendar (0 = today, negative = past)
+function daysUntil(ts, now = Date.now()) {
+    const day = t => Date.parse(new Date(t).toLocaleDateString('sv-SE', { timeZone: 'America/Chicago' })) / 86400000;
+    return day(ts) - day(now);
+}
+
+// First day of the NFL Draft ('draft') or the NFL season ('kickoff') in a year: { ts, expected, city }. Dates come from
+// NFL_DATES in config.js; otherwise the usual ones: the Thursday between April 23 and 29, and the Thursday after Labor Day.
+function nflDate(year, what) {
+    const known = NFL_DATES[year] || {};
+    if (known[what]) return { ts: centralTime(known[what]), expected: false, city: what === 'draft' ? known.city || '' : '' };
+    const first = (month, from, weekday) => { let d = from; while (new Date(Date.UTC(year, month, d)).getUTCDay() !== weekday) d++; return d; };
+    const day = what === 'draft' ? `04-${first(3, 23, 4)}` : `09-${String(first(8, 1, 1) + 3).padStart(2, '0')}`;
+    return { ts: centralTime(`${year}-${day}`), expected: true, city: '' };
+}
+
+// How much every team's value moved between two saved days: [{ league, owner, then, now, diff, pct }], biggest gain
+// (as a share of what the team was worth) first. days: value_history.json's "days"
+function valueMovers(days, from, to, leagues) {
+    const total = (day, league, owner) => { const v = ((days[day] || {})[league] || {})[owner]; return v ? v[0] + v[1] : 0; };
+    return leagues.flatMap(league => Object.keys((days[to] || {})[league] || {}).map(owner => {
+        const then = total(from, league, owner), now = total(to, league, owner);
+        return { league, owner, then, now, diff: now - then, pct: then ? (now - then) / then : 0 };
+    })).filter(m => m.then > 0 && m.now > 0).sort((a, b) => b.pct - a.pct);
+}
+
 // A small seeded random number generator (mulberry32): the same seed always gives the same numbers from 0 to 1
 function seededRandom(seed) {
     let a = seed >>> 0;

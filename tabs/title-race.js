@@ -155,6 +155,14 @@ function raceOrder(k) {
     }).map(x => x.owner);
 }
 
+// Opens one season's race (from the champions on the offseason home page)
+function goToRace(league, season) {
+    pickOption('playoffs-league', league);
+    race.want = String(season);
+    switchTab('playoffs');
+    spotlight(document.getElementById('title-race'));
+}
+
 // Fills the card for the league picked at the top of the tab. The simulations take a moment, so they run after the
 // page has had a chance to show the rest.
 function renderTitleRace() {

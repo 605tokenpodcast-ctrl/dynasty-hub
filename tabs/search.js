@@ -17,6 +17,7 @@ const SEARCH_TAB_WORDS = {
 
 // Sections inside a tab that people look for by name: [tab, element to scroll to, label, extra words]
 const SEARCH_SECTIONS = [
+    ['dashboard', 'offseason-home', '🏖️ Offseason Home', 'countdown rookie draft date nfl draft kickoff champions risers fallers latest trades'],
     ['dashboard', 'title-belt-grid', '🥊 The Title Belt', 'lineal belt holder defenses'],
     ['dashboard', 'sacko-wall', '💩 Sacko Hall of Shame', 'last place'],
     ['awardcenter', 'overall-coach', '🧠 Overall Best Coach', 'coach of the year award formula'],
@@ -78,7 +79,7 @@ function searchIndex() {
     });
     const nav = [...document.querySelectorAll('#main-nav button[id^="nav-"]')].map(b => ({ tab: b.id.slice(4), label: b.textContent.trim() }));
     const pages = nav.map(n => ({ ...n, el: '', key: searchKey(n.label), words: searchKey(SEARCH_TAB_WORDS[n.tab]) }))
-        .concat(SEARCH_SECTIONS.map(([tab, el, label, words]) => ({ tab, el, label, key: searchKey(label), words: searchKey(words), under: (nav.find(n => n.tab === tab) || {}).label })));
+        .concat(SEARCH_SECTIONS.filter(([, el]) => el !== 'offseason-home' || offseasonState().on).map(([tab, el, label, words]) => ({ tab, el, label, key: searchKey(label), words: searchKey(words), under: (nav.find(n => n.tab === tab) || {}).label })));
     return (searchIndexCache = { managers, players, leagues, pages, history: false });
 }
 

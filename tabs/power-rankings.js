@@ -32,17 +32,24 @@ function renderPowerRankings() {
 let valueHistory = null;
 // TREND_COLORS: moved to config.js
 
+// The saved days, read the first time something needs them (also by the offseason home page)
+async function loadValueHistory() {
+    if (valueHistory) return valueHistory;
+    try {
+        const r = await fetch('value_history.json');
+        if (r.ok) valueHistory = (await r.json()).days || {};
+    } catch (e) { /* no connection: asked for again next time */ }
+    return valueHistory || {};
+}
+
 async function renderValueTrend() {
     const container = document.getElementById('power-rankings-container');
     if (!valueHistory) {
         container.innerHTML = '<p class="text-sm text-slate-400">Loading value history…</p>';
-        try {
-            const r = await fetch('value_history.json');
-            valueHistory = r.ok ? ((await r.json()).days || {}) : {};
-        } catch (e) { valueHistory = {}; }
+        await loadValueHistory();
         if (document.getElementById('power-mode').value !== 'trend') return;
     }
-    const days = Object.keys(valueHistory).sort();
+    const days = Object.keys(valueHistory || {}).sort();
     if (days.length < 2) {
         container.innerHTML = '<p class="text-sm text-slate-400">Not enough history yet: the chart fills in as the daily sync saves each day\'s values.</p>';
         return;

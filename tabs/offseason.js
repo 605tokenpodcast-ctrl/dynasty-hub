@@ -103,6 +103,7 @@ function coachCard(season, mode) {
             <span class="block text-xs text-slate-400 font-semibold">${M.icon} ${M.title}${S.complete ? '' : ' (so far)'}</span>
             <span class="block font-extrabold text-white text-lg">${escHtml(top.owner)} <span class="text-sm font-semibold text-slate-400">${top.score.toFixed(1)}</span></span>
             <span class="block text-xs text-slate-300">${escHtml(overallCoachDetail(top, mode))}${S.rows[1] ? ` <span class="text-slate-400">• 2nd: ${escHtml(S.rows[1].owner)}</span>` : ''}</span>
+            ${S.complete ? '' : `<span class="block text-xs text-amber-300">Waiting for the results of ${escHtml(S.waiting.join(', '))}</span>`}
         </button>`;
 }
 

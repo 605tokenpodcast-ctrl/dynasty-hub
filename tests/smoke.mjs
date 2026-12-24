@@ -231,7 +231,8 @@ try {
     }
     const ready = async () => { for (let i = 0; i < 100 && !document.querySelector('#race-list button'); i++) await wait(50); };
     const league = document.getElementById('playoffs-league').options[0].value;
-    const st = Object.values(buildHubData().seasons).filter(x => x.league === league && x.complete).sort((a, b) => b.season - a.season)[0];
+    // The newest finished season before the current one: only an older season is named in the page link
+    const st = Object.values(buildHubData().seasons).filter(x => x.league === league && x.complete && String(x.season) !== matchupCurrentSeason()).sort((a, b) => b.season - a.season)[0];
     switchTab('dashboard');
     history.pushState({}, '', `?tab=playoffs&league=${encodeURIComponent(league)}&season=${st.season}`);
     dispatchEvent(new PopStateEvent('popstate'));
@@ -301,11 +302,16 @@ try {
     { season: String(year - 1), status: 'complete', start_time: Date.UTC(year - 1, 4, 3, 23) }] }));
   const offseason = await spring.evaluate(async year => {
     const off = [], state = offseasonState(), text = id => document.getElementById(id).textContent, box = document.getElementById('offseason-home');
-    const played = Object.values(buildHubData().seasons).filter(st => st.ranked.some(t => t.w + t.l > 0)), season = Math.max(...played.map(st => st.season));
+    // RSO leagues: their results are added by hand, so they never hold the page back and only show up with a champion
+    const played = Object.values(buildHubData().seasons).filter(st => st.ranked.some(t => t.w + t.l > 0) && (st.champ || !isHistoryOnly(st.league))), season = Math.max(...played.map(st => st.season));
     const on = now => { const s = offseasonState(now); return s.on && !s.preview && s.season === season; };
     if (!on(nflWeekSunday(season, 17) + 5 * 86400000)) off.push('not on after the title games');
     if (on(nflDate(season + 1, 'kickoff').ts + 1)) off.push('still on after the next kickoff');
     if (played.some(st => st.season === season && !st.complete) && on(nflWeekSunday(season, 17) - 86400000)) off.push('on before the title games');
+    const synced = played.filter(st => st.season === season && !isHistoryOnly(st.league)), saved = synced.map(st => st.complete);
+    synced.forEach(st => { st.complete = true; });
+    if (!on(nflWeekSunday(season, 17))) off.push('not on once every synced league has its champion');
+    synced.forEach((st, i) => { st.complete = saved[i]; });
     const champs = played.filter(st => st.season === state.season);
     const cards = [...document.querySelectorAll('#offseason-champs > div')];
     if (cards.length !== champs.length) off.push(`${cards.length} champion cards for ${champs.length} leagues`);

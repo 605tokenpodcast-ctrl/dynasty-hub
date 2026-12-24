@@ -166,9 +166,11 @@ function goToMatchups(owner) {
     window.scrollTo(0, 0);
 }
 
+// On the manager's newest season: someone who left has nothing to show for this one
 function goToWrapped(owner) {
     ensureTabRendered('wrapped');
     pickOption('wrapped-manager', owner);
+    pickOption('wrapped-season', String(Math.max(...searchIndex().managers[owner].seasons)));
     renderWrapped();
     switchTab('wrapped');
     window.scrollTo(0, 0);

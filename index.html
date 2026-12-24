@@ -395,6 +395,7 @@
                         <div>
                             <h2 class="text-2xl font-bold">🗓️ Annual Awards</h2>
                             <p class="text-slate-400 text-sm">Season awards for every league, the cross-league coach awards and career awards. Click a card for the full top list.</p>
+                            <button type="button" onclick="jumpToAwardHistory()" class="mt-1 text-xs font-bold text-accent hover:underline">📜 Award History: see who won each award every year</button>
                         </div>
                         <div class="flex flex-wrap gap-2">
                             <select id="awardcenter-league" onchange="onAwardsLeagueChange()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-accent focus:outline-none"><option value="ALL">All Leagues</option></select>
@@ -404,6 +405,14 @@
                     <section class="space-y-3">
                         <h3 id="annual-awards-title" class="text-lg font-bold text-slate-200">🗓️ Annual Awards</h3>
                         <div id="annual-awards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                    </section>
+                    <section id="award-history" class="scroll-mt-48 bg-cardbg border border-slate-700 rounded-xl p-4 sm:p-5 space-y-3">
+                        <div class="flex flex-wrap items-center gap-2 justify-between">
+                            <h3 class="text-lg font-bold text-slate-200">📜 Award History</h3>
+                            <select id="award-history-pick" onchange="renderAwardHistory()" aria-label="Award" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-accent focus:outline-none"></select>
+                        </div>
+                        <p id="award-history-note" class="text-xs text-slate-400">Pick an award to see who won it every season.</p>
+                        <div id="award-history-list" class="space-y-3"></div>
                     </section>
                     <section id="overall-coach" class="bg-cardbg border border-amber-500/30 rounded-xl p-4 sm:p-5 space-y-4"></section>
                     <section id="regular-coach" class="bg-cardbg border border-slate-700 rounded-xl p-4 sm:p-5 space-y-4"></section>
@@ -828,6 +837,7 @@
     <script src="tabs/records.js?v=20261224a"></script>
     <script src="tabs/season-review.js?v=20261224a"></script>
     <script src="tabs/awards-center.js?v=20261224a"></script>
+    <script src="tabs/award-history.js?v=20261224a"></script>
     <script src="tabs/season-wrapped.js?v=20261224a"></script>
     <script src="tabs/playoff-odds.js?v=20261224a"></script>
     <script src="tabs/analytics.js?v=20261224a"></script>

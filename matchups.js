@@ -341,7 +341,7 @@ function showMatchupNote(text) {
 
 // --- The page ---
 const MATCHUPS_FIRST = 12; // Nail-Biters: this many games of a regular season week, with a button for the rest
-const MATCHUPS_GRID = 'grid grid-cols-1 gap-4 has-[details[open]]:items-start md:grid-cols-2 xl:grid-cols-3';
+const MATCHUPS_GRID = 'grid grid-cols-1 gap-4 has-[details[open]]:items-start md:grid-cols-2 min-[1366px]:grid-cols-3'; // 3 from where the longest names fit
 const CONSOLATION = 'Consolation game';
 const MATCHUP_ROUNDS = ['Championship', 'Semifinal', 'Quarterfinal', 'First round', '3rd place game', '', CONSOLATION]; // what matters most first
 let matchupAuto = '';    // the manager (or Nail-Biters) the page picked by itself, until someone picks another
@@ -643,7 +643,7 @@ function matchupSeasonsHtml({ g, sides }) {
     ].filter(Boolean);
     return !rows.length ? '' : `
         <table class="w-full table-fixed text-left">
-            <thead><tr><td class="w-20 pb-1 pl-0 align-bottom text-slate-400">This season</td>${sides.map(s => `<th scope="col" class="break-words pb-1 pl-0 pr-2 align-bottom font-semibold text-slate-200">${escHtml(s.owner)}</th>`).join('')}</tr></thead>
+            <thead><tr><td class="w-20 pb-1 pl-0 align-bottom text-slate-400">This season</td>${sides.map(s => `<th scope="col" class="break-words pb-1 pl-0 pr-2 align-bottom font-semibold text-slate-200 max-[379px]:text-xs">${escHtml(s.owner)}</th>`).join('')}</tr></thead>
             <tbody>${rows.map(([label, cell]) => `<tr class="align-top"><th scope="row" class="px-0 py-0.5 font-normal text-slate-400">${label}</th>${sides.map(s => `<td class="break-words py-0.5 pl-0 pr-2 tabular-nums text-slate-300">${cell(s)}</td>`).join('')}</tr>`).join('')}</tbody>
         </table>`;
 }

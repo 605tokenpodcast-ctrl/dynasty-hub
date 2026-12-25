@@ -106,7 +106,7 @@ function rankCard({ emoji, title, blurb, entries, kind, idx, empty = 'Not enough
             <p class="rank-value">${entryValue(top)}</p>
             <div class="rank-lead">
                 <p class="break-words"><span class="relative z-10">${entryName(top)}</span></p>
-                <p class="note text-pretty">${detailHtml(top.detail)}</p>
+                <p class="note">${detailHtml(top.detail)}</p>
             </div>
             ${icon('right', 'rank-open text-accent')}
             ${rest.length ? `<ol class="rank-rest">${rest.map((e, i) => `

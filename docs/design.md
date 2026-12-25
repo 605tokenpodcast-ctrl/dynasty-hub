@@ -44,6 +44,7 @@ and write class names out in full: Tailwind only finds whole names (`'text-' + c
 
 - Quiet text is never dimmer than `text-slate-400`, and text is never smaller than `text-xs` (12px). `.note` (13px) is the normal size for details. `tests/layout.mjs` checks both.
 - Color says something or isn't there. One color for one meaning: gold is titles, green is good, red is bad, blue is a link. Always with a word or a sign, never color alone.
+- Text never leaves a single word on its last line (`text-wrap: pretty`, on the whole page).
 - `font-display` is for headings and big single numbers. Numbers in columns get `tabular-nums` (`.num` in tables does it).
 - No gradients, glows, colored card backgrounds, thick colored borders or ALL CAPS.
 
@@ -86,6 +87,10 @@ they are given; anything called `html`, `body`, `value`, `note` or `label` is ma
 a phone. `detail` adds more to an opened row: that is the place for a breakdown. Put `value` on every column worth sorting,
 and `first` on anything longer than about 12 rows. Put the table in a `.card overflow-hidden` without padding.
 
+`from` goes by the width of the screen, not of the box. A laptop has the menu on the left, so two boxes next to each other
+at 1280px are narrower than one on a tablet, and the details panel is never wider than 512px. In those, put a status under
+the name instead of in a column. A manager name can be 115px wide ("MassiveLegend62"), and shouldn't break.
+
 A table or list in the details panel needs an `id` of its own, with the league in it for example. Otherwise Back shows the
 rows of whatever used the same `id` last.
 
@@ -106,7 +111,7 @@ Never hide what a page is for behind a tap, and never put something in a `title`
 
 ## Phones first
 
-- Design for 390px wide, check 360px, then use the extra room. Nothing scrolls sideways except a `.seg` or `.pill-row`.
+- Design for 390px wide, check 360px, then use the extra room and check 1280px (a laptop). Nothing scrolls sideways except a `.seg` or `.pill-row`.
 - Things to tap are at least 36px high, 44px for main controls (`.btn` and `.control` already are). Text fields use at least 16px text, or iPhones zoom in.
 - No boxes that scroll inside the page: use `moreList`, `first` or an `expander`.
 - "Pick" or "open", not "click", "tap" or "hover".

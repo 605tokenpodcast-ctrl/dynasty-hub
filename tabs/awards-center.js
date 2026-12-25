@@ -117,7 +117,7 @@ function renderCoachSection(boxId, season, mode) {
         ${S.rows.length ? `<div class="card overflow-hidden">${dataTable({
             id: boxId, rows: S.rows, rank: true, first: 5, noun: 'coaches', detail: r => coachScoreHtml(r, season, M.weights),
             cols: [
-                { label: 'Coach', html: (r, i) => `${S.complete && !i ? `<span aria-hidden="true">${M.icon}</span> ` : ''}${managerLink(r.owner)}<span class="note block text-pretty">${detailHtml(overallCoachDetail(r, mode))}</span>` },
+                { label: 'Coach', html: (r, i) => `${S.complete && !i ? `<span aria-hidden="true">${M.icon}</span> ` : ''}${managerLink(r.owner)}<span class="note block">${detailHtml(overallCoachDetail(r, mode))}</span>` },
                 part('Standings', 'record', M.weights.record), part('Points', 'points', M.weights.points),
                 ...(mode === 'regular' ? [] : [
                     part('Playoffs', 'playoffs', M.weights.playoffs),
@@ -161,7 +161,7 @@ function pastCoachesHtml(boxId, mode) {
             <button type="button" onclick="showAwardSeason(${season}, '${boxId}')" class="name-link w-11 shrink-0 tabular-nums">${season}</button>
             <div class="min-w-0 flex-1">
                 <p>${managerLink(row.owner)}</p>
-                <p class="note text-pretty">${detailHtml(overallCoachDetail(row, mode))}${runnerUp ? `. Runner-up: ${escHtml(runnerUp.owner)}, ${runnerUp.score.toFixed(1)}` : ''}</p>
+                <p class="note">${detailHtml(overallCoachDetail(row, mode))}${runnerUp ? `. Runner-up: ${escHtml(runnerUp.owner)}, ${runnerUp.score.toFixed(1)}` : ''}</p>
             </div>
             <span class="font-semibold tabular-nums text-white">${row.score.toFixed(1)}</span>
         </li>`).join('')}</ul>`) : '';

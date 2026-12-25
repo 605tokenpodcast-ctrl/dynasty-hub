@@ -88,10 +88,9 @@ function openLeague(league) {
         body: `
             ${panelSection(`${st.season} standings`, `<div class="card overflow-hidden">${dataTable({
                 id: `panel-standings-${league}`, rank: true, rows: st.ranked, cols: [
-                    { label: 'Team', html: t => `${teamLink(league, st.season, t.owner)}<span class="note block sm:hidden">${teamFinish(st, t.owner).text}</span>` },
+                    { label: 'Team', html: t => `${teamLink(league, st.season, t.owner)}<span class="note block">${teamFinish(st, t.owner).text}</span>` },
                     { label: 'Record', num: true, html: teamRecord },
-                    { label: 'Points', num: true, html: t => Math.round(t.pf).toLocaleString() },
-                    { label: 'Status', from: 'sm', fold: false, html: t => finishTag(st, t.owner) }
+                    { label: 'Points', num: true, html: t => Math.round(t.pf).toLocaleString() }
                 ]
             })}</div>`, 'Pick a team to see its season week by week.')}
             ${panelSection('Champions', champs.length ? moreList(`panel-champs-${league}`, champs, x => `

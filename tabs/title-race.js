@@ -207,8 +207,8 @@ function setRaceMode(mode) {
             <button type="button" onclick="showRaceStory(${i})" class="card card-link flex flex-col px-4 py-3 text-left">
                 <span class="eyebrow">${x.title}</span><span class="mt-1 text-sm leading-relaxed text-slate-300">${x.text}</span>
             </button>`).join('')}</div>` : ''}
-        <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
-            <div id="race-card" class="card card-pad min-w-0 space-y-3 lg:col-span-2">
+        <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_max(20.5rem,33%)]">
+            <div id="race-card" class="card card-pad min-w-0 space-y-3">
                 <div id="race-legend" class="flex flex-wrap gap-x-4 gap-y-1.5 text-sm"></div>
                 <div id="race-chart" class="min-w-0"></div>
                 <div class="flex items-center gap-4">

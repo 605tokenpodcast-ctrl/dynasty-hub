@@ -31,7 +31,7 @@ function renderTrophyRoom() {
     document.getElementById('trophy-ranking').innerHTML = !rows.length ? emptyNote('No finished seasons yet.') : `
         <div class="card overflow-hidden">
             <div class="flex items-center gap-2 border-b border-line px-4 py-2.5 text-xs font-medium text-slate-400 sm:gap-3">
-                <span class="min-w-0 flex-1 pl-7 sm:pl-8">Manager</span><span class="w-9 text-right">Titles</span><span class="w-7 text-right">2nd</span><span class="w-7 text-right">3rd</span><span class="w-5"></span>
+                <span class="min-w-0 flex-1 pl-7 sm:pl-8">Manager</span><span class="w-8 text-right">Titles</span><span class="w-6 text-right">2nd</span><span class="w-6 text-right">3rd</span><span class="w-5"></span>
             </div>
             <div id="trophy-room-grid" class="divided">${rows.map((r, i) => `<div class="${i < TROPHY_ROWS ? '' : 'hidden'}">${trophyRow(r, place(r), rows[0].champ.length)}</div>`).join('')}</div>
             ${rows.length > TROPHY_ROWS ? `<div class="border-t border-line px-4 py-3"><button type="button" onclick="toggleTrophyRows(this)" aria-expanded="false" class="btn btn-sm">Show all ${rows.length} managers</button></div>` : ''}
@@ -47,10 +47,10 @@ function trophyRow(r, place, most) {
             <summary class="flex items-center gap-2 px-4 py-3 text-sm text-slate-200 sm:gap-3 lg:py-4 hover:bg-raised/40 group-open:bg-raised/40">
                 <span class="min-w-0 flex-1 break-words">${managerLink(r.owner)}</span>
                 <span class="order-first w-5 shrink-0 text-right text-sm font-semibold tabular-nums text-slate-400">${place}</span>
-                <span class="hidden w-1/4 sm:block">${meter(r.champ.length / most, 'bg-amber-300')}</span>
-                ${count('Titles', r.champ, 'w-9 font-semibold')}
-                ${count('2nd', r.runner, 'w-7')}
-                ${count('3rd', r.third, 'w-7')}
+                <span class="hidden w-1/5 sm:block">${meter(r.champ.length / most, 'bg-amber-300')}</span>
+                ${count('Titles', r.champ, 'w-8 font-semibold')}
+                ${count('2nd', r.runner, 'w-6')}
+                ${count('3rd', r.third, 'w-6')}
                 ${icon('down', 'w-5 text-slate-400 group-open:rotate-180')}
             </summary>
             <div class="grid gap-x-8 gap-y-4 bg-raised/40 px-4 pb-4 pt-1 sm:grid-cols-3 lg:grid-cols-1">

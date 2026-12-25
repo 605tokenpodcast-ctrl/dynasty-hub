@@ -18,7 +18,7 @@ jobs:
       - name: Rewrite the articles, one league at a time
         env:
           ADMIN_KEY: ${{ secrets.BOT_ADMIN_KEY }}
-          ONLY: '["Roundhouse"]'
+          ONLY: '["Dante''s league", "Andys league", "Hail Mary Jane Congregation", "Fish''s League", "All Flex Zone", "Branden''s League"]'
         run: |
           cat > rewrite.mjs <<'JS'
           const BOT = 'https://dynasty-league-bot.605tokenpodcast.workers.dev';

@@ -112,7 +112,6 @@ window.addEventListener('DOMContentLoaded', async () => {
             if (open === was) return;
             document.getElementById('nav-backdrop').hidden = !open;
             document.getElementById('page').inert = open; // the page behind it can't be reached
-            document.documentElement.classList.toggle('overflow-hidden', open); // or scrolled
             const toggles = ['nav-toggle', 'nav-toggle-phone'].map(id => document.getElementById(id));
             toggles.forEach(btn => btn.setAttribute('aria-expanded', String(open)));
             if (open) {

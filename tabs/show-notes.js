@@ -288,6 +288,7 @@ function renderShowNotes() {
     body.innerHTML = sections.length
         ? sections.map((s, i) => notesSectionHtml(i, s.title, s.lines)).join('')
         : emptyNote('Nothing to talk about yet for this week.');
+    body.scrollTop = 0; // another week starts at its top
 
     // The Gazette's lead for the week, added to each league as it arrives
     if (!week) return;

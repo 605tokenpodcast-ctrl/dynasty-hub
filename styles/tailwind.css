@@ -32,7 +32,9 @@
 [hidden] { display: none !important; }
 html { scrollbar-gutter: stable; scrollbar-color: #33425f transparent; }
 @media (min-width: 640px) { html { scroll-padding-top: 5.5rem; } } /* clear of the header, which stays on screen there */
-html:has(dialog[open]) { overflow: hidden; } /* the page behind a panel doesn't scroll */
+/* The page behind whatever is open doesn't scroll. [class~='hidden']: a rule with .hidden in it would also go wherever @apply hidden is */
+html:has(dialog[open], #main-nav.open, #search-modal:not([class~='hidden'])) { overflow: hidden; }
+@media (max-width: 639px) { html:has(#chat-panel:not([class~='hidden'])) { overflow: hidden; } }
 button, a, summary, select, label { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 2px solid #6ba6ff; outline-offset: 2px; }
 [tabindex='-1']:focus-visible { outline: none; } /* a title or section that only marks where a keyboard carries on */
@@ -267,5 +269,6 @@ body.broadcast-mode main {
 #chat-messages p { margin-bottom: 0.5rem; }
 #chat-messages p:last-child { margin-bottom: 0; }
 #chat-messages ul, #chat-messages ol { margin: 0.4rem 0 0.5rem 1.25rem; list-style-type: disc; }
+#chat-messages ol { list-style-type: decimal; }
 
 @tailwind utilities;

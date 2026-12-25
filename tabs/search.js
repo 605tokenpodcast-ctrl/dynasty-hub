@@ -419,9 +419,9 @@ function onSearchKey(e) {
 
 // Phones: keep the whole panel above the on-screen keyboard
 function fitSearchPanel() {
-    const panel = document.getElementById('search-panel');
-    const room = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-    if (panel) panel.style.maxHeight = `${Math.max(240, Math.min(room - 24, 640))}px`;
+    const panel = document.getElementById('search-panel'), room = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    panel.parentElement.style.paddingTop = room < 500 ? '0.75rem' : ''; // a phone held sideways
+    panel.style.maxHeight = `${Math.max(160, Math.min(room - panel.offsetTop - 12, 640))}px`;
 }
 
 // "/" or Ctrl+K opens the box from anywhere that isn't already a text field

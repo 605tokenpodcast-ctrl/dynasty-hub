@@ -52,8 +52,14 @@ function addChatBubble(role, text) {
         : 'mr-4 rounded-xl border border-line bg-well px-3.5 py-2.5 text-slate-200';
     el.innerHTML = role === 'user' ? chatEscape(text).replace(/\n/g, '<br>') : chatFormat(text);
     box.appendChild(el);
-    box.scrollTop = box.scrollHeight;
+    showChatBubble(el);
     return el;
+}
+
+// Scrolls to the newest message. It starts at its first line when it's longer than the window
+function showChatBubble(el) {
+    const box = el.parentElement;
+    box.scrollTop = el.offsetTop - box.offsetTop - 16;
 }
 
 let releaseChatBack = null; // Android's back button closes the chat
@@ -62,6 +68,7 @@ function toggleChat() {
     const panel = document.getElementById('chat-panel'), opening = panel.classList.contains('hidden');
     panel.classList.toggle('hidden', !opening);
     panel.classList.toggle('flex', opening);
+    document.getElementById('chat-backdrop').hidden = !opening;
     if (!opening) {
         releaseChatBack();
         if (chatOpener) chatOpener.focus({ preventScroll: true });
@@ -75,11 +82,14 @@ function toggleChat() {
     document.getElementById(matchMedia('(pointer: coarse)').matches ? 'chat-title' : 'chat-input').focus();
 }
 
-// Phones: the chat stays above the on-screen keyboard
+// The chat stays above an on-screen keyboard. On a phone it's a sheet that covers most of the screen
 function fitChatPanel() {
-    const panel = document.getElementById('chat-panel'), view = window.visualViewport, phone = window.innerWidth < 640 && view;
+    const panel = document.getElementById('chat-panel'), view = window.visualViewport;
+    if (!view) return;
+    const keyboard = Math.max(0, Math.round(window.innerHeight - view.height - view.offsetTop)), phone = window.innerWidth < 640;
+    panel.style.bottom = phone || keyboard ? `${keyboard}px` : '';
     panel.style.height = phone ? `${Math.round(view.height * 0.94)}px` : '';
-    panel.style.bottom = phone ? `${Math.max(0, Math.round(window.innerHeight - view.height - view.offsetTop))}px` : '';
+    panel.style.maxHeight = !phone && keyboard ? `${Math.round(view.height)}px` : '';
 }
 
 function initChatUi() {
@@ -106,9 +116,9 @@ function initChatUi() {
         'Roast the unluckiest manager',
         'Who has the best trophy case?'
     ];
-    document.getElementById('chat-chips').innerHTML = chips.map(c =>
-        `<button type="button" onclick="sendChat(this.innerText)" class="rounded-full border border-line bg-well px-3 py-1.5 text-left text-[0.8125rem] text-slate-200 transition-colors hover:border-slate-500 hover:text-white">${c}</button>`
-    ).join('');
+    document.getElementById('chat-messages').insertAdjacentHTML('beforeend', `<div id="chat-chips" class="flex flex-wrap gap-2">${chips.map(c =>
+        `<button type="button" onclick="sendChat(this.innerText)" class="rounded-full border border-line bg-raised px-3 py-2 text-left text-[0.8125rem] leading-snug text-slate-200 transition-colors hover:border-slate-500 hover:text-white">${c}</button>`
+    ).join('')}</div>`);
 }
 
 async function chatFetchJson(url) {
@@ -521,7 +531,8 @@ async function sendChat(presetText) {
 
     chatBusy = true;
     input.value = '';
-    document.getElementById('chat-chips').innerHTML = '';
+    const chips = document.getElementById('chat-chips');
+    if (chips) chips.remove();
     addChatBubble('user', text);
     chatHistory.push({ role: 'user', content: text });
     const pending = addChatBubble('bot', 'Pulling up the receipts…');
@@ -544,7 +555,6 @@ async function sendChat(presetText) {
         chatHistory.pop(); // let them retry the same question
     } finally {
         chatBusy = false;
-        const box = document.getElementById('chat-messages');
-        box.scrollTop = box.scrollHeight;
+        showChatBubble(pending);
     }
 }

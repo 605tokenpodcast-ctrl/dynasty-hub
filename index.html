@@ -845,8 +845,9 @@
         <div id="notes-body" class="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 text-sm sm:p-6"></div>
     </dialog>
 
-    <!-- TRASH TALK BOT (chat.js) -->
-    <section id="chat-panel" aria-label="Trash Talk Bot" class="hide-on-broadcast fixed inset-x-0 bottom-0 z-50 hidden h-[92vh] flex-col overflow-hidden rounded-t-2xl border border-line bg-cardbg shadow-2xl sm:inset-x-auto sm:bottom-4 sm:right-4 sm:h-[38rem] sm:max-h-[calc(100vh-6rem)] sm:w-[26rem] sm:rounded-xl">
+    <!-- TRASH TALK BOT (chat.js): a sheet on a phone, a window in the corner elsewhere -->
+    <div id="chat-backdrop" onclick="toggleChat()" class="hide-on-broadcast fixed inset-0 z-50 bg-slate-950/70 sm:hidden" hidden></div>
+    <section id="chat-panel" aria-label="Trash Talk Bot" class="hide-on-broadcast fixed inset-x-0 bottom-0 z-50 hidden h-[92vh] flex-col overflow-hidden rounded-t-2xl border border-line bg-cardbg shadow-2xl sm:inset-x-auto sm:bottom-4 sm:right-4 sm:h-[38rem] sm:max-h-[calc(100vh-2rem)] sm:w-[26rem] sm:rounded-xl">
         <div class="space-y-3 border-b border-line py-2 pl-4 pr-2">
             <div class="flex items-center justify-between">
                 <h2 id="chat-title" tabindex="-1" class="card-title">Trash Talk Bot</h2>
@@ -865,7 +866,6 @@
             </div>
         </div>
         <div id="chat-messages" aria-live="polite" class="flex-1 space-y-3 overflow-y-auto overscroll-contain p-4 text-sm leading-relaxed"></div>
-        <div id="chat-chips" class="flex flex-wrap gap-2 px-4 pb-3"></div>
         <form onsubmit="event.preventDefault(); sendChat();" class="flex gap-2 border-t border-line p-3">
             <input id="chat-input" type="text" autocomplete="off" maxlength="500" aria-label="Your question" placeholder="Ask about matchups, injuries, history" class="control flex-1">
             <button type="submit" aria-label="Send" class="btn btn-primary btn-icon shrink-0"><svg class="icon" aria-hidden="true"><use href="#i-send"></use></svg></button>
@@ -881,7 +881,7 @@
                 <button type="button" onclick="closeSearch()" aria-label="Close search" class="btn btn-quiet btn-icon"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
             </div>
             <div id="search-results" role="listbox" aria-label="Search results" class="space-y-3 overflow-y-auto overscroll-contain p-2 pb-3"></div>
-            <p class="hidden border-t border-line px-4 py-2.5 text-xs text-slate-400 sm:block">Type two managers, like "kronik vs jayleno", to open their rivalry. ↑ ↓ to move, Enter to open, Esc to close.</p>
+            <p class="hidden border-t border-line px-4 py-2.5 text-xs text-slate-400 sm:block [@media(pointer:coarse)]:hidden">Type two managers, like "kronik vs jayleno", to open their rivalry. ↑ ↓ to move, Enter to open, Esc to close.</p>
         </div>
     </div>
 

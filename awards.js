@@ -192,13 +192,16 @@ const WEEKLY_AWARDS = [
     { key: 'belt', emoji: '🥊', title: 'High Score Belt', blurb: 'The highest score of the week.' },
     { key: 'toilet', emoji: '🚽', title: 'Toilet Bowl', blurb: 'The lowest score of the week. Flush twice.', rule: 'Teams without a point all season don\'t count.' },
     { key: 'robbed', emoji: '🥷', title: 'Robbed', blurb: 'Second-highest score, and still lost.', rule: 'Second-highest in their own league.', why: 'The second-highest score was enough to win this time.' },
-    { key: 'lucky', emoji: '🍀', title: 'Lucky Win', blurb: 'Won with a bottom-three score.', rule: 'One of the three lowest in their own league.', why: 'None of the three lowest scores won.' },
+    { key: 'lucky', emoji: '🍀', title: 'Lucky Win', blurb: 'Won with one of the lowest scores.', rule: 'One of the three lowest in their own league, or of the two lowest when only four teams played.', why: 'None of the lowest scores won.' },
     { key: 'upset', emoji: '😱', title: 'Upset of the Week', blurb: 'Beat a team with a better average.', rule: 'Ranked by the gap between the two teams\' average scores before the game.', why: 'The team with the better average won every game.' },
     { key: 'army', emoji: '💪', title: 'One-Man Army', blurb: 'One player carried the team.', rule: 'Ranked by that player\'s share of the team\'s points.', why: 'No lineups were saved for this week.', needs: 'rosters' },
     { key: 'perfect', emoji: '🧠', title: 'Perfect Lineup', blurb: 'Started the best possible lineup.', why: 'Nobody started their best possible lineup.', needs: 'bench' },
     { key: 'blunder', emoji: '🤡', title: 'Lineup Blunder', blurb: 'Lost with the win on the bench.', rule: 'The best lineup on the roster would have won. Ranked by the points left on the bench.', why: 'No better lineup would have turned a loss into a win.', needs: 'rosters' },
     { key: 'hero', emoji: '🎣', title: 'Waiver Hero', blurb: 'The best game by a waiver pickup.', rule: 'Players picked up this season, in the games they were started in.', why: 'Nobody started a player they picked up this season.', needs: 'rosters' }
 ];
+
+// A week's awards in one league take at least two games. When only the final counts, there are none
+const enoughForAwards = games => games.length >= 2;
 
 // Every list covers one league, or all of them ('ALL'): then the details end with the league
 function weeklyAwards(league, season, week) {
@@ -208,10 +211,10 @@ function weeklyAwards(league, season, week) {
     leagues.forEach(lg => {
         const at = league === 'ALL' ? ` in ${lg}` : '';
         const games = hub.games.filter(g => g.league === lg && g.season === season && g.weekNum === week);
+        if (!enoughForAwards(games)) return;
         const sides = games.flatMap(g => [
             { owner: g.t1, score: g.s1, opp: g.t2, oppScore: g.s2, g },
             { owner: g.t2, score: g.s2, opp: g.t1, oppScore: g.s1, g }]);
-        if (sides.length < 4) return;
         const byScore = [...sides].sort((a, b) => b.score - a.score);
         const scoreOf = Object.fromEntries(sides.map(x => [x.owner, x]));
         // Its value opens the game, or the team's season for one that had no opponent (a playoff bye)
@@ -221,7 +224,8 @@ function weeklyAwards(league, season, week) {
         const low = byScore.filter(x => x.score > 0 || !neverScored(lg, season, x.owner)).pop();
         A.toilet.push(entry(low.owner, points(low), result(low), -low.score));
         if (byScore[1].score < byScore[1].oppScore) A.robbed.push(entry(byScore[1].owner, points(byScore[1]), result(byScore[1]), byScore[1].score));
-        byScore.slice(-3).filter(x => x.score > x.oppScore).forEach(x => A.lucky.push(entry(x.owner, points(x), result(x), -x.score)));
+        const lowest = byScore.slice(-Math.min(3, sides.length / 2)); // a playoff week can come down to two games
+        lowest.filter(x => x.score > x.oppScore).forEach(x => A.lucky.push(entry(x.owner, points(x), result(x), -x.score)));
         const avg = averagesBefore(lg, season, week);
         sides.filter(x => x.score > x.oppScore && avg[x.owner] !== undefined && avg[x.opp] !== undefined && avg[x.opp] > avg[x.owner]).forEach(x => {
             const gap = avg[x.opp] - avg[x.owner];
@@ -252,7 +256,7 @@ function weeklyAwards(league, season, week) {
 
 function weeklyAwardCards(league, season, week) {
     const A = weeklyAwards(league, season, week);
-    if (!A.belt.length) return [`<div class="col-span-full">${emptyNote('Awards need at least two finished games in the week.')}</div>`];
+    if (!A.belt.length) return [`<div class="col-span-full">${emptyNote('Only the final counts this week, and awards need at least two games.')}</div>`];
     const awards = awardsIn(league, WEEKLY_AWARDS).map(a => ({
         ...a, entries: A[a.key], why: a.key === 'upset' && week === 1 ? 'Starts in Week 2, once every team has an average.' : a.why
     }));

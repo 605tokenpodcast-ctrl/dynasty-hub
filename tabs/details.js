@@ -108,14 +108,19 @@ function openLeague(league) {
     });
 }
 
-// --- One team's season, week by week ---
+const CONSOLATION_NOTE = 'Consolation game, doesn\'t count';
+// What a game is for: "Semifinal", or that it's a consolation game. Nothing in the regular season
+const roundNote = (round, counts) => round || !counts ? `<span class="note block">${counts ? escHtml(round) : CONSOLATION_NOTE}</span>` : '';
+
+// --- One team's season, week by week. Its consolation games are listed too, without a result: they count for nothing ---
 function openTeam(league, season, owner) {
     const st = seasonOf(league, season), t = st && st.teams[owner];
     if (!t) return;
-    const games = buildHubData().games.filter(g => g.league === league && g.season === season && (g.t1 === owner || g.t2 === owner))
+    const { games: counted, uncounted } = buildHubData();
+    const games = [...counted, ...uncounted.games].filter(g => g.league === league && g.season === season && (g.t1 === owner || g.t2 === owner))
         .map(g => g.t1 === owner ? { g, mine: g.s1, theirs: g.s2, opp: g.t2 } : { g, mine: g.s2, theirs: g.s1, opp: g.t1 })
         .sort((a, b) => a.g.weekNum - b.g.weekNum);
-    const playoffStart = playoffStartWeek(league, season), played = games.filter(x => x.g.weekNum < playoffStart).length;
+    const played = games.filter(x => x.g.weekNum < playoffStartWeek(league, season)).length, counts = g => !uncounted.games.includes(g);
     const pfRank = [...st.ranked].sort((a, b) => b.pf - a.pf).findIndex(x => x.owner === owner) + 1;
     const next = matchupGames.filter(g => g.league === league && Number(g.season) === season && !isFinal(g) && (g.o1 === owner || g.o2 === owner)).sort((a, b) => a.week - b.week)[0];
     openPanel({
@@ -130,23 +135,24 @@ function openTeam(league, season, owner) {
             ${panelSection('Every game', `<div class="card overflow-hidden"><table class="dt"><tbody>
                 ${games.map(({ g, mine, theirs, opp }) => `<tr>
                     <td class="w-14 whitespace-nowrap text-slate-400">Wk ${g.weekNum}</td>
-                    <td>${escHtml(opp)}${g.round ? `<span class="note block">${escHtml(g.round)}</span>` : g.weekNum >= playoffStart ? '<span class="note block">Consolation</span>' : ''}</td>
+                    <td class="[overflow-wrap:anywhere]">${escHtml(opp)}${roundNote(g.round, counts(g))}</td>
                     <td class="num whitespace-nowrap">${gameLink(league, season, g.weekNum, owner, `${mine.toFixed(1)} – ${theirs.toFixed(1)}`)}</td>
-                    <td class="w-12 text-right">${resultTag(mine > theirs ? 'W' : mine < theirs ? 'L' : 'T')}</td>
+                    <td class="w-12 text-right">${counts(g) ? resultTag(mine > theirs ? 'W' : mine < theirs ? 'L' : 'T') : '–'}</td>
                 </tr>`).join('')}
-                ${next ? `<tr><td class="whitespace-nowrap text-slate-400">Wk ${next.week}</td><td>${escHtml(next.o1 === owner ? next.o2 : next.o1)}</td><td class="num text-slate-400" colspan="2">Up next</td></tr>` : ''}
+                ${next ? `<tr><td class="whitespace-nowrap text-slate-400">Wk ${next.week}</td><td>${escHtml(next.o1 === owner ? next.o2 : next.o1)}${roundNote(matchupRound(next), matchupCounts(next))}</td><td class="num text-slate-400" colspan="2">Up next</td></tr>` : ''}
             </tbody></table></div>`, isHistoryOnly(league) ? 'Pick a score for more on the game.' : 'Pick a score to see both lineups.')}
             ${panelLinks({ owner, league }, [['About ' + escHtml(owner), 'openManager(this.dataset.owner)'], ['Season Review', `openSeasonReview(this.dataset.league, ${season})`]])}`
     });
 }
 
-// --- One game, with both lineups ---
+// --- One game, with both lineups. A consolation game opens too, and says that it doesn't count ---
 function openGame(league, season, week, owner) {
-    const g = buildHubData().games.find(x => x.league === league && x.season === season && x.weekNum === week && (x.t1 === owner || x.t2 === owner));
+    const { games, lineups, uncounted } = buildHubData(), at = x => x.league === league && x.season === season && x.weekNum === week;
+    const mine = x => at(x) && (x.t1 === owner || x.t2 === owner), counted = games.find(mine), g = counted || uncounted.games.find(mine);
     if (!g) return;
     const sides = [{ owner: g.t1, score: g.s1, other: g.s2 }, { owner: g.t2, score: g.s2, other: g.s1 }];
     if (g.t2 === owner) sides.reverse();
-    sides.forEach(s => { s.lineup = buildHubData().lineups.find(l => l.league === league && l.season === season && l.weekNum === week && l.owner === s.owner); });
+    sides.forEach(s => { s.lineup = (counted ? lineups : uncounted.lineups).find(l => at(l) && l.owner === s.owner); });
     const [a, b] = sides, series = seriesSummary(pairGames(a.owner, b.owner));
     const players = list => list.map(p => `
         <li class="flex items-start gap-1.5 py-1.5 text-[0.8125rem]">
@@ -160,7 +166,7 @@ function openGame(league, season, week, owner) {
     const left = s => s.lineup && s.lineup.optimal > s.score + 0.005 ? `${(s.lineup.optimal - s.score).toFixed(1)} left on the bench` : s.lineup && s.lineup.bench.length ? 'The best possible lineup' : '';
     openPanel({
         title: `${a.owner} vs ${b.owner}`,
-        sub: `${leagueLink(league, { cls: 'link' })} · ${season} Week ${week}${g.round ? ` · ${escHtml(g.round)}` : week >= playoffStartWeek(league, season) ? ' · Consolation game' : ''}`,
+        sub: `${leagueLink(league, { cls: 'link' })} · ${season} Week ${week}${g.round || !counted ? ` · ${escHtml(g.round || CONSOLATION_NOTE)}` : ''}`,
         body: `
             <div class="grid grid-cols-2 gap-2">${sides.map(s => `
                 <div class="stat">
@@ -170,7 +176,7 @@ function openGame(league, season, week, owner) {
                 </div>`).join('')}</div>
             ${a.lineup || b.lineup ? panelSection('Lineups', `<div class="grid grid-cols-2 gap-4">${sides.map(s => `<div class="min-w-0"><p class="eyebrow break-words">${escHtml(s.owner)}</p>${column(s)}</div>`).join('')}</div>`, 'Pick a player to see every team they have been on.')
                 : `<p class="note">${isHistoryOnly(league) ? 'This league\'s history has scores and standings only, so there are no lineups to show.' : 'No lineups were saved for this game.'}</p>`}
-            <p class="text-sm text-slate-300">${series.n > 1 ? `${detailHtml(seriesLead(a.owner, b.owner, series))} in ${series.n} games all time.` : 'The only time they have played.'}</p>
+            <p class="text-sm text-slate-300">${series.n > 1 ? `${detailHtml(seriesLead(a.owner, b.owner, series))} in ${series.n} games all time.` : counted ? 'The only time they have played.' : `${escHtml(rivalryHeadline(a.owner, b.owner, series))}.`}</p>
             ${panelLinks({ a: a.owner, b: b.owner }, [['Their full rivalry', 'goToRivalry(this.dataset.a, this.dataset.b)']])}`
     });
 }

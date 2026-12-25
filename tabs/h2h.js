@@ -104,7 +104,6 @@ function swapH2HManagers() {
 }
 
 const isAbandoned = g => Math.min(g.mine, g.theirs) < ABANDONED_SCORE;
-const isConsolationMeeting = g => !g.playoff && g.weekNum >= playoffStartWeek(g.league, g.season);
 const RIVALRY_LINK = 'underline decoration-slate-500/60 decoration-dotted underline-offset-4 hover:text-accent'; // the color of the text around it
 const swatch = (color, cls = 'mr-0.5') => `<span class="inline-block h-2.5 w-2.5 shrink-0 rounded-sm align-baseline ${cls}" style="background:${color}"></span>`;
 // Both names with their colors, one on each side
@@ -184,19 +183,22 @@ function seriesLead(a, b, s) {
 }
 
 function rivalryHeadline(a, b, s) {
-    if (!s.n) return `${a} and ${b} have never played each other`;
-    if (s.w === s.l) return s.n === 1 ? 'Their only game was a tie' : `Tied after ${s.n} games`;
+    const extra = consolationMeetings(a, b), only = `their only game${extra ? ' that counts' : ''}`;
+    if (!s.n) return `${a} and ${b} have ${extra ? 'only met in consolation games' : 'never played each other'}`;
+    if (s.w === s.l) return s.n === 1 ? `${only.replace(/^t/, 'T')} was a tie` : `Tied after ${s.n} games`;
     const leader = s.w > s.l ? a : b;
-    return s.n === 1 ? `${leader} won their only game` : `${leader} leads by ${Math.abs(s.w - s.l)}`;
+    return s.n === 1 ? `${leader} won ${only}` : `${leader} leads by ${Math.abs(s.w - s.l)}`;
 }
 
-// "94 games in 8 leagues since 2015. Kronik has won the last 3."
+// "94 games in 8 leagues since 2015. Kronik has won the last 3. 2 consolation games left out."
 function rivalrySummary(a, b, games, s) {
     if (!s.n) return '';
+    const extra = consolationMeetings(a, b);
     const leagues = [...new Set(games.map(g => g.league))], first = games[0].season, last = games[games.length - 1].season;
     const years = first === last ? `in ${first}` : String(last) === matchupCurrentSeason() ? `since ${first}` : `from ${first} to ${last}`;
     return `${plural(s.n, 'game')} in ${leagues.length > 1 ? plural(leagues.length, 'league') : leagues[0]} ${years}${s.t ? `, with ${plural(s.t, 'tie')}` : ''}.`
-        + (s.run.n > 2 && s.run.res !== 'T' && s.run.n < s.n ? ` ${s.run.res === 'W' ? a : b} has won the last ${s.run.n}.` : '');
+        + (s.run.n > 2 && s.run.res !== 'T' && s.run.n < s.n ? ` ${s.run.res === 'W' ? a : b} has won the last ${s.run.n}.` : '')
+        + (extra ? ` ${plural(extra, 'consolation game')} left out.` : '');
 }
 
 // One thing with both managers' numbers around it, each { value, note } in markup. better: 1 or 2, the side to mark;
@@ -219,7 +221,7 @@ const rivalryBar = (s, cls) => `<div class="flex gap-0.5 ${cls}" aria-hidden="tr
 function rivalryHeroHtml(a, b, games) {
     const s = seriesSummary(games);
     const regular = seriesSummary(games.filter(g => g.weekNum < playoffStartWeek(g.league, g.season)));
-    const playoffs = seriesSummary(games.filter(g => g.playoff)), extra = seriesSummary(games.filter(isConsolationMeeting));
+    const playoffs = seriesSummary(games.filter(g => g.playoff));
     const total = (wins, other, cls) => `<p class="flex-1 font-display text-5xl font-bold leading-none ${cls} ${wins < other ? 'text-slate-400' : 'text-white'}">${wins}</p>`;
     const wins = (label, part) => rivalryRow(label, { value: part.n ? part.w : '–' }, { value: part.n ? part.l : '–' }, { note: !part.n ? 'never met' : part.t ? plural(part.t, 'tie') : '' });
     const next = rivalryNext(a, b), about = s.n ? escHtml(rivalrySummary(a, b, games, s)) : next.week ? '' : `${next.text}.`;
@@ -243,7 +245,6 @@ function rivalryHeroHtml(a, b, games) {
                 <div class="divided">
                     ${regular.n ? wins('Regular season', regular) : ''}
                     ${wins('Playoffs', playoffs)}
-                    ${extra.n ? wins('Consolation games', extra) : ''}
                     ${rivalryRow('Average score', { value: (s.pf / s.n).toFixed(1) }, { value: (s.pa / s.n).toFixed(1) })}
                 </div>
             </div>` : ''}
@@ -260,13 +261,7 @@ function rivalryNext(a, b) {
     const season = matchupCurrentSeason(), managers = searchIndex().managers;
     const open = matchupGames.filter(g => ((g.o1 === a && g.o2 === b) || (g.o1 === b && g.o2 === a)) && g.season === season && !isFinal(g));
     if (open.length) {
-        const week = Math.min(...open.map(g => g.week));
-        const stage = g => {
-            const st = seasonOf(g.league, g.season);
-            if (!st || week < playoffStartWeek(g.league, g.season)) return '';
-            const { alive } = st.bracket;
-            return alive.includes(a) && alive.includes(b) ? `, ${playoffRoundName(alive.length).toLowerCase()}` : ', consolation game';
-        };
+        const week = Math.min(...open.map(g => g.week)), stage = g => { const round = matchupRound(g); return round ? `, ${round.toLowerCase()}` : ''; };
         return {
             week: week === defaultMatchupWeek(season) ? `<button type="button" onclick="goToMatchups(this.dataset.owner)" data-owner="${escHtml(a)}" class="name-link">Week ${week}</button>` : `Week ${week}`,
             text: open.filter(g => g.week === week).map(g => escHtml(g.league) + stage(g)).join('<br>')
@@ -414,7 +409,7 @@ function showRivalryGame(i) {
 // --- Lists of games ---
 const roundChip = round => `<span class="tag mr-1.5 ${round === 'Championship' ? 'tag-gold' : ''}">${round === 'Championship' ? '🏆 ' : ''}${escHtml(round)}</span>`;
 
-const rivalryRound = g => g.round ? roundChip(g.round) : isConsolationMeeting(g) ? '<span class="tag">Consolation</span>' : '';
+const rivalryRound = g => g.round ? roundChip(g.round) : '';
 
 // Games between the two, newest first unless order says otherwise, the winner's score in front. wide: the table has the
 // page to itself, so everything gets its own column on a computer. oneLeague: the league is already named above it
@@ -436,12 +431,12 @@ function rivalryGamesTable(id, a, b, games, { first = 5, wide = false, order = (
 }
 
 function rivalryPlayoffsHtml(a, b, games) {
-    const met = games.filter(g => g.playoff), extra = games.filter(isConsolationMeeting).length;
+    const met = games.filter(g => g.playoff);
     if (!met.length) return '';
     const s = seriesSummary(met), f = seriesSummary(met.filter(g => g.round === 'Championship')), most = Math.max(f.w, f.l), champ = f.w > f.l ? a : b;
     const finals = f.n === 1 ? 'their only final' : most < f.n ? `${most} of their ${f.n} finals` : f.n === 2 ? 'both finals' : `all ${f.n} finals`;
     const who = f.w === f.l ? '. Each' : s.w !== s.l && champ === (s.w > s.l ? a : b) ? ' and' : `. ${champ}`;
-    const text = `${seriesLead(a, b, s)}${most ? `${who} won ${finals}` : ''}.${extra ? ` ${plural(extra, 'consolation game')} left out.` : ''}`;
+    const text = `${seriesLead(a, b, s)}${most ? `${who} won ${finals}` : ''}.`;
     return `
         <section class="min-w-0 space-y-4">
             <div>

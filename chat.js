@@ -141,7 +141,7 @@ function chatLeagueProfiles() {
 
 // Static facts from the master JSON: current records, recent trades, all-time owner stats, Hall of Records.
 function buildStaticSummary() {
-    const lines = [];
+    const lines = [`Rule for all of the leagues: ${consolationRule()} They are left out of every record, head-to-head, streak and award below.`];
     const owners = {};
 
     chatLeagueProfiles().forEach(p => {
@@ -247,7 +247,7 @@ function chatHeadToHeadLines() {
     Object.values(pairs).forEach(p => (byOwner[p.a] = byOwner[p.a] || []).push(p));
     const owners = Object.keys(byOwner).sort((x, y) => x.localeCompare(y));
     if (!owners.length) return [];
-    const lines = ['## All-time head-to-head (every league combined, playoffs included)',
+    const lines = ['## All-time head-to-head (every league combined, playoffs included, consolation games left out)',
         'Each line is the first manager\'s record against each opponent, so flip it for the other side. "PO" = playoff games (also counted in the total). "last" = season they last met.'];
     owners.forEach(o => {
         lines.push(`${o}: ` + byOwner[o].sort((x, y) => (y.w + y.l + y.t) - (x.w + x.l + x.t)).map(p =>
@@ -274,7 +274,7 @@ function chatAwardLines() {
     const lines = ['## Awards (same as on the site\'s Weekly Awards and Annual Awards pages; the bad ones count too)',
         'Career: Elo = current all-time Elo rating; Ring Rate = titles per finished season; Ice Veins = playoff win% minus regular-season win%; All-Play = win% vs every team every week; Sacko Collector = most last places; Cursed Career = most points against; Iron Man = most seasons; Trade Shark = best average outcome-grade margin on finished trades (negative = got fleeced; deal margin breaks ties); HOF Coach = best career Lineup IQ (actual / best possible points).',
         'Season: Fraud = #1 seed that lost its first playoff game; Cursed = most points against; Improved = biggest jump in win%; Mr. Average = closest to .500 and median points; Trade Baron = most trades (with their net grade margin); Coach = best Lineup IQ; MVP = most starting points by one player for one team; Waiver Wizard = most starting points from pickups; Big Spender = most FAAB. Last place is in the season finishes above.',
-        'Weekly: Belt = top score; Toilet = lowest score; Robbed = 2nd-best score and still lost; Lucky = won with a bottom-3 score; Upset = beat a team averaging more; Army = biggest share of a team score from one player; Blunder = lost, but the best lineup on the bench would have won; Waiver Hero = best game from a pickup.',
+        'Weekly: Belt = top score; Toilet = lowest score; Robbed = 2nd-best score and still lost; Lucky = won with one of the lowest scores; Upset = beat a team averaging more; Army = biggest share of a team score from one player; Blunder = lost, but the best lineup on the bench would have won; Waiver Hero = best game from a pickup.',
         '### Career, all leagues (top 3)', ...pick(careerAwards('ALL'), career, 3)];
     // Overall Best Coach and Regular Season Coach: one winner per season across every league (coaches in 3+ leagues)
     const coachSeasons = [...new Set(Object.values(hub.seasons).map(s => s.season))].filter(Boolean).sort((a, b) => a - b);
@@ -305,6 +305,9 @@ function chatAwardLines() {
     return lines;
 }
 
+// What a playoff week's game is for, so the bot doesn't talk up a consolation game. '' in the regular season
+const chatRound = g => `${matchupRound(g).toLowerCase()}${matchupCounts(g) ? '' : ' that counts for nothing'}`;
+
 // Next week's pairings with this season's records and the all-time series (in that league and overall)
 function chatNextWeekLines(liveWeek) {
     if (!matchupGames) buildMatchupGames();
@@ -330,7 +333,8 @@ function chatNextWeekLines(liveWeek) {
             const here = headToHead(g.o1, g.o2, lg), all = headToHead(g.o1, g.o2);
             const series = here.w + here.l + here.t ? `H2H in this league ${fmtRecord(here)}` : 'first meeting in this league';
             const overall = all.w + all.l + all.t > here.w + here.l + here.t ? `, all leagues ${fmtRecord(all)}` : '';
-            lines.push(`  ${g.o1} (${rec(lg, g.o1)}) vs ${g.o2} (${rec(lg, g.o2)}): ${series}${overall}`);
+            const round = chatRound(g);
+            lines.push(`  ${g.o1} (${rec(lg, g.o1)}) vs ${g.o2} (${rec(lg, g.o2)})${round ? `, ${round}` : ''}: ${series}${overall}`);
         });
     });
     return lines;
@@ -437,7 +441,8 @@ async function getLeagueLiveText(p, season, week, players, proj) {
             const live = m.points > 0 ? `, live score ${m.points}` : '';
             return `${ownerByRoster[m.roster_id] || 'Team ' + m.roster_id} [${anyProj ? 'proj ' + total.toFixed(1) : 'no projection'}${live}]: ${starters.join(', ')}`;
         });
-        lines.push(sides.join('\n   VS   '));
+        const [o1, o2] = groups[id].map(m => ownerByRoster[m.roster_id]), round = chatRound({ league: p.name, season, week, o1, o2 });
+        lines.push(`${round ? `[${round}] ` : ''}${sides.join('\n   VS   ')}`);
     });
     return lines.join('\n');
 }
@@ -458,7 +463,8 @@ async function getFleaLiveText(p, season, week) {
             const pa = sd > 0 ? normalCdf((a.projected - b.projected) / sd) : (a.projected > b.projected ? 1 : a.projected < b.projected ? 0 : 0.5);
             odds = ` (${g.o1} win chance ${Math.round(pa * 100)}%)`;
         }
-        lines.push(`${g.o1} ${fmt(a)}   VS   ${g.o2} ${fmt(b)}${odds}`);
+        const round = chatRound(g);
+        lines.push(`${round ? `[${round}] ` : ''}${g.o1} ${fmt(a)}   VS   ${g.o2} ${fmt(b)}${odds}`);
     });
     return lines.join('\n');
 }

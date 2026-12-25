@@ -411,7 +411,8 @@ function draftersTable(id, rows, rank) {
 // --- HOW OFTEN ROOKIE PICKS TURN INTO STARTERS ---
 let hitRateCache = null;
 
-// Every graded-class rookie pick with its starts: [{ ...pick, starts, bestYear, hit, miss }] (HIT_STARTS and MISS_STARTS in config.js)
+// Every graded-class rookie pick with its starts: [{ ...pick, starts, bestYear, hit, miss }] (HIT_STARTS and MISS_STARTS in
+// config.js). A start in a week that doesn't count (weekCounts), such as a consolation game, isn't one
 function rookieHitPicks() {
     if (hitRateCache) return hitRateCache;
     const latest = parseInt(latestSeason(), 10) || new Date().getFullYear();
@@ -423,7 +424,7 @@ function rookieHitPicks() {
             const season = parseInt(r[0], 10);
             if (!season || (parseFloat(r[3]) || 0) <= 0) return;
             seasons.add(season);
-            parseLineupList(r[5]).forEach(p => {
+            if (weekCounts(league, season, weekNumber(r[1]), getMasterOwner(r[2]))) parseLineupList(r[5]).forEach(p => {
                 const by = starts[normalizePlayerName(p.name)] = starts[normalizePlayerName(p.name)] || {};
                 by[season] = (by[season] || 0) + 1;
             });
@@ -492,5 +493,5 @@ const hitPicksHtml = (id, picks) => `<div class="pt-1">${moreList(id, [...picks]
             <p class="note break-words">${p.season} ${draftPickLabel(p)} by ${escHtml(p.owner)}, ${escHtml(p.league)}</p>
         </div>
         <span class="tag w-14 justify-center px-0 sm:order-last ${p.hit ? 'tag-good' : p.miss ? 'tag-bad' : ''}">${p.hit ? 'Hit' : p.miss ? 'Miss' : 'Neither'}</span>
-        <p class="note col-span-2 sm:col-span-1">${p.starts ? `${plural(p.starts, 'start')}, ${p.bestYear} in the best season` : 'Never started'}</p>
+        <p class="note col-span-2 sm:col-span-1">${p.starts ? `${plural(p.starts, 'start')}, ${p.bestYear} in the best season` : 'No starts'}</p>
     </div>`, { first: 8, noun: 'picks', cls: 'well divided' })}</div>`;

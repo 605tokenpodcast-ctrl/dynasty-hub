@@ -14,6 +14,7 @@
 // Each chat message goes out about 30 seconds after the one before, so a busy run doesn't arrive
 // as one wall of text.
 //   - Thursday 6pm CT:  MATCHUP PREVIEWS with season averages and win odds
+// In the playoffs all three leave out consolation games, and the 3rd place game where a league doesn't count it.
 //
 // HTTP routes (CORS-enabled for the site):
 //   GET /gazette?league=<name>&season=<yyyy>  -> [{ week, text }] for the Season Review tab
@@ -22,8 +23,9 @@
 //       job=gazette&week=<n>[&league=<name>] writes a missed week's article (one that already exists is left alone)
 //       (?key=<ADMIN_KEY> also works, but the key then shows up in Cloudflare's request logs)
 //
-// Settings: LEAGUES, SITE_URL and CHAT_POSTING (on/off) are vars in wrangler.toml. Secrets (wrangler secret put, or the
-// dashboard): DISCORD_WEBHOOK_URL and/or GROUPME_BOT_ID, ANTHROPIC_API_KEY (optional), ADMIN_KEY.
+// Settings: LEAGUES (from leagues.json, see scripts/worker_config.py), SITE_URL and CHAT_POSTING (on/off) are vars in
+// wrangler.toml. Secrets (wrangler secret put, or the dashboard): DISCORD_WEBHOOK_URL and/or GROUPME_BOT_ID,
+// ANTHROPIC_API_KEY (optional), ADMIN_KEY.
 import Anthropic from '@anthropic-ai/sdk';
 
 const SLEEPER = 'https://api.sleeper.app/v1';
@@ -169,20 +171,75 @@ async function sleeperLabels(leagueId) {
   return out;
 }
 
-// One week of games as [{ a, as, b, bs }] with team labels
+// The games of a week that count, as [{ a, as, b, bs, round }] with team labels. round is '' in the regular season.
+// Consolation games never count, so nobody gets an award for one, and after the final there is nothing left to count.
+const ROUNDS = ['Championship', 'Semifinal', 'Quarterfinal', 'First round']; // from the final back
+const scored = g => g.as > 0 || g.bs > 0;
 async function weekGames(lg, season, week) {
-  if (lg.platform === 'fleaflicker') {
-    const board = await getJson(`${FLEA}/FetchLeagueScoreboard?sport=NFL&league_id=${lg.id}&season=${season}&scoring_period=${week}`);
-    return (board.games || []).filter(g => g.home && g.away).map(g => ({
-      a: g.home.name, as: num((g.homeScore || {}).score), b: g.away.name, bs: num((g.awayScore || {}).score),
-    }));
-  }
-  const [labels, matchups] = await Promise.all([sleeperLabels(lg.id), getJson(`${SLEEPER}/league/${lg.id}/matchups/${week}`)]);
+  // playoff_start_week is keyed by the first season it applies to: the latest one so far wins
+  const from = Object.keys(lg.playoff_start_week).map(Number).filter(y => y <= season).sort((a, b) => b - a)[0];
+  const round = week - (lg.playoff_start_week[from] ?? 15) + 1; // 1 is the first playoff week
+  const last = Math.ceil(Math.log2(lg.playoff_teams));
+  if (round > last) return [];
+  const { games, rounds } = await (lg.platform === 'fleaflicker' ? fleaWeek(lg, season, week, round) : sleeperWeek(lg, week, round));
+  if (round < 1) return games.map(g => ({ ...g, round: '' }));
+  const counted = playoffGames(rounds, last, lg.third_place_game);
+  // Better an error (it shows up in /gazette-status) than awards for the wrong games
+  if (!counted.length && games.some(scored)) throw new Error(`week ${week}: no playoff games found`);
+  return counted;
+}
+
+// The newest round's games that count: those between teams that haven't lost a bracket game yet, and the semifinal losers'
+// 3rd place game where the league counts it. rounds: the bracket's games round by round, each with its two teams (ids)
+// and the one that lost
+function playoffGames(rounds, last, thirdPlaceGame) {
+  const out = new Set();
+  const alive = g => !g.ids.some(id => out.has(id));
+  let beaten = []; // in the round before
+  rounds.slice(0, -1).forEach(games => {
+    beaten = games.filter(alive).map(g => g.lost).filter(Boolean);
+    beaten.forEach(id => out.add(id));
+  });
+  const games = rounds[rounds.length - 1];
+  const third = thirdPlaceGame && rounds.length === last ? games.filter(g => g.ids.every(id => beaten.includes(id))) : [];
+  return [...games.filter(alive).map(g => ({ ...g, round: ROUNDS[last - rounds.length] })), ...third.map(g => ({ ...g, round: '3rd place game' }))];
+}
+
+// A week's games, and in the playoffs (round 1 and up) also the bracket's rounds so far
+async function sleeperWeek(lg, week, round) {
+  const [labels, matchups, bracket] = await Promise.all([
+    sleeperLabels(lg.id),
+    getJson(`${SLEEPER}/league/${lg.id}/matchups/${week}`),
+    round < 1 ? [] : once(`bracket:${lg.id}`, () => getJson(`${SLEEPER}/league/${lg.id}/winners_bracket`)),
+  ]);
   const pairs = {};
   matchups.forEach(m => { if (m.matchup_id) (pairs[m.matchup_id] = pairs[m.matchup_id] || []).push(m); });
-  return Object.values(pairs).filter(p => p.length === 2).map(([x, y]) => ({
-    a: labels[x.roster_id], as: Number(x.points) || 0, b: labels[y.roster_id], bs: Number(y.points) || 0,
+  const games = Object.values(pairs).filter(p => p.length === 2).map(([x, y]) => ({
+    ids: [x.roster_id, y.roster_id], a: labels[x.roster_id], as: Number(x.points) || 0, b: labels[y.roster_id], bs: Number(y.points) || 0,
   }));
+  // The bracket's games: r is the round, t1 and t2 the teams (once they're known) and l the one that lost. A game
+  // that isn't on the week's schedule yet is still 0-0
+  const played = g => games.find(x => x.ids.includes(g.t1) && x.ids.includes(g.t2)) || { ids: [g.t1, g.t2], a: labels[g.t1], as: 0, b: labels[g.t2], bs: 0 };
+  const rounds = Array.from({ length: Math.max(round, 0) }, (_, i) => (bracket || []).filter(g => g.r === i + 1).map(g => ({ ...played(g), lost: g.l })));
+  return { games, rounds };
+}
+
+async function fleaWeek(lg, season, week, round) {
+  const board = async w => {
+    const data = await once(`board:${lg.id}:${w}`, () => getJson(`${FLEA}/FetchLeagueScoreboard?sport=NFL&league_id=${lg.id}&season=${season}&scoring_period=${w}`));
+    return (data.games || []).filter(g => g.home && g.away).map(g => {
+      const as = num((g.homeScore || {}).score), bs = num((g.awayScore || {}).score);
+      return {
+        ids: [g.home.id, g.away.id], a: g.home.name, as, b: g.away.name, bs,
+        lost: as === bs ? null : as > bs ? g.away.id : g.home.id,
+        bracket: g.isThirdPlaceGame || (g.isPlayoffs && !g.isConsolation),
+      };
+    });
+  };
+  // The playoff weeks before this one show who is out
+  const weeks = [];
+  for (let w = week - Math.max(round, 1) + 1; w <= week; w++) weeks.push(await board(w));
+  return { games: weeks[weeks.length - 1], rounds: weeks.map(games => games.filter(g => g.bracket)) };
 }
 
 function siteJson(env, file) {
@@ -303,25 +360,36 @@ async function weeklyFacts(lg, season, stateWeek, exactWeek) {
 // due (the offseason, a bye, or a league whose season has ended).
 async function latestWeek(lg, season, stateWeek, exactWeek) {
   let week = exactWeek || stateWeek, games = week > 0 ? await weekGames(lg, season, week) : [];
-  if (!exactWeek && !games.some(g => g.as > 0 || g.bs > 0) && week > 1) { week--; games = await weekGames(lg, season, week); }
-  return { week, games, final: games.length > 0 && games.every(g => g.as > 0 || g.bs > 0) };
+  if (!exactWeek && !games.some(scored) && week > 1) { week--; games = await weekGames(lg, season, week); }
+  return { week, games, final: games.length > 0 && games.every(scored) };
 }
 
+const pts = n => n.toFixed(2);
 function factsFor(week, games) {
+  const facts = [], final = games.find(g => g.round === 'Championship');
+  if (final && final.as !== final.bs) {
+    const [champion, runnerUp] = final.as > final.bs ? [final.a, final.b] : [final.b, final.a];
+    facts.push(`🏆 Champion: ${champion} beat ${runnerUp} ${pts(Math.max(final.as, final.bs))}–${pts(Math.min(final.as, final.bs))} in the final`);
+  }
+  // A single game (the final, where the 3rd place game doesn't count) gives no weekly awards, same as on the site
+  if (games.length > 1) facts.push(...weeklyAwards(games));
+  return { week, facts, playoffs: games.some(g => g.round), scoreboard: games.map(g => `${g.round && `${g.round}: `}${g.a} ${pts(g.as)} – ${pts(g.bs)} ${g.b}`) };
+}
 
+function weeklyAwards(games) {
   const sides = games.flatMap(g => [{ t: g.a, s: g.as, o: g.b, os: g.bs }, { t: g.b, s: g.bs, o: g.a, os: g.as }]).sort((x, y) => y.s - x.s);
   const margins = games.map(g => ({ w: g.as >= g.bs ? g.a : g.b, l: g.as >= g.bs ? g.b : g.a, ws: Math.max(g.as, g.bs), ls: Math.min(g.as, g.bs) }))
     .map(m => ({ ...m, m: m.ws - m.ls })).sort((x, y) => y.m - x.m);
-  const f = n => n.toFixed(2);
-  const facts = [
-    `🥊 High Score Belt: ${sides[0].t} (${f(sides[0].s)})`,
-    `🚽 Toilet Bowl: ${sides[sides.length - 1].t} (${f(sides[sides.length - 1].s)})`,
-    `🚜 Biggest Blowout: ${margins[0].w} over ${margins[0].l}, ${f(margins[0].ws)}–${f(margins[0].ls)}`,
-    `😰 Nail-Biter: ${margins[margins.length - 1].w} over ${margins[margins.length - 1].l} by ${f(margins[margins.length - 1].m)}`,
+  const awards = [
+    `🥊 High Score Belt: ${sides[0].t} (${pts(sides[0].s)})`,
+    `🚽 Toilet Bowl: ${sides[sides.length - 1].t} (${pts(sides[sides.length - 1].s)})`,
+    `🚜 Biggest Blowout: ${margins[0].w} over ${margins[0].l}, ${pts(margins[0].ws)}–${pts(margins[0].ls)}`,
+    `😰 Nail-Biter: ${margins[margins.length - 1].w} over ${margins[margins.length - 1].l} by ${pts(margins[margins.length - 1].m)}`,
   ];
-  if (sides[1].s < sides[1].os) facts.push(`🥷 Robbed: ${sides[1].t} scored ${f(sides[1].s)} (2nd-most) and still lost`);
-  sides.slice(-3).filter(x => x.s > x.os).forEach(x => facts.push(`🍀 Lucky Win: ${x.t} won with just ${f(x.s)}`));
-  return { week, facts, scoreboard: games.map(g => `${g.a} ${f(g.as)} – ${f(g.bs)} ${g.b}`) };
+  if (sides[1].s < sides[1].os) awards.push(`🥷 Robbed: ${sides[1].t} scored ${pts(sides[1].s)} (2nd-most) and still lost`);
+  // A win with one of the three lowest scores (with only two games, one of the two lowest)
+  sides.slice(-Math.min(3, sides.length / 2)).filter(x => x.s > x.os).forEach(x => awards.push(`🍀 Lucky Win: ${x.t} won with just ${pts(x.s)}`));
+  return awards;
 }
 
 async function weeklyRecap(lg, season, stateWeek, env, say) {
@@ -331,10 +399,10 @@ async function weeklyRecap(lg, season, stateWeek, env, say) {
 
 // Writes and posts one article per league per week, and says what it did (shown by /run).
 // A dry run returns the article instead of storing or posting it.
-// Worst case for one league: 4 data requests, 2 Claude attempts and 3 chat posts.
-const GAZETTE_REQUESTS = 9;
-// Filling in a missed week: 2 data requests, 2 Claude attempts and 3 chat posts
-const BACKFILL_REQUESTS = 7;
+// Worst case for one league: 5 data requests, 2 Claude attempts and 3 chat posts.
+const GAZETTE_REQUESTS = 10;
+// Filling in a missed week: 4 data requests, 2 Claude attempts and 3 chat posts
+const BACKFILL_REQUESTS = 9;
 // How far back a missed week still gets its article
 const BACKFILL_WEEKS = 3;
 // Returns { note, status }: the note is shown by /run, the status (ok, week, note) goes to /gazette-status.
@@ -441,7 +509,7 @@ async function writeAndPost(lg, leagues, season, r, env, say, dry) {
     const angle = GAZETTE_ANGLES[(leagues.indexOf(lg) + r.week) % GAZETTE_ANGLES.length];
     const earlier = await recentGazettes(env, leagues, lg, season, r.week, list);
     let keyRejected = false;
-    const article = await writeGazette(env, lg.name, season, r.week, r.facts, r.scoreboard, angle, earlier).catch(e => {
+    const article = await writeGazette(env, lg.name, season, r, angle, earlier).catch(e => {
       console.log(`gazette ${lg.name}: ${e.stack || e}`);
       // A wrong, deleted or out-of-credit key: say so, so the Gazette Check issue points at the key
       if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) keyRejected = true;
@@ -503,7 +571,7 @@ async function recentGazettes(env, leagues, lg, season, week, ownList) {
   return out;
 }
 
-async function writeGazette(env, league, season, week, facts, scoreboard, angle, earlier) {
+async function writeGazette(env, league, season, { week, facts, scoreboard, playoffs }, angle, earlier) {
   // Many managers play in several leagues, so a recycled insult lands on the same people twice
   const avoid = earlier.length
     ? `\n\nThe same friends read every league's Gazette. These columns already ran; do not reuse their jokes, insults, ` +
@@ -525,7 +593,9 @@ async function writeGazette(env, league, season, week, facts, scoreboard, angle,
       'real race, religion, sexuality, gender, disability, appearance, health or family.',
     messages: [{
       role: 'user',
-      content: `League: ${league}\nSeason ${season}, Week ${week}\n\nFinal scores:\n${scoreboard.join('\n')}\n\nWeekly awards:\n${facts.join('\n')}` +
+      content: `League: ${league}\nSeason ${season}, Week ${week}\n\nFinal scores:\n${scoreboard.join('\n')}` +
+        (playoffs ? '\n\nThis is a playoff week. Only the games that count are listed, so leave everyone else out.' : '') +
+        `\n\nWeekly awards:\n${facts.join('\n')}` +
         `\n\nThis week's angle: write it as ${angle}. Keep the Gazette's voice; the angle is the framing.${avoid}`,
     }],
   });
@@ -535,8 +605,8 @@ async function writeGazette(env, league, season, week, facts, scoreboard, angle,
 
 // ---------- matchup previews ----------
 async function previews(lg, season, week, say) {
-  const games = await weekGames(lg, season, week);
-  if (!games.length || games.some(g => g.as > 0 || g.bs > 0)) return; // already underway or no schedule
+  const games = (await weekGames(lg, season, week)).filter(g => g.a && g.b); // in the playoffs a pairing can still be open
+  if (!games.length || games.some(scored)) return; // already underway or no schedule
   // Season averages from the standings (one request), with a typical weekly spread of 25 points
   const avg = {};
   if (lg.platform === 'fleaflicker') {
@@ -563,7 +633,7 @@ async function previews(lg, season, week, say) {
     const z = (a - b) / Math.sqrt(2 * SD * SD);
     const pA = 1 / (1 + Math.exp(-1.702 * z)); // logistic approximation of the normal CDF
     const fav = pA >= 0.5 ? g.a : g.b;
-    return `• ${g.a} (${a.toFixed(1)} avg) vs ${g.b} (${b.toFixed(1)} avg) → **${fav}** ${Math.round(Math.max(pA, 1 - pA) * 100)}%`;
+    return `• ${g.round && `${g.round}: `}${g.a} (${a.toFixed(1)} avg) vs ${g.b} (${b.toFixed(1)} avg) → **${fav}** ${Math.round(Math.max(pA, 1 - pA) * 100)}%`;
   });
   say(`🔮 **${lg.name} • Week ${week} Preview**\n${lines.join('\n')}`);
 }

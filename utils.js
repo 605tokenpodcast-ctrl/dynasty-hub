@@ -124,7 +124,7 @@ function playoffRoundName(alive) {
 
 // Retraces a playoff bracket from its games ({ weekNum, t1, s1, t2, s2 }, playoff weeks only). field: owners in
 // seed order. A game between two teams still alive knocks the loser out (a tie goes to the better seed).
-// Everything else is a consolation game, except the semifinal losers' 3rd place game when the league plays one.
+// Everything else is a consolation game, except the semifinal losers' 3rd place game where it counts (thirdPlaceGame).
 // Returns { rounds: [{ week, name, games, out }], alive: owners who can still win it, third: the game or null }.
 function retraceBracket(field, games, thirdPlaceGame) {
     let alive = [...field], semiLosers = [], third = null;
@@ -220,7 +220,7 @@ function parseNameList(text) {
     }).filter(Boolean);
 }
 
-// Elo over every game since 2015, one rating per manager across all leagues.
+// Elo over every game that counts since 2015, one rating per manager across all leagues.
 // K = 24, a quarter of the gap to 1500 is given back at the start of each season.
 function computeElo(games, leagueFilter) {
     const K = 24, BASE = 1500, REGRESS = 0.25;

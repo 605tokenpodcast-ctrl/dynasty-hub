@@ -5,6 +5,7 @@ import os
 import re
 import sys
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'scripts'))
 import build_rso  # noqa: E402
@@ -212,6 +213,20 @@ class LiveLeagues(unittest.TestCase):
         self.assertEqual({lg['platform'] for lg in live}, {'sleeper', 'fleaflicker'})
         self.assertIn("Branden's League", [lg['name'] for lg in live])
         self.assertNotIn('Hail Mary Jane Congregation (Fleaflicker era)', [lg['name'] for lg in live])
+
+    def test_the_league_bot_knows_which_playoff_games_count(self):
+        import worker_config
+        rules = {lg['name']: lg for lg in league_config.leagues()}
+        for lg in worker_config.bot_leagues():
+            for key in ('playoff_start_week', 'playoff_teams', 'third_place_game'):
+                self.assertEqual(lg[key], rules[lg['name']][key], f"{lg['name']}: {key}")
+
+    def test_a_league_without_playoff_rules_gets_the_sites_defaults(self):
+        import worker_config
+        new = {'name': 'New', 'id': '1', 'platform': 'sleeper', 'type': 'dynasty'}
+        with mock.patch.object(worker_config.league_config, 'leagues', return_value=[new]):
+            self.assertEqual(worker_config.bot_leagues(), [{'name': 'New', 'id': '1', 'platform': 'sleeper',
+                                                            'playoff_start_week': {}, 'playoff_teams': 6, 'third_place_game': True}])
 
 
 if __name__ == '__main__':

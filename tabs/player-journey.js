@@ -5,7 +5,9 @@
 // --- Everything on record about every player ---
 // normalized name -> { name, key: for the search, pos, spellings: Set, events: [...], starts: { "league||season||owner":
 // {...} }, rostered: [{ league, owner, nfl }] }. An event: { league, season, ts, kind: 'draft' | 'pick' (a traded pick that
-// became the player) | 'trade' | 'add' | 'drop', who, and what journeyHow and journeyPicksHtml say about it }
+// became the player) | 'trade' | 'add' | 'drop', who, and what journeyHow and journeyPicksHtml say about it }.
+// One of starts: { starts, pts, weeks: on the roster, played: started at least once }. A week that doesn't count
+// (weekCounts), such as a consolation game, adds to weeks and played only
 let journeyIndex = null;
 function buildJourneyIndex() {
     if (journeyIndex) return journeyIndex;
@@ -50,13 +52,15 @@ function buildJourneyIndex() {
             }));
         });
         sectionRows(league, 'lineups').forEach(r => {
-            const owner = getMasterOwner(r[2]), k = `${league}||${r[0]}||${owner}`;
+            const owner = getMasterOwner(r[2]), k = `${league}||${r[0]}||${owner}`, counts = weekCounts(league, Number(r[0]), weekNumber(r[1]), owner);
             const add = (list, started) => parseLineupList(list).forEach(p => {
                 const e = entry(p.name, p.pos);
                 if (!e) return;
-                const st = e.starts[k] = e.starts[k] || { league, season: Number(r[0]), owner, starts: 0, pts: 0, weeks: 0 };
+                const st = e.starts[k] = e.starts[k] || { league, season: Number(r[0]), owner, starts: 0, pts: 0, weeks: 0, played: false };
                 st.weeks++;
-                if (started) { st.starts++; st.pts += p.pts; }
+                if (!started) return;
+                st.played = true;
+                if (counts) { st.starts++; st.pts += p.pts; }
             });
             add(r[5], true);
             add(r[6], false);
@@ -79,7 +83,7 @@ function journeyTeam(e, meta = []) {
 }
 
 // Every manager a player has been with, or whose traded pick became the player
-const journeyOwners = e => new Set(e.events.map(x => x.who).concat(Object.values(e.starts).filter(s => s.starts).map(s => s.owner)));
+const journeyOwners = e => new Set(e.events.map(x => x.who).concat(Object.values(e.starts).filter(s => s.played).map(s => s.owner)));
 
 // --- One player ---
 
@@ -89,8 +93,8 @@ function journeyWeeks(e) {
     [...new Set(Object.values(e.starts).map(s => s.league))].forEach(league => sectionRows(league, 'lineups').forEach(r => [r[5], r[6]].forEach((list, bench) => {
         if (!names.some(n => String(list || '').includes(`${n} (`))) return; // parsing every lineup would take a moment
         parseLineupList(list).filter(p => e.spellings.has(p.name)).forEach(p => {
-            const season = Number(r[0]), week = weekNumber(r[1]);
-            weeks.push({ kind: 'week', league, season, week, ts: nflWeekSunday(season, week), who: getMasterOwner(r[2]), pts: p.pts, started: !bench });
+            const season = Number(r[0]), week = weekNumber(r[1]), who = getMasterOwner(r[2]);
+            weeks.push({ kind: 'week', league, season, week, ts: nflWeekSunday(season, week), who, pts: p.pts, started: !bench, counts: weekCounts(league, season, week, who) });
         });
     })));
     return weeks;
@@ -153,8 +157,8 @@ const journeyGame = (league, owner, w, label) => buildHubData().games.some(g => 
     ? gameLink(league, w.season, w.week, owner, label) : label;
 
 const journeyTotals = weeks => {
-    const starts = weeks.filter(w => w.started);
-    return { starts: starts.length, bench: weeks.length - starts.length, pts: starts.reduce((n, w) => n + w.pts, 0), best: starts.reduce((b, w) => !b || w.pts > b.pts ? w : b, null) };
+    const counted = weeks.filter(w => w.counts), starts = counted.filter(w => w.started);
+    return { starts: starts.length, bench: counted.length - starts.length, pts: starts.reduce((n, w) => n + w.pts, 0), best: starts.reduce((b, w) => !b || w.pts > b.pts ? w : b, null) };
 };
 
 const journeyDot = now => `<span class="absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full ring-4 ring-cardbg ${now ? 'bg-accent' : 'bg-slate-500'}"></span>`;
@@ -221,7 +225,7 @@ function journeyPlayerHtml(e) {
             <div class="grid grid-cols-2 gap-2 md:grid-cols-4 max-md:[&>:last-child:nth-child(odd)]:col-span-2">
                 ${value ? statTile('Trade value today', value.toLocaleString(), leagues.length > 1 ? 'the highest in any league' : '') : ''}
                 ${statTile('Managers', managers, `in ${plural(leagues.length, 'league')}`)}
-                ${statTile('Points as a starter', !total.starts ? '–' : total.pts < 1000 ? journeyPoints(total.pts) : Math.round(total.pts).toLocaleString(), total.starts ? `in ${plural(total.starts, 'start')}` : 'never started')}
+                ${statTile('Points as a starter', !total.starts ? '–' : total.pts < 1000 ? journeyPoints(total.pts) : Math.round(total.pts).toLocaleString(), total.starts ? `in ${plural(total.starts, 'start')}` : weeks.some(w => w.started) ? 'only in games that don\'t count' : 'never started')}
                 ${best ? statTile('Best week', journeyGame(best.league, best.who, best, journeyPoints(best.pts)), `for ${escHtml(best.who)}, ${best.season} Week ${best.week}, ${escHtml(best.league)}`) : ''}
             </div>
             ${e.rostered.length ? `
@@ -272,7 +276,7 @@ function journeyManagersHtml(e) {
         <section class="space-y-4">
             <div>
                 <h2 class="section-title">Points for each manager</h2>
-                <p class="section-sub">Only weeks in the starting lineup count, all leagues together.</p>
+                <p class="section-sub">Only weeks in the starting lineup count, all leagues together. Consolation games don't.</p>
             </div>
             <div class="card overflow-hidden">${dataTable({
                 id: 'journey-managers', rows, sorted: 1, first: 8, noun: 'managers', cols: [
@@ -387,6 +391,7 @@ function journeyCoverHtml() {
     const none = Object.keys(globalMasterData).filter(l => Array.isArray(globalMasterData[l]) && isHistoryOnly(l));
     return expander('What this page knows', `
         <p>Drafts, trades, waiver moves and weekly lineups: ${Object.entries(since).sort((a, b) => a[1] - b[1]).map(([l, y]) => `${escHtml(l)} since ${y}`).join(', ')}.</p>
+        <p>Starts, weeks on the bench and points leave out consolation games.</p>
         <p>When a pickup was never saved, or a new manager took over a team, the first lineup a player was in stands for the day they arrived.</p>
         ${none.length ? `<p>${escHtml(nameList(none))} ${none.length === 1 ? 'has' : 'have'} scores and standings only, so no players.</p>` : ''}`);
 }

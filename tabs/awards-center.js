@@ -21,13 +21,16 @@ const missingAwards = (league, benchAward) => isHistoryOnly(league) ? 'This leag
 const noAwardsYet = () => `<div class="col-span-full">${emptyNote('No finished games yet. The first awards come after Week 1.')}</div>`;
 
 // --- PAGE: WEEKLY AWARDS ---
+
+// Every week with games that count. The page opens on the last one with awards
 function populateAwardWeeks() {
     const sel = document.getElementById('weeklyawards-week');
     if (!sel) return;
-    const weeks = [...new Set(awardFilters('weeklyawards').games.map(g => g.weekNum))].sort((a, b) => a - b);
+    const { games } = awardFilters('weeklyawards'), weeks = [...new Set(games.map(g => g.weekNum))].sort((a, b) => a - b);
     sel.innerHTML = '';
     weeks.forEach(w => sel.appendChild(new Option(`Week ${w}`, w)));
-    if (weeks.length) sel.value = String(weeks[weeks.length - 1]);
+    const withAwards = weeks.filter(w => games.some(g => g.weekNum === w && enoughForAwards(games.filter(x => x.weekNum === w && x.league === g.league))));
+    if (weeks.length) sel.value = String((withAwards.length ? withAwards : weeks).pop());
 }
 
 function onWeeklyAwardsLeagueChange() {
@@ -59,8 +62,10 @@ function renderWeeklyAwardsTab() {
 function weeklyAwardsNote(league, season, week, games) {
     const leagues = new Set(games.map(g => g.league)).size;
     const next = matchupGames.some(g => Number(g.season) === season && g.week === week + 1 && !isFinal(g) && (league === 'ALL' || g.league === league));
+    const consolation = buildHubData().uncounted.games.some(g => g.season === season && g.weekNum === week && (league === 'ALL' || g.league === league));
     return [
         `${plural(games.length, 'game')}${leagues > 1 ? ` in ${leagues} leagues` : ''}.`,
+        consolation ? 'Consolation games don\'t count.' : '',
         missingAwards(league, 'Perfect Lineup'),
         next ? `Week ${week + 1} follows once its games are final.` : ''
     ].filter(Boolean).join(' ');
@@ -77,7 +82,7 @@ function renderAwardsCenter() {
     const running = Object.values(buildHubData().seasons).some(st => st.season === season && !st.complete && (league === 'ALL' || st.league === league));
     document.getElementById('annual-awards-title').textContent = `${season} season awards`;
     document.getElementById('annual-awards-note').textContent = [
-        !games.length ? '' : running ? 'The season isn\'t over, so most of these show who leads so far.' : 'The season is over, so these are final.',
+        !games.length ? '' : `${running ? 'The season isn\'t over, so most of these show who leads so far.' : 'The season is over, so these are final.'} Consolation games never count.`,
         missingAwards(league, 'Coach of the Year')
     ].filter(Boolean).join(' ');
     document.getElementById('annual-awards-grid').innerHTML = games.length ? annualAwardCards(league, season).join('') : noAwardsYet();

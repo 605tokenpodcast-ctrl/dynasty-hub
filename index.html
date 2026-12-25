@@ -383,7 +383,7 @@
                         <details class="expander">
                             <summary>What counts in each number</summary>
                             <div class="expander-body">
-                                <p>The regular-season record, points per game and #1 seeds cover every league. The playoff record leaves out consolation games. The highest score can come from any game.</p>
+                                <p>The regular-season record, points per game and #1 seeds cover every league. The highest score can come from the playoffs too. Consolation games never count.</p>
                                 <p>An Elo rating goes up with every win and down with every loss, by more when the result is a surprise. Everyone starts at 1500, and each new season moves everyone a quarter of the way back to it.</p>
                                 <p>A Title Belt defense is a game the league's belt holder didn't lose. Trade value today adds up every player and pick a manager holds now, in all of their leagues.</p>
                             </div>
@@ -610,7 +610,7 @@
                         <div class="section-head">
                             <div>
                                 <h2 class="section-title">Rookie pick hit rates</h2>
-                                <p class="section-sub">How often a rookie pick turns into a starter. A hit started 8 or more games in one of the player's first 3 seasons, for any team in that league. A miss never started more than 3 in any of them.</p>
+                                <p class="section-sub">How often a rookie pick turns into a starter. A hit started 8 or more games in one of the player's first 3 seasons, for any team in that league. A miss never started more than 3 in any of them. Consolation games don't count.</p>
                             </div>
                             <label class="field w-full sm:w-64"><span>League</span><select id="drafts-hit-league" onchange="renderDraftHitRates()" class="control"></select></label>
                         </div>
@@ -659,7 +659,7 @@
                                 <div class="expander-body">
                                     <ul class="list-disc space-y-1.5 pl-5">
                                         <li>It starts with the top scorer of Week 1 in the league's first season.</li>
-                                        <li>The holder defends it in every head-to-head game: regular season, playoffs and consolation games.</li>
+                                        <li>The holder defends it in every game of the regular season and the playoffs. Consolation games don't count.</li>
                                         <li>A loss passes it to the winner. A win or a tie keeps it and counts as a defense. A bye week changes nothing.</li>
                                         <li>It carries over to the next season. If the holder leaves the league, it goes to the defending champion, or to the top scorer of Week 1 if the champion left too.</li>
                                         <li>This week's games count once they're final.</li>
@@ -884,48 +884,48 @@
 
     <!-- Plain scripts that share one scope, so the order matters (tests/scripts.mjs checks it) -->
     <script src="config.js?v=20261225a"></script>
-    <script src="utils.js?v=20261225a"></script>
+    <script src="utils.js?v=20261225c"></script>
     <script src="values.js?v=20261225a"></script>
-    <script src="league-rules.js?v=20261225a"></script>
-    <script src="hub-data.js?v=20261225b"></script>
-    <script src="awards.js?v=20261225a"></script>
-    <script src="matchups.js?v=20261225a"></script>
-    <script src="trade-grades.js?v=20261225a"></script>
+    <script src="league-rules.js?v=20261225c"></script>
+    <script src="hub-data.js?v=20261225c"></script>
+    <script src="awards.js?v=20261225c"></script>
+    <script src="matchups.js?v=20261225c"></script>
+    <script src="trade-grades.js?v=20261225c"></script>
     <script src="ui.js?v=20261225a"></script>
     <script src="tabs/sacko-wall.js?v=20261225a"></script>
-    <script src="tabs/title-belt.js?v=20261225a"></script>
+    <script src="tabs/title-belt.js?v=20261225c"></script>
     <script src="tabs/player-exposure.js?v=20261225a"></script>
     <script src="tabs/trophy-room.js?v=20261225a"></script>
     <script src="tabs/badge-legend.js?v=20261225a"></script>
-    <script src="tabs/weekly-awards.js?v=20261225a"></script>
+    <script src="tabs/weekly-awards.js?v=20261225c"></script>
     <script src="tabs/luck-index.js?v=20261225a"></script>
     <script src="tabs/trade-synergy.js?v=20261225a"></script>
     <script src="tabs/draft-picks-matrix.js?v=20261225a"></script>
-    <script src="tabs/player-journey.js?v=20261225a"></script>
-    <script src="tabs/records.js?v=20261225a"></script>
-    <script src="tabs/bench-regret.js?v=20261225a"></script>
-    <script src="tabs/season-review.js?v=20261225a"></script>
-    <script src="tabs/awards-center.js?v=20261225a"></script>
+    <script src="tabs/player-journey.js?v=20261225c"></script>
+    <script src="tabs/records.js?v=20261225c"></script>
+    <script src="tabs/bench-regret.js?v=20261225c"></script>
+    <script src="tabs/season-review.js?v=20261225c"></script>
+    <script src="tabs/awards-center.js?v=20261225c"></script>
     <script src="tabs/award-history.js?v=20261225a"></script>
     <script src="tabs/season-wrapped.js?v=20261225a"></script>
     <script src="tabs/playoff-odds.js?v=20261225a"></script>
-    <script src="tabs/title-race.js?v=20261225a"></script>
-    <script src="tabs/analytics.js?v=20261225b"></script>
+    <script src="tabs/title-race.js?v=20261225c"></script>
+    <script src="tabs/analytics.js?v=20261225c"></script>
     <script src="tabs/manager-badges.js?v=20261225a"></script>
-    <script src="tabs/trades.js?v=20261225a"></script>
-    <script src="tabs/draft-history.js?v=20261225a"></script>
-    <script src="tabs/h2h.js?v=20261225a"></script>
-    <script src="tabs/show-notes.js?v=20261225a"></script>
+    <script src="tabs/trades.js?v=20261225c"></script>
+    <script src="tabs/draft-history.js?v=20261225c"></script>
+    <script src="tabs/h2h.js?v=20261225c"></script>
+    <script src="tabs/show-notes.js?v=20261225c"></script>
     <script src="tabs/power-rankings.js?v=20261225a"></script>
     <script src="tabs/draft-order.js?v=20261225a"></script>
     <script src="tabs/league-sheets.js?v=20261225a"></script>
     <script src="tabs/managers.js?v=20261225a"></script>
     <script src="tabs/home.js?v=20261225a"></script>
     <script src="tabs/offseason.js?v=20261225a"></script>
-    <script src="tabs/details.js?v=20261225a"></script>
+    <script src="tabs/details.js?v=20261225c"></script>
     <script src="tabs/search.js?v=20261225a"></script>
     <script src="pwa.js?v=20261225a"></script>
-    <script src="chat.js?v=20261225a"></script>
-    <script src="app.js?v=20261225a"></script>
+    <script src="chat.js?v=20261225c"></script>
+    <script src="app.js?v=20261225c"></script>
 </body>
 </html>

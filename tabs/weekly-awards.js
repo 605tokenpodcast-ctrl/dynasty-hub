@@ -10,13 +10,12 @@ function seasonWeeks(league) {
     const { lineups, games } = buildHubData(), picked = lineups.filter(l => league === 'ALL' || l.league === league);
     const season = picked.reduce((newest, l) => Math.max(newest, l.season), 0), key = (lg, week, owner = '') => `${lg}||${week}||${owner}`;
     const results = new Map(gameSides(games.filter(g => g.season === season)).map(x => [key(x.g.league, x.g.weekNum, x.owner), x.res]));
-    const top = list => list.reduce((best, p) => !best || p.pts > best.pts ? p : best, null), weeks = {}, size = {};
+    const top = list => list.reduce((best, p) => !best || p.pts > best.pts ? p : best, null), weeks = {};
     picked.filter(l => l.season === season).forEach(l => {
-        const k = key(l.league, l.weekNum), list = weeks[k] = weeks[k] || [];
-        list.push({ ...l, starter: top(l.starters), benched: top(l.bench), res: results.get(key(l.league, l.weekNum, l.owner)) || '' });
-        size[l.league] = Math.max(size[l.league] || 0, list.length);
+        const k = key(l.league, l.weekNum);
+        (weeks[k] = weeks[k] || []).push({ ...l, starter: top(l.starters), benched: top(l.bench), res: results.get(key(l.league, l.weekNum, l.owner)) || '' });
     });
-    return { season, weeks: Object.values(weeks).filter(list => list.length >= size[list[0].league] * 0.75) }; // less is a week still being played
+    return { season, weeks: Object.values(weeks).filter(list => list.some(t => t.res)) }; // a week without a finished game is still being played
 }
 
 function renderWeeklyAwards() {
@@ -137,7 +136,7 @@ function benchHtml(benched, managers, league) {
                 </div>
             </div>
             ${expander('What counts here', `
-                <p>Every finished week counts, consolation games included. A benched player counts even when there was no spot for them in the lineup.</p>
+                <p>Every finished week counts, but consolation games don't. A benched player counts even when there was no spot for them in the lineup.</p>
                 ${all ? `<p>The total covers every league a manager plays in, so it grows with the number of teams. The average per team and week is the fairer comparison.</p>
                 <p>The RSO leagues are missing because their lineups aren't saved.${noBench ? ` ${escHtml(noBench)} has no bench, so it only adds the odd player who was left out of a lineup.` : ''}</p>` : ''}`)}
         </section>`;

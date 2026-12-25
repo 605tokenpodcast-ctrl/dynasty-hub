@@ -23,11 +23,11 @@ SITE_URL = "https://605tokenpodcast-ctrl.github.io/dynasty-hub/"
 CHAT_POSTING = "off"
 # Names must match the league names on the site (the Gazette is stored under them).
 LEAGUES = '''[
-  {"name": "Dante's league", "id": "1312263393003991040", "platform": "sleeper"},
-  {"name": "Andys league", "id": "1388685966092296192", "platform": "sleeper"},
-  {"name": "Hail Mary Jane Congregation", "id": "1312042561786904576", "platform": "sleeper"},
-  {"name": "Fish's League", "id": "1338346687445348352", "platform": "sleeper"},
-  {"name": "Roundhouse", "id": "1389343056888606720", "platform": "sleeper"},
-  {"name": "All Flex Zone", "id": "1329118060811927552", "platform": "sleeper"},
-  {"name": "Branden's League", "id": "165455", "platform": "fleaflicker"}
+  {"name": "Dante's league", "id": "1312263393003991040", "platform": "sleeper", "playoff_start_week": {"2015": 15}, "playoff_teams": 6, "third_place_game": true},
+  {"name": "Andys league", "id": "1388685966092296192", "platform": "sleeper", "playoff_start_week": {"2015": 14, "2021": 15}, "playoff_teams": 6, "third_place_game": true},
+  {"name": "Hail Mary Jane Congregation", "id": "1312042561786904576", "platform": "sleeper", "playoff_start_week": {"2015": 14, "2021": 15}, "playoff_teams": 6, "third_place_game": true},
+  {"name": "Fish's League", "id": "1338346687445348352", "platform": "sleeper", "playoff_start_week": {"2015": 14, "2023": 15}, "playoff_teams": 6, "third_place_game": true},
+  {"name": "Roundhouse", "id": "1389343056888606720", "platform": "sleeper", "playoff_start_week": {"2015": 15}, "playoff_teams": 6, "third_place_game": false},
+  {"name": "All Flex Zone", "id": "1329118060811927552", "platform": "sleeper", "playoff_start_week": {"2015": 15}, "playoff_teams": 7, "third_place_game": false},
+  {"name": "Branden's League", "id": "165455", "platform": "fleaflicker", "playoff_start_week": {"2015": 15}, "playoff_teams": 6, "third_place_game": true}
 ]'''

@@ -169,14 +169,13 @@ function goToPlayer(name) {
     window.scrollTo(0, 0);
 }
 
-// A league's view on one of the tabs that have a league picker
+// A league's view on one of the tabs that have a league picker, on its newest season
 function goToLeague(league, tab = 'power') {
+    if (tab === 'review') return openSeasonReview(league);
     const built = renderedTabs.has(tab);
-    if (tab === 'review') ensureAnalyticsTab(); // fills the league pickers
     if (tab === 'power') pickOption('power-league-selector', league);
     if (tab === 'records') pickOption('records-league-filter', league);
-    if (tab === 'playoffs') pickOption('playoffs-league', league);
-    if (tab === 'review' && pickOption('review-league', league)) populateSeasonSelect('review-season', 'review-league', false);
+    if (tab === 'playoffs') pickTitleRace(new URLSearchParams({ league }));
     switchTab(tab);
     if (built && tab === 'power') renderPowerRankings();
     if (built && tab === 'records') renderRecords();
@@ -185,7 +184,7 @@ function goToLeague(league, tab = 'power') {
 }
 
 function goToMatchups(owner) {
-    pickOption('matchups-owner', owner);
+    pickMatchupOwner(owner);
     switchTab('matchups');
     window.scrollTo(0, 0);
 }

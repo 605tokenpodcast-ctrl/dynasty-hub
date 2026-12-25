@@ -23,12 +23,12 @@ function initAnalyticsTab() {
     populateAwardWeeks();
     const params = new URLSearchParams(window.location.search), page = params.get('tab');
     if (page === 'awardcenter' && params.get('week')) pickLeagueFromLink(params, 'weeklyawards'); // from before the award pages were split
-    else if (['weeklyawards', 'awardcenter', 'review'].includes(page)) pickLeagueFromLink(params, page);
+    else if (['analytics', 'weeklyawards', 'awardcenter', 'review'].includes(page)) pickLeagueFromLink(params, page);
 }
 
-// ?league=&season=&week= in a link to one of the two award pages or Season Review
+// ?league=&season=&week= in a link to Analytics, one of the two award pages or Season Review
 function pickLeagueFromLink(params, page) {
-    if (pickOption(`${page}-league`, params.get('league'))) populateSeasonSelect(`${page}-season`, `${page}-league`, false);
+    if (pickOption(`${page}-league`, params.get('league'))) populateSeasonSelect(`${page}-season`, `${page}-league`, page === 'analytics');
     pickOption(`${page}-season`, params.get('season'));
     if (page !== 'weeklyawards') return;
     populateAwardWeeks();

@@ -78,7 +78,7 @@ function openManager(owner) {
 // --- A league ---
 function openLeague(league) {
     const st = newestSeason(league);
-    if (!st) return;
+    if (!st) return openPanel({ title: league, body: emptyNote('A new league. Its standings show up once the first games are played.') });
     const rules = leagueRules(league), history = isHistoryOnly(league), belt = computeTitleBelts()[league];
     const seasons = Object.values(buildHubData().seasons).filter(x => x.league === league).sort((a, b) => b.season - a.season);
     const champs = seasons.filter(x => x.champ);
@@ -87,14 +87,14 @@ function openLeague(league) {
         sub: `${rules.type === 'redraft' ? 'Redraft' : 'Dynasty'} league, ${st.ranked.length} teams, since ${seasons[seasons.length - 1].season}${history ? '. Played on Reality Sports Online: scores and standings only' : ''}`,
         body: `
             ${panelSection(`${st.season} standings`, `<div class="card overflow-hidden">${dataTable({
-                id: 'panel-standings', rank: true, rows: st.ranked, cols: [
+                id: `panel-standings-${league}`, rank: true, rows: st.ranked, cols: [
                     { label: 'Team', html: t => `${teamLink(league, st.season, t.owner)}<span class="note block sm:hidden">${teamFinish(st, t.owner).text}</span>` },
                     { label: 'Record', num: true, html: teamRecord },
                     { label: 'Points', num: true, html: t => Math.round(t.pf).toLocaleString() },
                     { label: 'Status', from: 'sm', fold: false, html: t => finishTag(st, t.owner) }
                 ]
             })}</div>`, 'Pick a team to see its season week by week.')}
-            ${panelSection('Champions', champs.length ? moreList('panel-champs', champs, x => `
+            ${panelSection('Champions', champs.length ? moreList(`panel-champs-${league}`, champs, x => `
                 <div class="flex items-center gap-3 px-3 py-2.5 text-sm">
                     ${seasonLink(league, x.season, { cls: 'name-link w-11 shrink-0 tabular-nums' })}
                     <span class="min-w-0 flex-1 break-words">${managerLink(x.champ)}</span>

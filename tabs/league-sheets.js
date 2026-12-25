@@ -61,7 +61,7 @@ function renderSelectedLeague() {
             <div class="border-t border-line"></div>
         </details>`).join('')}
         ${words.length ? '' : expander('League settings', settings)}
-        ${sections.length ? '' : emptyNote(`Nothing in this league matches "${escHtml(typed)}".`)}`;
+        ${sections.length ? '' : emptyNote(`Nothing in this league matches "${typed}".`)}`;
     box.querySelectorAll('[data-sheet]').forEach((el, i) => {
         const fill = () => { if (el.open && !el.lastElementChild.innerHTML) el.lastElementChild.innerHTML = sheetTable(sections[i]); };
         fill();

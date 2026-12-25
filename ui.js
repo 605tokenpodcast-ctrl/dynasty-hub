@@ -263,7 +263,8 @@ function redrawTable(btn, change) {
 }
 
 // --- The details panel: a drawer on a computer, a sheet from the bottom on a phone ---
-// openPanel({ title, sub, body, ready }): title is plain text, sub and body are markup (body can be a function).
+// openPanel({ title, sub, body, ready }): title is plain text, sub and body are markup (body can be a function). A table
+// or list in it needs an id of its own (one per league, say): the view below it keeps its rows for when someone goes Back.
 // ready(el) runs once it's on screen, for charts and data that takes a moment. Something opened from inside the panel
 // goes on top, with a Back button.
 const panelViews = [];

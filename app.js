@@ -236,13 +236,20 @@ window.addEventListener('DOMContentLoaded', async () => {
             h2h: { m1: 'h2h-mgr-1', m2: 'h2h-mgr-2' },
             journey: { player: 'journey-search' },
             matchups: { owner: 'matchups-owner' },
+            power: { league: 'power-league-selector' },
             playoffs: { league: 'playoffs-league', season: 'race-season' },
-            wrapped: { owner: 'wrapped-manager', season: 'wrapped-season' },
             weeklyawards: { league: 'weeklyawards-league', season: 'weeklyawards-season', week: 'weeklyawards-week' },
+            awards: { league: 'awards-league-filter' },
+            luck: { league: 'luck-league-filter', season: 'luck-season-filter' },
+            analytics: { league: 'analytics-league', season: 'analytics-season' },
+            wrapped: { owner: 'wrapped-manager', season: 'wrapped-season' },
+            exposure: { owner: 'exposure-mgr-filter' },
             awardcenter: { league: 'awardcenter-league', season: 'awardcenter-season' },
+            records: { league: 'records-league-filter' },
             review: { league: 'review-league', season: 'review-season' },
             leagues: { league: 'league-selector' }
         };
+        document.querySelector('main').addEventListener('change', () => updateUrlParams());
 
         // newEntry adds a browser history entry (a tab switch) instead of replacing the current one
         function updateUrlParams(newEntry = false) {
@@ -259,16 +266,16 @@ window.addEventListener('DOMContentLoaded', async () => {
             else window.history.replaceState({}, '', url);
         }
 
-        // Sets a page's lists to what an address names. The page has to render after it; the ones that switchTab
-        // doesn't render again do it here
+        // Sets a page's lists to what an address names. switchTab then draws the page (again)
         function pickFromLink(tab, params) {
+            const fields = LINK_FIELDS[tab];
             if (tab === 'playoffs') pickTitleRace(params);
-            else if (['weeklyawards', 'awardcenter', 'review'].includes(tab)) {
+            else if (tab === 'matchups') pickMatchupOwner(params.get('owner'));
+            else if (tab === 'journey') document.getElementById('journey-search').value = params.get('player') || '';
+            else if (['analytics', 'weeklyawards', 'awardcenter', 'review'].includes(tab)) {
                 if (analyticsReady) pickLeagueFromLink(params, tab); // otherwise initAnalyticsTab does it
-            } else if (tab === 'journey') document.getElementById('journey-search').value = params.get('player') || '';
-            else Object.entries(LINK_FIELDS[tab] || {}).forEach(([name, id]) => pickOption(id, params.get(name)));
-            if (tab === 'journey' && renderedTabs.has(tab)) renderPlayerJourney();
-            if (tab === 'wrapped' && renderedTabs.has(tab)) renderWrapped();
+            } else if (fields) Object.entries(fields).forEach(([name, id]) => pickOption(id, params.get(name)));
+            if (fields) renderedTabs.delete(tab);
         }
 
         function copyDeepLink() {
@@ -294,6 +301,7 @@ window.addEventListener('DOMContentLoaded', async () => {
             openWeekCache = null;
             Object.keys(undraftedPickYearsCache).forEach(k => delete undraftedPickYearsCache[k]);
             playerMetaNorm = null;
+            journeyIndex = null;
             recordsSnapshot = [];
             analyticsReady = false;
             const past = leagueNames.filter(isHistoryOnly).length;
@@ -364,7 +372,7 @@ window.addEventListener('DOMContentLoaded', async () => {
             power: () => renderPowerRankings(),
             owners: () => { renderOwners(); renderBadgeLegend(); },
             exposure: () => renderPlayerExposure(),
-            journey: () => initPlayerJourney(),
+            journey: () => renderPlayerJourney(),
             wrapped: () => initWrapped(),
             awards: () => renderWeeklyAwards(),
             records: () => renderRecords(),

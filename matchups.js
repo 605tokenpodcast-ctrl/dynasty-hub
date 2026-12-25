@@ -353,7 +353,8 @@ function initMatchupsTab(ownerParam) {
     const fill = (id, options) => document.getElementById(id).replaceChildren(...options.map(([label, value]) => new Option(label, value)));
     fill('matchups-owner', [['Pick a manager', ''], ['Nail-Biters', NAIL_BITERS], ...names(games.flatMap(g => [g.o1, g.o2])).map(o => [o, o])]);
     fill('matchups-league', [['All leagues', ''], ...names(games.map(g => g.league)).map(l => [l, l])]);
-    matchupAuto = ownerParam && pickOption('matchups-owner', ownerParam) ? null : '';
+    matchupAuto = '';
+    pickMatchupOwner(ownerParam);
     fillMatchupWeeks();
     document.getElementById('matchups-help').innerHTML = expander('How the win odds work', `
         <p>Before kickoff, the odds compare how the two teams have scored this season, so there are none until Week 1 is over. Early on every average is pulled toward the league's, so one big week doesn't decide everything.</p>
@@ -374,6 +375,11 @@ function fillMatchupWeeks() {
     sel.value = picked || now;
 }
 
+// A manager that a link or a button names, before the page is drawn
+function pickMatchupOwner(owner) {
+    if (pickOption('matchups-owner', owner)) matchupAuto = null;
+}
+
 function setMatchupView(view) {
     const manager = matchupManager || chatStore('chatWho');
     if (!pickOption('matchups-owner', view === 'close' ? NAIL_BITERS : manager)) document.getElementById('matchups-owner').value = '';
@@ -390,7 +396,7 @@ function renderMatchups(fromLive = false) {
     if (!matchupGames) return;
     const sel = document.getElementById('matchups-owner'), box = document.getElementById('matchups-grid');
     // Whoever this device belongs to, or the last one looked at here
-    if (sel.value === matchupAuto) matchupAuto = [chatStore('chatWho'), chatStore('matchupsOwner'), NAIL_BITERS].find(o => o && pickOption('matchups-owner', o));
+    if (!fromLive && sel.value === matchupAuto) matchupAuto = [chatStore('chatWho'), chatStore('matchupsOwner'), NAIL_BITERS].find(o => o && pickOption('matchups-owner', o));
     const owner = sel.value, close = owner === NAIL_BITERS, league = close ? document.getElementById('matchups-league').value : '';
     const season = matchupCurrentSeason(), week = Number(document.getElementById('matchups-week').value);
     const games = matchupGames.filter(g => g.season === season && g.week === week && (close ? !league || g.league === league : g.o1 === owner || g.o2 === owner));

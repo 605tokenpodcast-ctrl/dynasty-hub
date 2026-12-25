@@ -393,11 +393,6 @@ function journeyCoverHtml() {
 
 // --- The page ---
 
-function initPlayerJourney() {
-    journeyIndex = null; // new data
-    renderPlayerJourney();
-}
-
 function renderPlayerJourney() {
     const text = document.getElementById('journey-search').value.trim(), exact = buildJourneyIndex()[normalizePlayerName(text)];
     const found = text && !exact ? journeyMatches(text) : null, e = exact || (found && !found.close && found.list.length === 1 ? found.list[0] : null);

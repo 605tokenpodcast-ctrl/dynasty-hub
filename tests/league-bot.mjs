@@ -204,6 +204,17 @@ at(15, 15, { noBracket: true });
 check('no article without a bracket', [(await run('job=gazette', 'Counts')).notes, JSON.parse(kv.get('gazette-status')).leagues.Counts.note], [['Counts: error: week 15: no playoff games found'], 'error: week 15: no playoff games found']);
 kv = new Map();
 
+// An article that is already out. This one is from before consolation games were left out, so it has all three games
+at(15, 16);
+kv.set(`gazette:Counts:${SEASON}`, JSON.stringify([{ week: 14, text: 'Week 14' }, { week: 15, text: 'Old story', board: 'C 106.00 – 88.00 F|D 103.00 – 94.00 E|G 240.00 – 20.00 H' }]));
+const byHand = async query => [...(await run(`job=gazette&week=15${query}`, 'Counts')).notes, ...JSON.parse(kv.get(`gazette:Counts:${SEASON}`)).map(a => a.text), prompts.length];
+check('a week run by hand leaves its article alone', await byHand(''), ['Counts: week 15 already written', 'Week 14', 'Old story', 0]);
+check('with rewrite=1 a dry run saves nothing', await byHand('&rewrite=1&dry=1'), ['Counts: week 15: written (dry run)', 'Week 14', 'Old story', 1]);
+check('with rewrite=1 the week gets a new article', await byHand('&rewrite=1'), ['Counts: week 15: written and posted', 'Week 14', 'A story', 1]);
+check('from the games that count', told(['', ...prompts])[1], story('Counts', 15, ['Quarterfinal: C 106.00 – 88.00 F', 'Quarterfinal: D 103.00 – 94.00 E'], QUARTERFINALS, PLAYOFFS));
+check('and only once', await byHand('&rewrite=1'), ['Counts: week 15 already written from these games', 'Week 14', 'A story', 0]);
+kv = new Map();
+
 // --- Previews ---
 const preview = async league => ((await run('job=previews&dry=1', league)).messages[0] || '').split('\n');
 at(13, 14);

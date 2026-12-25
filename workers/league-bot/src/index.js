@@ -20,7 +20,8 @@
 //   GET /gazette?league=<name>&season=<yyyy>  -> [{ week, text }] for the Season Review tab
 //   GET /gazette-status  -> how each league's Gazette stands this week (ok, week, note), for the Gazette Check workflow
 //   GET /run?job=alerts|recap|gazette|previews[&dry=1] with header X-Admin-Key: <ADMIN_KEY>  -> run a job by hand
-//       job=gazette&week=<n>[&league=<name>] writes a missed week's article (one that already exists is left alone)
+//       job=gazette&week=<n>[&league=<name>] writes a missed week's article (one that already exists is left alone).
+//       With &rewrite=1 it also replaces an article whose games or scores have changed since, such as after a correction
 //       (?key=<ADMIN_KEY> also works, but the key then shows up in Cloudflare's request logs)
 //
 // Settings: LEAGUES (from leagues.json, see scripts/worker_config.py), SITE_URL and CHAT_POSTING (on/off) are vars in
@@ -61,7 +62,8 @@ export default {
       // job=gazette&week=9 writes that week's missing articles (add &league=<name> for one league)
       const week = Number(url.searchParams.get('week')) || 0;
       const only = url.searchParams.get('league') || '';
-      const out = await runJob(job, env, url.searchParams.get('dry') === '1', { week, only });
+      const rewrite = url.searchParams.get('rewrite') === '1';
+      const out = await runJob(job, env, url.searchParams.get('dry') === '1', { week, only, rewrite });
       return new Response(JSON.stringify(out, null, 2), { headers: cors });
     }
     return new Response('Dynasty Hub league bot', { headers: { 'Content-Type': 'text/plain' } });
@@ -120,7 +122,7 @@ async function runJob(job, env, dry, opts = {}) {
       if (job === 'alerts') await tradeAlerts(lg, state, env, say, dry);
       if (job === 'recap') await weeklyRecap(lg, season, Number(state.week), env, say);
       if (job === 'gazette' && opts.week) {
-        notes.push(`${lg.name}: ${env.ANTHROPIC_API_KEY ? await backfillGazette(lg, leagues, season, Number(state.week), env, say, dry, opts.week) : 'skipped, no ANTHROPIC_API_KEY'}`);
+        notes.push(`${lg.name}: ${env.ANTHROPIC_API_KEY ? await backfillGazette(lg, leagues, season, Number(state.week), env, say, dry, opts) : 'skipped, no ANTHROPIC_API_KEY'}`);
       } else if (job === 'gazette') {
         const g = await weeklyGazette(lg, leagues, season, Number(state.week), env, say, dry);
         notes.push(`${lg.name}: ${g.note}`);
@@ -479,12 +481,13 @@ function gazetteHoles(list, upToWeek) {
 
 // A week can be skipped (scores not ready in every slot, Claude down all morning). A hole between the
 // league's articles, up to BACKFILL_WEEKS behind the newest, gets written in a later run: one week per
-// run, and only when the request budget has room. With onlyWeek, just that week (from /run).
-async function backfillGazette(lg, leagues, season, stateWeek, env, say, dry, onlyWeek) {
+// run, and only when the request budget has room. With onlyWeek, just that week (from /run), and with rewrite
+// also when it has an article that was written from other games or scores.
+async function backfillGazette(lg, leagues, season, stateWeek, env, say, dry, { week: onlyWeek, rewrite } = {}) {
   const list = (await env.BOT_KV.get(gazetteKey(lg.name, season), 'json')) || [];
   const have = new Set(list.map(a => a.week));
   let weeks = [];
-  if (onlyWeek) weeks = have.has(onlyWeek) ? [] : [onlyWeek];
+  if (onlyWeek) weeks = have.has(onlyWeek) && !rewrite ? [] : [onlyWeek];
   else if (have.size) {
     const newest = Math.max(...have), oldest = Math.min(...have);
     for (let w = newest - 1; w > Math.max(oldest, newest - BACKFILL_WEEKS - 1); w--) if (!have.has(w)) weeks.push(w);
@@ -493,17 +496,21 @@ async function backfillGazette(lg, leagues, season, stateWeek, env, say, dry, on
   for (const week of weeks) {
     if (used + BACKFILL_REQUESTS > REQUEST_LIMIT) return `week ${week} left for the next run (request limit)`;
     const r = await weeklyFacts(lg, season, stateWeek, week);
+    if (r && list.some(a => a.week === week && a.board === boardOf(r))) return `week ${week} already written from these games`;
     if (r) return `week ${week}: ${await writeAndPost(lg, leagues, season, r, env, say, dry)}`;
   }
   return `week ${weeks.join('/')} has no final scores`;
 }
+
+// The games and scores an article was written from, kept with it to see whether it's still right
+const boardOf = r => r.scoreboard.join('|');
 
 async function writeAndPost(lg, leagues, season, r, env, say, dry) {
   const key = gazetteKey(lg.name, season);
   const list = (await env.BOT_KV.get(key, 'json')) || [];
   // Already written from these final scores (e.g. stored but not yet posted); an article written
   // before the week finished gets rewritten
-  const board = r.scoreboard.join('|');
+  const board = boardOf(r);
   let saved = list.find(a => a.week === r.week && a.board === board);
   if (!saved) {
     const angle = GAZETTE_ANGLES[(leagues.indexOf(lg) + r.week) % GAZETTE_ANGLES.length];

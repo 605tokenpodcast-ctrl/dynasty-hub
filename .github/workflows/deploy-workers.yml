@@ -124,8 +124,9 @@ jobs:
           GROUPME_BOT_ID: ${{ secrets.GROUPME_BOT_ID }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           ADMIN_KEY: ${{ secrets.BOT_ADMIN_KEY }}
+          SYNC_TRIGGER_TOKEN: ${{ secrets.SYNC_TRIGGER_TOKEN }}
         run: |
-          for name in DISCORD_WEBHOOK_URL GROUPME_BOT_ID ANTHROPIC_API_KEY ADMIN_KEY; do
+          for name in DISCORD_WEBHOOK_URL GROUPME_BOT_ID ANTHROPIC_API_KEY ADMIN_KEY SYNC_TRIGGER_TOKEN; do
             value="${!name}"
             if [ -n "$value" ]; then
               printf '%s' "$value" | npx wrangler secret put "$name"

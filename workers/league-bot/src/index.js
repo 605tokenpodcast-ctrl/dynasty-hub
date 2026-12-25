@@ -16,17 +16,21 @@
 //   - Thursday 6pm CT:  MATCHUP PREVIEWS with season averages and win odds
 // In the playoffs all three leave out consolation games, and the 3rd place game where a league doesn't count it.
 //
+// With a SYNC_TRIGGER_TOKEN it also starts the site's data update (the Auto-Sync workflow on GitHub) at 8:00am CT,
+// because GitHub's own timer starts it hours late. See "the site's data update" below.
+//
 // HTTP routes (CORS-enabled for the site):
 //   GET /gazette?league=<name>&season=<yyyy>  -> [{ week, text }] for the Season Review tab
 //   GET /gazette-status  -> how each league's Gazette stands this week (ok, week, note), for the Gazette Check workflow
+//   GET /sync-status  -> whether the bot has a token for the site's data update, and how its last start went
 //   GET /run?job=alerts|recap|gazette|previews[&dry=1] with header X-Admin-Key: <ADMIN_KEY>  -> run a job by hand
 //       job=gazette&week=<n>[&league=<name>] writes a missed week's article (one that already exists is left alone).
 //       With &rewrite=1 it also replaces an article whose games or scores have changed since, such as after a correction
 //       (?key=<ADMIN_KEY> also works, but the key then shows up in Cloudflare's request logs)
 //
 // Settings: LEAGUES (from leagues.json, see scripts/worker_config.py), SITE_URL and CHAT_POSTING (on/off) are vars in
-// wrangler.toml. Secrets (wrangler secret put, or the dashboard): DISCORD_WEBHOOK_URL and/or GROUPME_BOT_ID,
-// ANTHROPIC_API_KEY (optional), ADMIN_KEY.
+// wrangler.toml, and so is SYNC_REPO. Secrets (wrangler secret put, or the dashboard): DISCORD_WEBHOOK_URL and/or
+// GROUPME_BOT_ID, ANTHROPIC_API_KEY (optional), ADMIN_KEY, SYNC_TRIGGER_TOKEN (optional).
 import Anthropic from '@anthropic-ai/sdk';
 
 const SLEEPER = 'https://api.sleeper.app/v1';
@@ -37,7 +41,9 @@ export default {
     // Awaited rather than waitUntil: the spacing between chat posts keeps a run going for minutes,
     // which Cron Triggers allow (15 minutes of wall time; waiting doesn't count as CPU time)
     const slot = slotAt(event.scheduledTime);
-    await runJob(WEEKLY[slot] || 'alerts', env, false, { slot });
+    // First and on its own: whatever happens to the bot's job, the site gets its update on time
+    const spent = await startSync(event.scheduledTime, env).catch(e => (console.log(`data sync: ${e.stack || e}`), 1));
+    await runJob(WEEKLY[slot] || 'alerts', env, false, { slot, spent });
   },
 
   async fetch(request, env) {
@@ -52,6 +58,10 @@ export default {
     if (url.pathname === '/gazette-status') {
       const status = await env.BOT_KV.get(STATUS_KEY, 'json');
       return new Response(JSON.stringify(status || { updated: null, leagues: {} }, null, 2), { headers: { ...cors, 'Cache-Control': 'no-store' } });
+    }
+    if (url.pathname === '/sync-status') {
+      const last = await env.BOT_KV.get(SYNC_KEY, 'json');
+      return new Response(JSON.stringify({ token: !!env.SYNC_TRIGGER_TOKEN, last }, null, 2), { headers: { ...cors, 'Cache-Control': 'no-store' } });
     }
     if (url.pathname === '/run') {
       // The X-Admin-Key header keeps the key out of Cloudflare's request logs; ?key= still works from a browser
@@ -107,7 +117,7 @@ function once(key, fn) {
 
 async function runJob(job, env, dry, opts = {}) {
   memo = new Map();
-  used = 0;
+  used = opts.spent || 0;
   lastPost = 0;
   const leagues = JSON.parse(env.LEAGUES || '[]');
   const state = await getJson(`${SLEEPER}/state/nfl`);
@@ -142,6 +152,56 @@ async function runJob(job, env, dry, opts = {}) {
     for (const text of messages) await post(env, text);
   }
   return { job, season, week: state.week, requests: used, notes, messages };
+}
+
+// ---------- the site's data update ----------
+// The site's data comes from the Auto-Sync workflow on GitHub (.github/workflows/sync_values.yml). GitHub's own timer
+// starts it hours late and now and then not at all, so the bot starts it at the times that workflow names: 8:00am
+// Central every day from September to January and on Wednesdays the rest of the year, plus Wednesdays at 11:15am.
+// The workflow keeps its own timer, so a morning the bot misses is late, not lost.
+const SYNC_WORKFLOW = 'sync_values.yml';
+const SYNC_KEY = 'sync-status'; // { due, at, ok, note, run }: the last start, for GET /sync-status
+const SYNC_TRIES = 4;           // a start that fails is tried again in the next three quarter hours
+
+// The update a cron time belongs to, like "2026-12-26 08:00", or '' when none is due
+function syncDue(time) {
+  const at = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Chicago', weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(new Date(time)).map(p => [p.type, p.value]));
+  const minute = Number(at.hour) * 60 + Number(at.minute), month = Number(at.month), wednesday = at.weekday === 'Wed';
+  const starts = [...(wednesday || month >= 9 || month === 1 ? [8 * 60] : []), ...(wednesday ? [11 * 60 + 15] : [])];
+  const start = starts.find(s => minute >= s && minute < s + SYNC_TRIES * 15);
+  if (start === undefined) return '';
+  return `${at.year}-${at.month}-${at.day} ${String(Math.floor(start / 60)).padStart(2, '0')}:${String(start % 60).padStart(2, '0')}`;
+}
+
+// Starts the update that is due, unless it was started already. Answers with the requests it made (0 or 1), which
+// count toward the run's limit
+async function startSync(time, env) {
+  const due = syncDue(time);
+  if (!due || !env.SYNC_TRIGGER_TOKEN || !env.SYNC_REPO) return 0;
+  const last = (await env.BOT_KV.get(SYNC_KEY, 'json')) || {};
+  if (last.due === due && last.ok) return 0;
+  const status = { due, at: new Date(time).toISOString(), ok: false, note: '' };
+  try {
+    const res = await fetch(`https://api.github.com/repos/${env.SYNC_REPO}/actions/workflows/${SYNC_WORKFLOW}/dispatches`, {
+      method: 'POST',
+      // No X-GitHub-Api-Version: GitHub then answers with the oldest version it still supports, so none can run out here
+      headers: { Authorization: `Bearer ${env.SYNC_TRIGGER_TOKEN}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json', 'User-Agent': 'dynasty-hub league bot' },
+      body: JSON.stringify({ ref: 'main' }),
+    });
+    const text = await res.text();
+    status.ok = res.ok;
+    status.note = res.ok ? 'started' : `GitHub answered ${res.status}: ${text.replace(/\s+/g, ' ').slice(0, 200)}`;
+    // GitHub sends the new run back, or nothing at all, depending on the API version
+    const run = res.ok && text ? (JSON.parse(text) || {}).html_url : '';
+    if (run) status.run = run;
+  } catch (e) {
+    status.note = status.ok ? 'started' : `couldn't reach GitHub: ${e.message || e}`;
+  }
+  if (!status.ok) console.log(`data sync ${due}: ${status.note}`);
+  await env.BOT_KV.put(SYNC_KEY, JSON.stringify(status));
+  return 1;
 }
 
 // ---------- data helpers ----------

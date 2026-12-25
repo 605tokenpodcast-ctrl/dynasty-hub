@@ -7,7 +7,7 @@ compatibility_flags = ["nodejs_compat"]
 [triggers]
 # One 15-minute cron; src/index.js picks the job by Central time (so daylight saving is handled):
 # recap Tue 10am CT, Gazette Tue 10:30am CT (retries Tue 1pm/5pm, Wed 9am/noon), previews Thu 6pm CT,
-# trade alerts the rest of the time.
+# trade alerts the rest of the time. At 8:00am CT (and Wed 11:15am) it also starts the site's data update.
 # (Cloudflare counts weekdays from Sunday = 1, so numbered weekdays here would land a day early.)
 crons = ["*/15 * * * *"]
 
@@ -18,6 +18,9 @@ id = "REPLACED_BY_DEPLOY_WORKFLOW"
 
 [vars]
 SITE_URL = "https://605tokenpodcast-ctrl.github.io/dynasty-hub/"
+# The repository whose data update (the Auto-Sync workflow) the bot starts at 8:00am Central. It only does that
+# with the secret SYNC_TRIGGER_TOKEN: see "Start the site's data update on time" in workers/README.md.
+SYNC_REPO = "605tokenpodcast-ctrl/dynasty-hub"
 # "on" posts to GroupMe/Discord; "off" keeps writing the Gazette and recaps for the site (and its
 # Copy for Sleeper buttons) without posting anything to the chat. Turned off 2026-10-27.
 CHAT_POSTING = "off"

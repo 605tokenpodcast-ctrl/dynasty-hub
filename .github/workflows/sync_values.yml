@@ -4,6 +4,9 @@ on:
   schedule:
     # Times are US Central. GitHub cron only speaks UTC, so each time is listed twice (CDT and CST)
     # and the check-time job below keeps only the one that matches Chicago's offset that day.
+    # GitHub starts these when it has room, which can be many hours late. With the secret SYNC_TRIGGER_TOKEN the league
+    # bot on Cloudflare starts this workflow on time instead (workers/README.md), and these stay as the fallback.
+    # Change a time here and in syncDue() in workers/league-bot/src/index.js.
     # 8:00 AM every day during the season (September-January)...
     - cron: '0 13 * 9-12,1 *'   # 8:00 AM CDT
     - cron: '0 14 * 9-12,1 *'   # 8:00 AM CST

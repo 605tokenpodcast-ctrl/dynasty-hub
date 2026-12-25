@@ -2,7 +2,7 @@
 
 | Worker | Folder | What it does |
 |---|---|---|
-| League bot | `league-bot/` | Trade alerts every 15 minutes, a weekly recap every Tuesday, matchup previews every Thursday, all posted to Discord and/or GroupMe with about 30 seconds between messages. With an Anthropic API key it also writes the weekly "Dynasty Gazette" article per league, saves it for the Season Review tab and posts it to the chat (Tuesday from 10:30am CT). In the playoffs the recap, the previews and the Gazette leave out consolation games, and the 3rd place game in a league that doesn't count it (`third_place_game` in `leagues.json`). A league still without its article is retried Tuesday 1pm and 5pm and Wednesday 9am and noon; `/gazette-status` shows where each league stands, and the **Gazette Check** workflow (Wednesday afternoon) opens a GitHub issue for any league still missing one and closes it once they're all written. Set `CHAT_POSTING = "off"` in `league-bot/wrangler.toml` to stop all chat posts while still writing the Gazette for the site. |
+| League bot | `league-bot/` | Trade alerts every 15 minutes, a weekly recap every Tuesday, matchup previews every Thursday, all posted to Discord and/or GroupMe with about 30 seconds between messages. With an Anthropic API key it also writes the weekly "Dynasty Gazette" article per league, saves it for the Season Review tab and posts it to the chat (Tuesday from 10:30am CT). In the playoffs the recap, the previews and the Gazette leave out consolation games, and the 3rd place game in a league that doesn't count it (`third_place_game` in `leagues.json`). A league still without its article is retried Tuesday 1pm and 5pm and Wednesday 9am and noon; `/gazette-status` shows where each league stands, and the **Gazette Check** workflow (Wednesday afternoon) opens a GitHub issue for any league still missing one and closes it once they're all written. Set `CHAT_POSTING = "off"` in `league-bot/wrangler.toml` to stop all chat posts while still writing the Gazette for the site. With the secret `SYNC_TRIGGER_TOKEN` it also starts the site's data update on time (see below). |
 | Live score cache | `live-scores/` | One cached live-score snapshot for every league, refreshed at most once a minute, so each visitor's browser stops calling Sleeper and Fleaflicker on its own. Cloudflare ignores its cache on `workers.dev` addresses, so the worker also keeps the snapshot in memory; moving it to a custom domain would make the shared cache work too. |
 | Award cards | `award-cards/` | Turns any award into a 1200×630 image with a share link whose preview shows the card in group chats. |
 | Fleaflicker proxy | `fleaflicker-proxy/` | The `dawn-pine-2ee2` worker: a CORS proxy so the browser can read Fleaflicker. Now deployed by the workflow like the others, under the same name, so its URL doesn't change. |
@@ -30,6 +30,8 @@ Optional secrets:
 - `ANTHROPIC_API_KEY`: turns on the weekly Gazette articles. Each article is one short Claude request (about 7 a week).
 - `BOT_ADMIN_KEY`: any password you like. It lets you run a job by hand, for example `curl -H "X-Admin-Key: <password>" "https://dynasty-league-bot.<you>.workers.dev/run?job=recap&dry=1"` (`dry=1` shows the messages without posting them). Adding `&key=<password>` to the link also works from a browser, but then the password shows up in Cloudflare's request logs.
 
+- `SYNC_TRIGGER_TOKEN`: lets the bot start the site's data update at 8:00am Central. See "Start the site's data update on time" below.
+
 ### 3. Deploy
 
 GitHub → **Actions → Deploy Cloudflare Workers → Run workflow**. It also runs on its own whenever a worker changes on `main`. The first run creates the bot's storage (a KV namespace) automatically.
@@ -51,6 +53,24 @@ Each one is optional: left empty, the site works exactly as before for that piec
 - **Leagues:** the league list lives in `leagues.json` at the repo root. The deploy workflow copies it into each worker's `wrangler.toml` before deploying, for the league bot together with the playoff rules. When a Sleeper league renews for a new season, the data sync finds the new ID, saves it to `leagues.json` and starts this deploy on its own.
 - **Schedule:** the bot runs every 15 minutes (`league-bot/wrangler.toml`), and the `WEEKLY` table in `league-bot/src/index.js` picks the recap, Gazette and preview slots by Central time, so daylight saving is handled.
 - **First trade-alert run:** the bot remembers the trades that already exist without announcing them, so the chat doesn't get flooded with old trades.
+
+## Start the site's data update on time
+
+The site's scores, standings, trades and trade values come from the **Auto-Sync Dynasty Hub Data** workflow, set for 8:00am Central. GitHub starts a timed workflow when it has room: from November 24 to December 25, 2026 that was 4 to 26 hours late, and one day it didn't run at all. Cloudflare's timer is on time, so the league bot can start the workflow instead. GitHub's own timer stays as a fallback.
+
+The bot needs a GitHub token for that, which only the owner of the repository can create. It takes about 5 minutes and works in a phone's browser:
+
+1. Open [the token form](https://github.com/settings/personal-access-tokens/new?name=Dynasty+Hub+daily+update&description=Lets+the+league+bot+start+the+daily+data+update&expires_in=none&actions=write). The link fills in the name, **No expiration** and the one permission the bot needs (**Actions: Read and write**). GitHub may ask for your password first.
+2. Under **Repository access**, pick **Only select repositories**, and pick `dynasty-hub` in the list that appears.
+3. Press **Generate token** at the bottom and copy the token, which starts with `github_pat_`. GitHub shows it only once.
+4. Open [New secret](https://github.com/605tokenpodcast-ctrl/dynasty-hub/settings/secrets/actions/new) (the repo's **Settings → Secrets and variables → Actions → New repository secret**). Name: `SYNC_TRIGGER_TOKEN`. Secret: paste the token. Press **Add secret**.
+5. Run [Deploy Cloudflare Workers](https://github.com/605tokenpodcast-ctrl/dynasty-hub/actions/workflows/deploy-workers.yml) with **Run workflow**. That hands the token to the bot.
+
+From the next morning the bot starts the update at 8:00am Central every day from September to January and on Wednesdays the rest of the year, plus Wednesdays at 11:15am: the same times as in `.github/workflows/sync_values.yml`. A start that fails is tried again at 8:15, 8:30 and 8:45.
+
+- **Check it:** `https://dynasty-league-bot.<you>.workers.dev/sync-status` shows whether the bot has a token and how its last start went. On the repo's **Actions** page, a run the bot started is listed as started by hand, not as "Scheduled".
+- **What the token can do:** start, stop and re-run workflows in this one repository. It can't change a file.
+- **Turn it off:** delete the token under GitHub **Settings → Developer settings → Personal access tokens → Fine-grained tokens**. The update then goes back to GitHub's own timer.
 
 ## Changing the Anthropic API key
 

@@ -76,8 +76,7 @@ function collectRecordsData(leagueFilter) {
     // Work out who made the playoffs each season (the top playoffTeamCount() teams, see playoffField) and which
     // games were in the bracket. Anyone with a champion/runner-up/3rd finish also counts as a playoff team.
     // playoffCounts marks the bracket games: teams still in it playing each other, plus the 3rd place game
-    // unless leagues.json says the league has none. Consolation games never count, and neither does the
-    // 5th place game between the first round's losers. round: "Quarterfinal", "Championship", ...
+    // where it counts (third_place_game in leagues.json). round: "Quarterfinal", "Championship", ...
     const groups = {}, playoffWeeks = {}, brackets = {};
     standings.forEach(s => { (groups[s.league + '||' + s.season] = groups[s.league + '||' + s.season] || []).push(s); });
     games.forEach(g => {
@@ -102,7 +101,10 @@ function collectRecordsData(leagueFilter) {
         brackets[k] = { field, ...bracket };
     });
 
-    return { games, standings, brackets };
+    // Every other game of the playoff weeks is a consolation game, the 5th place game too. Those never count, for any
+    // record, rating or award, so they are kept apart: the pages only show them as games that don't count.
+    const counts = g => g.playoffCounts || g.weekNum < playoffStartWeek(g.league, g.season);
+    return { games: games.filter(counts), consolation: games.filter(g => !counts(g)), standings, brackets };
 }
 
 // Both sides of every game: [{ owner, score, opp, oppScore, res: 'W' | 'L' | 'T', g }]
@@ -396,7 +398,8 @@ function rivalryRecords({ games }) {
 function recordRulesHtml({ games, all }) {
     const { league } = games[0], newest = Math.max(...games.map(g => g.season));
     return expander('How records are counted', `
-        <p>Every finished game since ${Math.min(...games.map(g => g.season))} counts, consolation games included. A week that is still being played is added once it's over.</p>
+        <p>Every finished game since ${Math.min(...games.map(g => g.season))} counts, in the regular season and the playoffs. A week that is still being played is added once it's over.</p>
+        <p>${escHtml(consolationRule(all ? 'ALL' : league))}</p>
         ${all ? '<p>Some leagues score higher than others, which is why a few of them fill these lists. Pick a league at the top of the page to see its own records.</p>' : ''}
         ${!all && hasMedianGame(league, newest) ? `<p>Season records in ${escHtml(league)} include a second result each week, against the league median.</p>` : ''}
         <p>Streaks stay within one league and carry over from one season to the next. A highest-scoring season takes at least 10 games, and a nemesis at least 5 meetings. When two managers lost as many finals, the one with fewer titles comes first.</p>

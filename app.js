@@ -287,6 +287,7 @@ window.addEventListener('DOMContentLoaded', async () => {
         function initApp() {
             globalMasterData = { ...globalMasterData, ...historyOnlyLeagues };
             applyScoreCorrections();
+            dropUncountedPlaces();
             hubCache = null;
             allGamesCache = null;
             hitRateCache = null;

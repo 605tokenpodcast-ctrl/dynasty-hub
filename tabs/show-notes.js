@@ -145,8 +145,8 @@ function leagueShowNotes(league, season, week, ctx) {
     hub.trades.filter(t => t.league === league && t.season === season && (t.weekNum === week || t.weekNum === week + 1))
         .sort((a, b) => b.ts - a.ts).slice(0, 3).forEach(t => lines.push(showNotesTradeLine(t)));
 
-    // Next week's game to watch (best combined power score) and a rivalry game
-    const next = matchupGames.filter(g => g.league === league && g.season === String(season) && g.week === week + 1 && !isFinal(g) && g.o1 && g.o2);
+    // Next week's game to watch (best combined power score) and a rivalry game, no consolation games
+    const next = matchupGames.filter(g => g.league === league && g.season === String(season) && g.week === week + 1 && !isFinal(g) && g.o1 && g.o2 && matchupCounts(g));
     if (next.length) {
         const score = o => rankOf[o] ? rankOf[o].score : 0;
         const marquee = [...next].sort((a, b) => (score(b.o1) + score(b.o2)) - (score(a.o1) + score(a.o2)))[0];

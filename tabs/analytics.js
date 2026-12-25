@@ -254,11 +254,11 @@ function renderElo(league) {
     const box = document.getElementById('elo-chart'), rows = table.filter(r => r.games >= 10), first = window.innerWidth < 640 ? 5 : SERIES_COLORS.length;
     const head = {
         title: 'Elo ratings', scope: leagueScope(league), question: 'Who is the best right now?',
-        text: 'A rating built from every game. 1500 is average, and beating a strong manager lifts you more than beating a weak one.'
+        text: 'A rating built from wins and losses. 1500 is average, and beating a strong manager lifts you more than beating a weak one.'
     };
     if (!rows.length) { box.innerHTML = `${toolHead(head)}${emptyNote('Managers show up here after their 10th game.')}`; return; }
     const years = rows.flatMap(r => r.history.map(h => h.season)), lines = new Set(years).size > 1; // one season is no line
-    head.scope += `, every game since ${Math.min(...years)}`;
+    head.scope += `, since ${Math.min(...years)}`;
     head.answer = `${managerLink(rows[0].owner)}, with a rating of ${Math.round(rows[0].rating)}.`;
     const played = {}; // the last season everyone played in
     hub.games.forEach(g => { if (league === 'ALL' || g.league === league) [g.t1, g.t2].forEach(o => { played[o] = Math.max(played[o] || 0, g.season); }); });
@@ -275,7 +275,7 @@ function renderElo(league) {
         ${toolHead(head)}
         ${lines ? chartAndTable(`<p class="eyebrow mb-3">Rating at the end of each season${rows.length > first ? `, top ${first}` : ''}</p><div id="elo-lines"></div>`, list) : `<div class="card overflow-hidden">${list}</div>`}
         ${expander('How the ratings work', `
-            <p>Elo is how chess players are rated, and it works for fantasy football too. Everyone starts at 1500. After each game the winner takes points from the loser: 12 when the two are rated the same, about 20 for a big upset, and only a few for a win everyone expected. Playoff games count like any other game.</p>
+            <p>Elo is how chess players are rated, and it works for fantasy football too. Everyone starts at 1500. After each game the winner takes points from the loser: 12 when the two are rated the same, about 20 for a big upset, and only a few for a win everyone expected. Playoff games count like any other game, and consolation games don't count at all.</p>
             <p>When a new season starts, everyone moves a quarter of the way back to 1500. So old results slowly fade, and managers who stopped playing end up near 1500. It takes 10 games to be on the list.</p>`)}`;
 }
 
@@ -649,7 +649,7 @@ function renderLineupIQ(league, season) {
             { label: 'Best player', from: 'md', value: r => r.mvpName, html: r => `${playerLink(r.mvpName)}<span class="note block">${pointsText(r.mvpPts)} points, ${share(r)} of the team's</span>` }
         ] })}</div>
         ${expander('How Lineup IQ is worked out', `
-            <p>For every finished week, playoffs included, the best possible lineup is the one that would have scored the most with the players on the roster that week. A Lineup IQ of 100% means a perfect lineup every time.</p>
+            <p>For every finished week, the best possible lineup is the one that would have scored the most with the players on the roster that week. A Lineup IQ of 100% means a perfect lineup every time. The playoffs count too, but consolation games don't.</p>
             <p>The best player is the one who scored the most points as a starter.${all ? ` ${noBenchText()}` : ''}</p>`)}`;
 }
 
@@ -808,7 +808,7 @@ function renderPickupReport(league, season) {
             ]
         })}</div>
         ${expander('What counts as a pickup', `
-            <p>Every waiver claim and every free agent a team added. A player's points count from the week they were picked up, and only in weeks they were in the starting lineup, playoffs included. When a team picks up the same player again in a season, the points from then on count for the new pickup.</p>`)}`;
+            <p>Every waiver claim and every free agent a team added. A player's points count from the week they were picked up, and only in weeks they were in the starting lineup. The playoffs count too, but consolation games don't. When a team picks up the same player again in a season, the points from then on count for the new pickup.</p>`)}`;
 }
 
 function pickupDetail(r, season) {

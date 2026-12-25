@@ -120,23 +120,44 @@ try {
   });
   if (!median.seasons) failures.push('no finished median-game season was checked');
   if (median.off.length) failures.push(`median-game records differ from the standings: ${median.off.slice(0, 3).join('; ')}`);
-  // Playoff brackets retraced from the games end the way every finished season was saved: same champion, runner-up
-  // and 3rd place. A 5th place game (two first-round losers) never counts as a playoff game.
-  const brackets = await page.evaluate(() => {
-    const off = [];
-    const seasons = Object.values(buildHubData().seasons).filter(st => st.complete);
+  // Playoff brackets retraced from the games end the way every finished season was saved: same champion and runner-up,
+  // and the same 3rd place in the leagues whose 3rd place game counts. No consolation game counts for anything: a field
+  // of six plays five bracket games, and every other game of the playoff weeks and its lineups stay out.
+  const THIRD_PLACE_COUNTS = ['Andys league', "Branden's League", "Dante's league", "Fish's League", 'Hail Mary Jane Congregation'];
+  const brackets = await page.evaluate(THIRD_PLACE_COUNTS => {
+    const off = [], hub = buildHubData();
+    const seasons = Object.values(hub.seasons).filter(st => st.complete);
     seasons.forEach(st => {
       const b = st.bracket, final = b.rounds[b.rounds.length - 1], third = b.third && (b.third.s1 > b.third.s2 ? b.third.t1 : b.third.t2);
-      const name = `${st.league} ${st.season}`;
+      const name = `${st.league} ${st.season}`, counts = THIRD_PLACE_COUNTS.includes(st.league), inPlayoffs = x => x.league === st.league && x.season === st.season && x.weekNum >= playoffStartWeek(st.league, st.season);
       if (b.alive.join() !== st.champ || !final || final.out.join() !== st.runner) off.push(`${name}: ${b.alive} over ${final && final.out}, saved ${st.champ} over ${st.runner}`);
-      if (leagueRules(st.league).third_place_game !== false && third !== st.third) off.push(`${name}: 3rd ${third}, saved ${st.third}`);
-      const firstOut = b.rounds.length > 2 ? b.rounds[0].out : [];
-      if (st.playoffGames.some(g => firstOut.includes(g.t1) && firstOut.includes(g.t2))) off.push(`${name}: 5th place game counted`);
+      if (counts ? !third || third !== st.third : third || st.third) off.push(`${name}: 3rd ${third}, saved ${st.third}`);
+      const played = hub.games.filter(inPlayoffs), want = b.field.length - 1 + counts;
+      if (played.length !== want || st.playoffGames.length !== want) off.push(`${name}: ${played.length} games count in the playoff weeks, not ${want}`);
+      const teams = new Set(played.flatMap(g => [`${g.weekNum} ${g.t1}`, `${g.weekNum} ${g.t2}`])), byes = b.field.filter(o => !b.rounds[0].games.some(g => [g.t1, g.t2].includes(o)));
+      const extra = hub.lineups.filter(inPlayoffs).filter(l => !teams.has(`${l.weekNum} ${l.owner}`) && !(l.weekNum === b.rounds[0].week && byes.includes(l.owner)));
+      if (extra.length) off.push(`${name}: ${extra.length} lineups count without a playoff game, like ${extra[0].owner} in ${extra[0].week}`);
     });
-    return { seasons: seasons.length, off };
-  });
+    return { seasons: seasons.length, off, left: hub.uncounted.games.length };
+  }, THIRD_PLACE_COUNTS);
   if (brackets.seasons < 40) failures.push(`only ${brackets.seasons} finished playoff brackets were checked`);
-  if (brackets.off.length) failures.push(`playoff brackets differ from the saved finishes: ${brackets.off.slice(0, 3).join('; ')}`);
+  if (brackets.left < 300) failures.push(`only ${brackets.left} consolation games were left out`);
+  if (brackets.off.length) failures.push(`playoff brackets and what counts in them: ${brackets.off.slice(0, 3).join('; ')} (${brackets.off.length} in all)`);
+  // Weekly Awards says when it leaves consolation games out. In Roundhouse only the final counts in Week 17, which is not
+  // enough for awards, so the page opens on the semifinals
+  const awardWeeks = await page.evaluate(() => {
+    const el = id => document.getElementById(id), week = () => `Week ${el('weeklyawards-week').value}: ${el('weekly-awards-grid').querySelectorAll('.card').length > 5 ? 'awards' : el('weekly-awards-grid').innerText.trim()}. ${el('weekly-awards-note').textContent}`;
+    switchTab('weeklyawards');
+    el('weeklyawards-league').value = 'Roundhouse'; onWeeklyAwardsLeagueChange();
+    el('weeklyawards-season').value = '2025'; onWeeklyAwardsSeasonChange();
+    const shown = [week()];
+    stepAwardWeek(1); shown.push(week());
+    el('weeklyawards-week').value = '14'; renderWeeklyAwardsTab(); shown.push(week());
+    el('weeklyawards-league').value = 'ALL'; onWeeklyAwardsLeagueChange();
+    return shown;
+  });
+  if (awardWeeks.join(' | ') !== ['Week 16: awards. 2 games. Consolation games don\'t count.',
+    'Week 17: Only the final counts this week, and awards need at least two games.. 1 game. Consolation games don\'t count.', 'Week 14: awards. 6 games.'].join(' | ')) failures.push(`Weekly Awards in the playoffs: ${awardWeeks.join(' | ')}`);
   // Commissioner score corrections from leagues.json replace the saved score of that game
   const fixes = await page.evaluate(async () => {
     const cfg = await (await fetch('leagues.json')).json();
@@ -412,15 +433,15 @@ try {
   // Week 14 of 2019: Wade55720 (#4) played bandito26 (#5), Smokers Haven (#3) played KillerCards (#6)
   if (tables.field !== 'lilfishy, austin143, Smokers Haven, Wade55720, bandito26, KillerCards') failures.push(`Fish's League 2019 playoff seeds: ${tables.field}`);
   if (tables.sacko !== 'DerrickFish') failures.push(`Fish's League 2018 last place: ${tables.sacko}`);
-  // Reality Sports Online leagues (rso_history.json, "history_only" in leagues.json): every saved game counts, and the
-  // finishes are the ones in the file, not the top six by record
+  // Reality Sports Online leagues (rso_history.json, "history_only" in leagues.json): every saved game counts or is a
+  // consolation game, and the finishes are the ones in the file, not the top six by record
   const rso = await page.evaluate(() => {
     const names = Object.keys(globalMasterData).filter(isHistoryOnly);
     const hub = buildHubData(), off = [];
     names.forEach(lg => {
-      const saved = sectionRows(lg, 'matchups').length;
-      const counted = hub.games.filter(g => g.league === lg).length, final = matchupGames.filter(g => g.league === lg && isFinal(g)).length;
-      if (counted !== saved || final !== saved) off.push(`${lg}: ${saved} games saved, ${counted} in the records, ${final} in the matchups`);
+      const saved = sectionRows(lg, 'matchups').length, inLeague = g => g.league === lg;
+      const counted = hub.games.filter(inLeague).length, left = hub.uncounted.games.filter(inLeague).length, final = matchupGames.filter(g => inLeague(g) && isFinal(g)).length;
+      if (counted + left !== saved || final !== saved) off.push(`${lg}: ${saved} games saved, ${counted} in the records and ${left} left out, ${final} in the matchups`);
     });
     const seasons = Object.values(hub.seasons).filter(st => names.includes(st.league));
     seasons.forEach(st => {
@@ -430,9 +451,8 @@ try {
         if (t.w !== x.w || t.l !== x.l || t.t !== x.t) off.push(`${id} ${x.owner}: ${t.w}-${t.l}-${t.t} from the games, ${x.w}-${x.l}-${x.t} in the standings`);
         if (!!t.madePlayoffs !== !/missed/i.test(x.placement)) off.push(`${id} ${x.owner}: playoffs ${t.madePlayoffs}, finish "${x.placement}"`);
       });
-      if (st.complete && st.playoffGames.length !== 6) off.push(`${id}: ${st.playoffGames.length} playoff games`);
     });
-    return { names, seasons: seasons.length, finished: seasons.filter(st => st.champ && st.runner && st.third && st.sacko).length, off };
+    return { names, seasons: seasons.length, finished: seasons.filter(st => st.champ && st.runner && st.sacko).length, off };
   });
   if (rso.names.length !== 3 || rso.seasons < 18 || rso.finished < 15) failures.push(`RSO history: ${rso.names.length} leagues, ${rso.seasons} seasons, ${rso.finished} finished`);
   if (rso.off.length) failures.push(`RSO history doesn't add up: ${rso.off.slice(0, 5).join('; ')} (${rso.off.length} in all)`);

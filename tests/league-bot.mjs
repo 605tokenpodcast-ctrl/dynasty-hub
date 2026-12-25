@@ -1,0 +1,229 @@
+// The league bot's recap, Gazette and previews leave out consolation games (workers/league-bot). Sleeper, Fleaflicker,
+// Claude and the bot's storage are stand-ins; the rest is the real worker, called the way /run calls it.
+// Four made-up leagues play the same season: in "Counts" and "Flea" (Fleaflicker) the 3rd place game counts, in "Skips"
+// and "Seven" (seven playoff teams) it doesn't. The loudest scores are all in consolation games.
+// Run with: npm run test:bot   (also part of npm run test:page)
+import { registerHooks } from 'node:module';
+
+const failures = [];
+const check = (name, got, want) => {
+  if (JSON.stringify(got) !== JSON.stringify(want)) failures.push(`${name}:\n  got  ${JSON.stringify(got)}\n  want ${JSON.stringify(want)}`);
+};
+
+// What the bot writes to its log: only the error this test provokes
+const log = console.log, logged = [];
+console.log = text => logged.push(String(text).split('\n')[0]);
+
+// --- Claude: remembers what it was asked and always writes the same article ---
+globalThis.prompts = [];
+const SDK = `export default class {
+  static AuthenticationError = class extends Error {};
+  static PermissionDeniedError = class extends Error {};
+  constructor({ fetch }) {
+    this.beta = { messages: { create: async body => {
+      await fetch('https://claude/');
+      prompts.push(body.messages[0].content);
+      return { content: [{ type: 'text', text: 'A story' }] };
+    } } };
+  }
+}`;
+registerHooks({ resolve: (name, context, next) => (name === '@anthropic-ai/sdk' ? { url: `data:text/javascript,${encodeURIComponent(SDK)}`, shortCircuit: true } : next(name, context)) });
+const { default: bot } = await import('../workers/league-bot/src/index.js');
+
+// --- The season: playoffs in Weeks 15 to 17. A and B have a first-round bye ---
+const SEASON = 2026;
+const GAMES = {
+  13: [['A', 120, 80, 'H'], ['B', 110, 85, 'G'], ['C', 105, 90, 'F'], ['D', 100, 95, 'E']],
+  14: [['A', 118, 82, 'G'], ['B', 112, 84, 'H'], ['C', 104, 96, 'E'], ['D', 101, 91, 'F']],
+  15: [['C', 106, 88, 'F'], ['D', 103, 94, 'E'], ['G', 240, 20, 'H']],                     // quarterfinals; G-H: consolation
+  16: [['A', 117, 102, 'D'], ['B', 113, 107, 'C'], ['E', 250, 215, 'F']],                  // semifinals; E-F: 5th place
+  17: [['B', 115, 114, 'A'], ['C', 108, 93, 'D'], ['G', 230, 10, 'E'], ['F', 12, 11, 'H']], // final, 3rd place, consolation
+  18: [['G', 140, 130, 'H']]                                                               // the season is over
+};
+// Seven playoff teams: only A has a bye, so three teams lose in Week 15 and two of them (E, F) play on
+const SEVEN = {
+  15: [['B', 109, 87, 'G'], ['C', 106, 88, 'F'], ['D', 103, 94, 'E']],
+  16: [['A', 117, 102, 'D'], ['B', 113, 107, 'C'], ['E', 250, 215, 'F']],
+  17: [['B', 115, 114, 'A'], ['C', 208, 93, 'D'], ['G', 230, 10, 'E'], ['F', 12, 11, 'H']]
+};
+const TEAMS = [...'ABCDEFGH'], idOf = team => TEAMS.indexOf(team) + 1;
+
+// Sleeper's winners bracket: r round, m game, t1/t2 roster ids, w/l once a game is over, t1_from/t2_from the game a team
+// comes from, p the place a game decides. The 5th place game has no p in the seven-team bracket
+const BRACKET = [
+  { r: 1, m: 1, t1: 'C', t2: 'F' }, { r: 1, m: 2, t1: 'D', t2: 'E' },
+  { r: 2, m: 3, t1: 'A', t2_from: { w: 2 } }, { r: 2, m: 4, t1: 'B', t2_from: { w: 1 } }, { r: 2, m: 5, t1_from: { l: 2 }, t2_from: { l: 1 }, p: 5 },
+  { r: 3, m: 6, t1_from: { w: 4 }, t2_from: { w: 3 }, p: 1 }, { r: 3, m: 7, t1_from: { l: 4 }, t2_from: { l: 3 }, p: 3 }
+];
+const BRACKET_7 = [
+  { r: 1, m: 1, t1: 'B', t2: 'G' }, { r: 1, m: 2, t1: 'C', t2: 'F' }, { r: 1, m: 3, t1: 'D', t2: 'E' },
+  { r: 2, m: 4, t1: 'A', t2_from: { w: 3 } }, { r: 2, m: 5, t1_from: { w: 1 }, t2_from: { w: 2 } }, { r: 2, m: 6, t1_from: { l: 3 }, t2_from: { l: 2 } },
+  { r: 3, m: 7, t1_from: { w: 5 }, t2_from: { w: 4 }, p: 1 }, { r: 3, m: 8, t1_from: { l: 5 }, t2_from: { l: 4 }, p: 3 }, { r: 3, m: 9, t1_from: { l: 1 }, t2_from: { w: 6 }, p: 5 }
+];
+
+const LEAGUES = [
+  { name: 'Counts', id: '1', platform: 'sleeper', playoff_start_week: { 2015: 14, 2021: 15 }, playoff_teams: 6, third_place_game: true },
+  { name: 'Skips', id: '2', platform: 'sleeper', playoff_start_week: { 2015: 15 }, playoff_teams: 6, third_place_game: false },
+  { name: 'Seven', id: '3', platform: 'sleeper', playoff_start_week: { 2015: 15 }, playoff_teams: 7, third_place_game: false },
+  { name: 'Flea', id: '4', platform: 'fleaflicker', playoff_start_week: { 2015: 15 }, playoff_teams: 6, third_place_game: true }
+];
+
+// What the leagues' sites show at one moment. played: the last week with scores, state: Sleeper's current week (it moves
+// on a day or so after the games), brackets: how far the bracket is filled in, change: other scores for one week
+let now;
+const at = (played, state = played, more = {}) => { now = { played, state, bracket: played, change: {}, ...more }; };
+const gamesIn = (league, week) => {
+  const games = now.change[week] || (league === 'Seven' && SEVEN[week]) || GAMES[week] || [];
+  return games.map(([a, as, bs, b]) => (week <= now.played ? { a, as, b, bs } : { a, as: 0, b, bs: 0 }));
+};
+const bracketOf = league => {
+  if (now.noBracket) return [];
+  const out = (league === 'Seven' ? BRACKET_7 : BRACKET).map(g => ({ t1: null, t2: null, w: null, l: null, ...g }));
+  const from = f => (f ? out.find(g => g.m === (f.w || f.l))[f.w ? 'w' : 'l'] : null);
+  out.forEach(g => {
+    g.t1 ||= from(g.t1_from);
+    g.t2 ||= from(g.t2_from);
+    const week = 14 + g.r, game = week <= now.bracket && gamesIn(league, week).find(x => [x.a, x.b].includes(g.t1) && [x.a, x.b].includes(g.t2));
+    if (game) [g.w, g.l] = game.as > game.bs ? [game.a, game.b] : [game.b, game.a];
+  });
+  return out.map(g => Object.fromEntries(Object.entries(g).map(([k, v]) => [k, TEAMS.includes(v) ? idOf(v) : v])));
+};
+
+// Regular season wins and points: A averages 108, B 107 and so on
+const record = i => [Math.min(now.played, 14) - i, Math.min(now.played, 14) * (108 - i)];
+
+let asked = [];
+const SLEEPER = {
+  users: () => TEAMS.map(t => ({ user_id: t, display_name: t, metadata: {} })),
+  rosters: () => TEAMS.map((t, i) => ({ roster_id: idOf(t), owner_id: t, settings: { wins: record(i)[0], losses: i, fpts: record(i)[1] } })),
+  winners_bracket: bracketOf,
+  // Teams without a game that week have no matchup_id
+  matchups: (league, week) => TEAMS.map(t => {
+    const games = gamesIn(league, week), i = games.findIndex(g => [g.a, g.b].includes(t));
+    return { roster_id: idOf(t), matchup_id: i < 0 ? null : i + 1, points: i < 0 ? 77 : games[i][games[i].a === t ? 'as' : 'bs'] };
+  })
+};
+// Fleaflicker marks its consolation bracket, but a 5th place game is only marked as a playoff game here
+const fleaGame = (g, week) => {
+  const pair = g.a + g.b, consolation = week > 14 && /[GH]/.test(pair);
+  return {
+    home: { id: idOf(g.a), name: g.a }, away: { id: idOf(g.b), name: g.b }, homeScore: { score: { value: g.as } }, awayScore: { score: { value: g.bs } },
+    ...(week > 14 && !consolation ? { isPlayoffs: true } : {}), ...(consolation ? { isConsolation: true } : {}),
+    ...(week === 17 && pair === 'BA' ? { isChampionshipGame: true } : {}), ...(week === 17 && pair === 'CD' ? { isThirdPlaceGame: true } : {})
+  };
+};
+globalThis.fetch = async url => {
+  const u = new URL(url), json = body => new Response(JSON.stringify(body));
+  asked.push(u.pathname + u.search);
+  if (u.host === 'claude') return json({});
+  if (u.pathname === '/v1/state/nfl') return json({ season: String(SEASON), week: now.state, season_type: 'regular' });
+  const [, id, what, week] = u.pathname.match(/^\/v1\/league\/(\d+)\/(\w+)(?:\/(\d+))?$/) || [];
+  if (what) return json(SLEEPER[what](id === '3' ? 'Seven' : '', Number(week)));
+  if (u.pathname === '/api/FetchLeagueScoreboard') {
+    const wk = Number(u.searchParams.get('scoring_period'));
+    return json({ games: gamesIn('Flea', wk).map(g => fleaGame(g, wk)) });
+  }
+  if (u.pathname === '/api/FetchLeagueStandings') return json({ divisions: [{ teams: TEAMS.map((t, i) => ({ name: t, pointsFor: { value: record(i)[1] }, recordOverall: { wins: record(i)[0], losses: i } })) }] });
+  throw new Error(`unexpected request: ${url}`);
+};
+
+// --- The bot's storage and one run of a job ---
+let kv = new Map();
+const BOT_KV = {
+  get: async (key, type) => (kv.has(key) ? (type === 'json' ? JSON.parse(kv.get(key)) : kv.get(key)) : null),
+  put: async (key, value) => { kv.set(key, value); },
+  delete: async key => { kv.delete(key); }
+};
+const run = async (query, only = '', leagues = LEAGUES) => {
+  asked = [];
+  globalThis.prompts.length = 0;
+  const env = { LEAGUES: JSON.stringify(leagues), SITE_URL: 'https://site/', CHAT_POSTING: 'off', ADMIN_KEY: 'k', ANTHROPIC_API_KEY: 'a', BOT_KV };
+  const r = await bot.fetch(new Request(`https://bot/run?${query}${only && `&league=${only}`}`, { headers: { 'X-Admin-Key': 'k' } }), env);
+  return r.json();
+};
+// The recap's lines between its title and its link
+const recap = async league => {
+  const { messages, notes } = await run('job=recap&dry=1', league);
+  return messages.length ? messages[0].split('\n').slice(0, -1) : notes;
+};
+
+// --- Weekly recap ---
+at(14);
+check('a regular season week counts every game', await recap('Counts'), ['📰 **Counts • Week 14 Recap**', '🥊 High Score Belt: A (118.00)', '🚽 Toilet Bowl: G (82.00)',
+  '🚜 Biggest Blowout: A over G, 118.00–82.00', '😰 Nail-Biter: C over E by 8.00']);
+check('a regular season week needs no bracket', asked.filter(u => u.includes('bracket')), []);
+
+at(15);
+const QUARTERFINALS = ['🥊 High Score Belt: C (106.00)', '🚽 Toilet Bowl: F (88.00)', '🚜 Biggest Blowout: C over F, 106.00–88.00', '😰 Nail-Biter: D over E by 9.00'];
+for (const league of ['Counts', 'Skips', 'Flea']) check(`${league}: quarterfinals only`, await recap(league), [`📰 **${league} • Week 15 Recap**`, ...QUARTERFINALS]);
+check('Seven: three first-round games', (await recap('Seven')).slice(1), ['🥊 High Score Belt: B (109.00)', '🚽 Toilet Bowl: G (87.00)', '🚜 Biggest Blowout: B over G, 109.00–87.00', '😰 Nail-Biter: D over E by 9.00']);
+
+at(16);
+const SEMIFINALS = ['🥊 High Score Belt: A (117.00)', '🚽 Toilet Bowl: D (102.00)', '🚜 Biggest Blowout: A over D, 117.00–102.00', '😰 Nail-Biter: B over C by 6.00'];
+for (const { name } of LEAGUES) check(`${name}: semifinals without the 5th place game`, await recap(name), [`📰 **${name} • Week 16 Recap**`, ...SEMIFINALS]);
+
+at(17);
+const CHAMPION = '🏆 Champion: B beat A 115.00–114.00 in the final';
+for (const league of ['Counts', 'Flea']) check(`${league}: the final and the 3rd place game`, await recap(league), [`📰 **${league} • Week 17 Recap**`, CHAMPION,
+  '🥊 High Score Belt: B (115.00)', '🚽 Toilet Bowl: D (93.00)', '🚜 Biggest Blowout: C over D, 108.00–93.00', '😰 Nail-Biter: B over A by 1.00', '🥷 Robbed: A scored 114.00 (2nd-most) and still lost',
+  '🍀 Lucky Win: C won with just 108.00']);
+for (const league of ['Skips', 'Seven']) check(`${league}: one game that counts gives no weekly awards`, await recap(league), [`📰 **${league} • Week 17 Recap**`, CHAMPION]);
+
+// --- The week after: Sleeper has moved on, and may not have filled in the next round yet ---
+for (const [text, bracket] of [['is known', 15], ['isn\'t known yet', 14]]) {
+  at(15, 16, { bracket });
+  for (const { name } of LEAGUES) check(`${name}: still recaps Week 15 when the next round ${text}`, (await recap(name))[0], `📰 **${name} • Week 15 Recap**`);
+}
+at(18);
+for (const { name } of LEAGUES) check(`${name}: nothing counts after the final, so Week 17 is the last recap`, (await recap(name))[0], `📰 **${name} • Week 17 Recap**`);
+at(18, 19);
+check('no recap two weeks after the final', (await run('job=recap&dry=1')).messages, []);
+
+// --- Gazette ---
+const gazette = async league => (await run('job=gazette&dry=1', league)).notes.concat(globalThis.prompts);
+const story = (league, week, scores, awards, note = '') => `League: ${league}\nSeason ${SEASON}, Week ${week}\n\nFinal scores:\n${scores.join('\n')}${note}\n\nWeekly awards:\n${awards.join('\n')}\n\n`;
+const told = ([note, prompt = '']) => [note, prompt.split('This week\'s angle')[0]];
+const PLAYOFFS = '\n\nThis is a playoff week. Only the games that count are listed, so leave everyone else out.';
+at(14);
+check('Gazette in the regular season', told(await gazette('Counts')), ['Counts: written (dry run)', story('Counts', 14, ['A 118.00 – 82.00 G', 'B 112.00 – 84.00 H', 'C 104.00 – 96.00 E', 'D 101.00 – 91.00 F'],
+  ['🥊 High Score Belt: A (118.00)', '🚽 Toilet Bowl: G (82.00)', '🚜 Biggest Blowout: A over G, 118.00–82.00', '😰 Nail-Biter: C over E by 8.00'])]);
+at(15);
+check('Gazette on the quarterfinals', told(await gazette('Counts')), ['Counts: written (dry run)', story('Counts', 15, ['Quarterfinal: C 106.00 – 88.00 F', 'Quarterfinal: D 103.00 – 94.00 E'], QUARTERFINALS, PLAYOFFS)]);
+at(17);
+check('Gazette on the final, with a 3rd place game', told(await gazette('Flea'))[1].split('\n').slice(4, 6), ['Championship: B 115.00 – 114.00 A', '3rd place game: C 108.00 – 93.00 D']);
+check('Gazette on the final, without one', told(await gazette('Skips')), ['Skips: written (dry run)', story('Skips', 17, ['Championship: A 114.00 – 115.00 B'], [CHAMPION], PLAYOFFS)]);
+
+// Teams that are out often stop setting a lineup: only a game that counts can hold up the Gazette
+at(15, 15, { change: { 15: [['C', 106, 88, 'F'], ['D', 103, 94, 'E'], ['G', 0, 0, 'H']] } });
+for (const league of ['Counts', 'Flea']) check(`${league}: an abandoned consolation game doesn't hold up the Gazette`, (await gazette(league))[0], `${league}: written (dry run)`);
+at(15, 15, { change: { 15: [['C', 106, 88, 'F'], ['D', 0, 0, 'E'], ['G', 240, 20, 'H']] } });
+for (const league of ['Counts', 'Flea']) check(`${league}: a missing quarterfinal does`, await gazette(league), [`${league}: scores not final yet`]);
+
+// Better no article than one with the wrong awards. The status page says why, for the Gazette Check workflow
+at(15, 15, { noBracket: true });
+check('no article without a bracket', [(await run('job=gazette', 'Counts')).notes, JSON.parse(kv.get('gazette-status')).leagues.Counts.note], [['Counts: error: week 15: no playoff games found'], 'error: week 15: no playoff games found']);
+kv = new Map();
+
+// --- Previews ---
+const preview = async league => ((await run('job=previews&dry=1', league)).messages[0] || '').split('\n');
+at(13, 14);
+check('previews in the regular season', (await preview('Counts'))[1], '• A (108.0 avg) vs G (102.0 avg) → **A** 57%');
+at(15, 16);
+for (const { name } of LEAGUES) check(`${name}: previews of the semifinals`, await preview(name), [`🔮 **${name} • Week 16 Preview**`,
+  '• Semifinal: A (108.0 avg) vs D (105.0 avg) → **A** 54%', '• Semifinal: B (107.0 avg) vs C (106.0 avg) → **B** 51%']);
+at(15, 16, { bracket: 14 });
+check('no preview before the pairings are known', await preview('Seven'), ['']);
+
+// --- Cloudflare's free plan allows 50 requests a run ---
+const seven = [...LEAGUES, ...['5', '6', '7'].map(id => ({ ...LEAGUES[0], id, name: `Counts ${id}` }))]; // as many as in leagues.json
+at(16, 17);
+for (const job of ['recap', 'previews', 'gazette']) check(`${job}: seven leagues fit in one run`, (await run(`job=${job}`, '', seven)).requests <= 50, true);
+check('and each of them has its Gazette', Object.values(JSON.parse(kv.get('gazette-status')).leagues).map(s => `${s.week} ${s.note}`), seven.map(() => '16 written'));
+
+check('the bot\'s log', logged, ['gazette Counts: Error: week 15: no playoff games found']);
+console.log = log;
+if (failures.length) {
+  console.error(`FAILED (${failures.length}):\n- ${failures.join('\n- ')}`);
+  process.exit(1);
+}
+console.log('The recap, the Gazette and the previews leave out consolation games.');

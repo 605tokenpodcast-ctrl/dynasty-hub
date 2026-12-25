@@ -6,7 +6,7 @@
 // --- TROPHY ROOM: THE TITLE BELT (one lineal belt per league) ---
 // Rules (also shown on the page):
 //  1. The belt starts with the top scorer of Week 1 in the league's first season.
-//  2. The holder defends it in every scheduled head-to-head game: regular season, playoffs and consolation.
+//  2. The holder defends it in every scheduled head-to-head game that counts: regular season and playoffs, never a consolation game.
 //  3. A loss passes the belt to the winner. A win or a tie keeps it. A bye week leaves it alone.
 //  4. It carries over from season to season. If the holder leaves the league, the belt goes to the
 //     defending champion (or, if they're gone too, the top scorer of Week 1 in the new season).

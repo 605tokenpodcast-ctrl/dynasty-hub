@@ -1,6 +1,7 @@
 // league-rules.js: per-league rules and season helpers: leagues.json loading (loadLeagueConfig), score
-// corrections, league profiles, season lists, open weeks, playoff start week / playoff teams, and the
-// exclude_from_records flag. Owns leagueRulesByName and its caches (initApp in app.js resets the caches).
+// corrections, 3rd places that don't count, league profiles, season lists, open weeks, playoff start week /
+// playoff teams, and the exclude_from_records flag. Owns leagueRulesByName and its caches (initApp in app.js
+// resets the caches).
 // Classic script, loaded after utils.js and before hub-data.js, awards.js, tabs/*.js and app.js (see index.html).
 // Top-level code here only declares functions/state; calls into other scripts happen at runtime.
 
@@ -34,6 +35,25 @@ function applyScoreCorrections() {
             });
         });
     });
+}
+
+// Where the 3rd place game doesn't count (third_place_game: false in leagues.json), a 3rd or 4th place that was saved from
+// it is no finish: both teams lost a semifinal. Done once, right after the data loads, so every tab agrees.
+function dropUncountedPlaces() {
+    Object.keys(globalMasterData).forEach(league => {
+        if (!Array.isArray(globalMasterData[league]) || leagueRules(league).third_place_game !== false) return;
+        const rows = sectionRows(league, 'standings');
+        const other = rows.some(r => /made playoffs/i.test(r[4])) ? 'Made Playoffs' : 'Regular Season'; // the league's own words
+        rows.forEach(r => { if (/3rd place|4th place/i.test(r[4])) r[4] = other; });
+    });
+}
+
+// Which playoff games count, for the texts that explain a page
+function consolationRule(league = 'ALL') {
+    const counts = l => leagueRules(l).third_place_game !== false;
+    if (league !== 'ALL') return `Consolation games never count, ${counts(league) ? 'but the 3rd place game does' : 'and neither does the 3rd place game'}.`;
+    const leagues = Object.keys(globalMasterData).filter(l => Array.isArray(globalMasterData[l]) && !isAwardExcluded(l) && counts(l));
+    return `Consolation games never count. 3rd place games only count in ${nameList(leagues)}.`;
 }
 
 function leagueRules(leagueName) {

@@ -169,19 +169,20 @@ function tradePlayerKey(name, pos) {
 
 // Per league: replacement levels and every started week, keyed "owner||player key":
 // { starts: { key: [{ ts, season, pts, por }] }, seen: { key: [ts] } (any week on the roster), weeks: [ts],
-//   ownerWeeks: { owner: [ts] } (weeks with a lineup row), seasons }. Each player is also filed under his plain
-// name ("n:..."), for a trade label whose name is shared by two players and has no position to tell them apart.
+//   ownerWeeks: { owner: [ts] } (weeks with a lineup row), seasons }. Starts and replacement levels leave out the weeks that
+// don't count (weekCounts), such as consolation games. Each player is also filed under his plain name ("n:..."), for a
+// trade label whose name is shared by two players and has no position to tell them apart.
 const tradeStartsCache = {};
 function tradeStartsIndex(leagueName) {
     if (tradeStartsCache[leagueName]) return tradeStartsCache[leagueName];
     const rows = [];
     sectionRows(leagueName, 'lineups').forEach(r => {
-        const season = parseInt(r[0], 10), wk = weekNumber(r[1]);
+        const season = parseInt(r[0], 10), wk = weekNumber(r[1]), owner = getMasterOwner(r[2]);
         if (!season || !wk) return;
-        rows.push({ season, ts: nflWeekSunday(season, wk), owner: getMasterOwner(r[2]), starters: parseLineupList(r[5]), bench: parseLineupList(r[6]) });
+        rows.push({ season, ts: nflWeekSunday(season, wk), owner, counts: weekCounts(leagueName, season, wk, owner), starters: parseLineupList(r[5]), bench: parseLineupList(r[6]) });
     });
     const byPos = {};
-    rows.forEach(w => w.starters.forEach(p => { (byPos[`${w.season}|${p.pos}`] = byPos[`${w.season}|${p.pos}`] || []).push(p.pts); }));
+    rows.filter(w => w.counts).forEach(w => w.starters.forEach(p => { (byPos[`${w.season}|${p.pos}`] = byPos[`${w.season}|${p.pos}`] || []).push(p.pts); }));
     const repl = {};
     Object.entries(byPos).forEach(([k, pts]) => { repl[k] = percentileOf(pts, REPLACEMENT_PERCENTILE); });
     const starts = {}, seen = {}, weeks = new Set(), seasons = new Set(), ownerWeeks = {};
@@ -192,7 +193,7 @@ function tradeStartsIndex(leagueName) {
     rows.forEach(w => {
         weeks.add(w.ts); seasons.add(w.season);
         (ownerWeeks[w.owner] = ownerWeeks[w.owner] || new Set()).add(w.ts);
-        w.starters.forEach(p => {
+        if (w.counts) w.starters.forEach(p => {
             const wk = { ts: w.ts, season: w.season, pts: p.pts, por: Math.max(0, p.pts - (repl[`${w.season}|${p.pos}`] || 0)) };
             keysOf(w.owner, p).forEach(k => (starts[k] = starts[k] || []).push(wk));
         });

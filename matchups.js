@@ -84,11 +84,11 @@ function defaultMatchupWeek(season) {
     return open.length ? Math.min(...open) : Math.max(...weeks);
 }
 
-// Every team's season so far, playoffs and consolation games included, because the win odds learn from all of them
+// Every team's season so far, which the win odds learn from: playoff games are in it, consolation games never
 function seasonTable(league, season) {
     const table = {};
     const allScores = [];
-    matchupGames.filter(g => g.league === league && g.season === season && isFinal(g))
+    matchupGames.filter(g => g.league === league && g.season === season && isFinal(g) && matchupCounts(g))
         .sort((a, b) => a.week - b.week)
         .forEach(g => {
             [[g.o1, g.team1, g.s1, g.s2], [g.o2, g.team2, g.s2, g.s1]].forEach(([o, team, pf, pa]) => {
@@ -360,7 +360,7 @@ function initMatchupsTab(ownerParam) {
         <p>Before kickoff, the odds compare how the two teams have scored this season, so there are none until Week 1 is over. Early on every average is pulled toward the league's, so one big week doesn't decide everything.</p>
         <p>During the games they compare the points so far plus the projections of everyone who hasn't played yet. Sleeper leagues use Sleeper's projections, and a starter who still has 0 points counts as yet to play. Fleaflicker leagues use Fleaflicker's own projections. Scores and odds refresh every minute.</p>
         <p>A <strong class="text-white">toss-up</strong> hasn't started yet and gives both teams between ${pct(TOSSUP_ODDS[0])} and ${pct(TOSSUP_ODDS[1])}. A <strong class="text-white">nail-biter</strong> is a game being played with both between ${pct(NAIL_ODDS[0])} and ${pct(NAIL_ODDS[1])}, or a finished one decided by less than ${NAIL_MARGIN} points.</p>
-        <p>Records and places are from the regular season. The odds, averages and last five results also count playoff and consolation games.</p>`);
+        <p>Records and places are from the regular season. The odds, averages and last five results count playoff games too. Consolation games never count.</p>`);
     document.addEventListener('visibilitychange', refreshMatchupLive);
     loadNflWeek();
 }
@@ -423,7 +423,7 @@ function renderMatchups(fromLive = false) {
             : !views.length ? emptyNote(`No games in Week ${week || 1}${league ? ` of ${league}` : ''}.${league && isHistoryOnly(league) ? ' Its scores are added after the games.' : ''}`)
                 : `${counts.length ? list('matchups', counts, counts[0].round ? counts.length : MATCHUPS_FIRST, 'games') : ''}
                 ${rest.length ? `<div class="space-y-4 ${counts.length ? 'pt-10' : ''}">
-                    <div><h2 class="section-title">Consolation games</h2><p class="section-sub">Teams that are out of the title race play on for pride.</p></div>
+                    <div><h2 class="section-title">Consolation games</h2><p class="section-sub">Teams that are out of the title race play on for pride. These games don't count for any record or award.</p></div>
                     <div>${list('consolation', rest, 0, 'consolation games')}</div>
                 </div>` : ''}`;
     if (!fromLive) scheduleMatchupRefresh(games);
@@ -453,14 +453,16 @@ function gamesText(views) {
 
 function managerGamesText(views) {
     if (!views.length) return 'No games this week.';
-    const finals = views.filter(m => m.final), open = views.filter(m => m.odds), live = open.filter(m => m.started), ahead = ({ sides: [a, b] }) => a.score > b.score;
+    const counts = views.filter(m => m.round !== CONSOLATION), ahead = ({ sides: [a, b] }) => a.score > b.score;
+    const finals = counts.filter(m => m.final), open = counts.filter(m => m.odds), live = open.filter(m => m.started);
     const w = finals.filter(ahead).length, t = finals.filter(m => !m.gap).length;
     return [
         `${gamesText(views)}.`,
-        finals.length ? `Went ${recordHtml({ w, l: finals.length - w - t, t })}${finals.length < views.length ? ' so far' : ''}.` : '',
+        finals.length ? `Went ${recordHtml({ w, l: finals.length - w - t, t })}${finals.length < counts.length ? ' so far' : ''}.` : '',
         lateText(views),
         live.length ? `Ahead in ${live.filter(ahead).length} of ${live.length}.` : '',
-        open.length > 1 ? `The odds add up to ${open.reduce((sum, m) => sum + m.odds.p, 0).toFixed(1)} wins.` : ''
+        open.length > 1 ? `The odds add up to ${open.reduce((sum, m) => sum + m.odds.p, 0).toFixed(1)} wins.` : '',
+        counts.length < views.length ? 'Consolation games don\'t count.' : ''
     ].filter(Boolean).join(' ');
 }
 
@@ -508,6 +510,7 @@ function matchupRound(g) {
     if (third ? third.weekNum === g.week && both([third.t1, third.t2]) : !played && semis && both(semis.out) && leagueRules(g.league).third_place_game !== false) return '3rd place game';
     return CONSOLATION;
 }
+const matchupCounts = g => matchupRound(g) !== CONSOLATION; // toward a record, an average or the odds
 const roundWords = name => ({ Championship: 'final', Semifinal: 'semifinals', Quarterfinal: 'quarterfinals', '3rd place': '3rd place game' }[name] || 'first round');
 
 // A game as the page shows it, the manager whose page it is first. gap: how close it is, in points once it's final and
@@ -521,8 +524,8 @@ function matchupView(g, owner) {
     const odds = !final && !late && seasonTable(g.league, g.season).allScores.length ? winOdds(g.league, g.season, a.owner, b.owner, a.now, b.now) : null;
     if (odds) Object.assign(a, { odds: odds.p }), Object.assign(b, { odds: 1 - odds.p });
     const gap = final ? Math.abs(a.score - b.score) : odds ? Math.abs(odds.p - 0.5) : 0.5, within = ([low, high]) => !!odds && odds.p >= low && odds.p <= high;
-    const round = matchupRound(g), stakes = a.owner === owner && !final && !late && !round && !isHistoryOnly(g.league);
-    return { g, round, final, started, late, sides, odds, gap, stakes, nail: final ? gap < NAIL_MARGIN : started && within(NAIL_ODDS), tossup: !started && within(TOSSUP_ODDS) };
+    const round = matchupRound(g), counts = round !== CONSOLATION, stakes = a.owner === owner && !final && !late && !round && !isHistoryOnly(g.league);
+    return { g, round, final, started, late, sides, odds, gap, stakes, nail: counts && (final ? gap < NAIL_MARGIN : started && within(NAIL_ODDS)), tossup: counts && !started && within(TOSSUP_ODDS) };
 }
 
 // The parts marked data-live are the ones refreshMatchupCards swaps when new scores come in
@@ -597,10 +600,10 @@ function matchupHistoryHtml(m) {
         </details>`;
 }
 
-// games: every finished meeting in any league, oldest first and from a's side (pairGames)
+// games: every meeting that counts, in any league, oldest first and from a's side (pairGames)
 function matchupStory(a, b, g, games) {
     const s = seriesSummary(games), last = games[games.length - 1];
-    if (!last) return `${a} and ${b} have never played each other.`;
+    if (!last) return `${a} and ${b} have ${consolationMeetings(a, b) ? 'only met in consolation games' : 'never played each other'}.`;
     const names = x => x.res === 'W' ? [a, b] : [b, a], [won, lost] = names(last), margin = Math.abs(last.margin);
     const recent = games.filter(x => x.playoff && x.res !== 'T' && x.season >= Number(g.season) - 1).pop();
     if (recent) {
@@ -653,7 +656,7 @@ function matchupSeriesHtml(a, b, g, games) {
     const s = seriesSummary(games), here = games.filter(x => x.league === g.league), last = games[games.length - 1], lastHere = here[here.length - 1], playoffs = games.filter(x => x.playoff), deals = tradesBetween(a, b);
     const meeting = x => `${x.res === 'T' ? 'A tie' : `${escHtml(x.res === 'W' ? a : b)} won`}, ${gameLink(x.league, x.season, x.weekNum, a, `${Math.max(x.mine, x.theirs).toFixed(1)} – ${Math.min(x.mine, x.theirs).toFixed(1)}`, { cls: 'name-link whitespace-nowrap' })} in Week ${x.weekNum} of ${x.season}`;
     const po = seriesSummary(playoffs), series = (x, word) => `${detailHtml(seriesLead(a, b, x))}${x.n > 1 ? ` in ${x.n} ${word}` : ''}`, rows = [
-        ['All time', last ? series(s, 'games') : 'Never played each other'],
+        ['All time', last ? series(s, 'games') : consolationMeetings(a, b) ? 'Only consolation games' : 'Never played each other'],
         here.length < games.length && ['This league', here.length ? detailHtml(seriesLead(a, b, seriesSummary(here))) : 'Never met here'],
         last && ['Last game', `${meeting(last)}${last === lastHere ? '' : `, ${escHtml(last.league)}`}`],
         lastHere && last !== lastHere && ['Last here', meeting(lastHere)],

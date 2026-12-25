@@ -1,4 +1,4 @@
-"""Copy the league list from leagues.json into the workers' wrangler.toml files.
+"""Copy the league list (for the league bot also the playoff rules) from leagues.json into the workers' wrangler.toml files.
 
 Run by the deploy-workers workflow before each deploy, so a league that renews for a new season
 (the Sleeper sync saves its new ID to leagues.json) reaches the workers too. Safe to run locally.
@@ -30,6 +30,14 @@ def live_leagues():
     return [lg for lg in league_config.leagues() if not any(lg.get(k) for k in ('merge_into', 'end_season', 'history_only'))]
 
 
+def bot_leagues():
+    """The league bot's list: where to read each league, and which of its playoff games count (consolation games never do)"""
+    return [{
+        "name": lg['name'], "id": lg['id'], "platform": lg['platform'], "playoff_start_week": lg.get('playoff_start_week', {}),
+        "playoff_teams": lg.get('playoff_teams', 6), "third_place_game": lg.get('third_place_game', True),
+    } for lg in live_leagues()]
+
+
 def main():
     active = live_leagues()
     sleeper = [lg['id'] for lg in active if lg['platform'] == 'sleeper']
@@ -40,8 +48,7 @@ def main():
     set_var(live, 'FLEA_LEAGUES', json.dumps(','.join(flea)))
     set_var(os.path.join(ROOT, 'workers', 'fleaflicker-proxy', 'wrangler.toml'), 'FLEA_LEAGUES', json.dumps(','.join(flea)))
 
-    bot_leagues = [{"name": lg['name'], "id": lg['id'], "platform": lg['platform']} for lg in active]
-    body = ',\n'.join('  ' + json.dumps(lg, ensure_ascii=False) for lg in bot_leagues)
+    body = ',\n'.join('  ' + json.dumps(lg, ensure_ascii=False) for lg in bot_leagues())
     set_var(os.path.join(ROOT, 'workers', 'league-bot', 'wrangler.toml'), 'LEAGUES', f"'''[\n{body}\n]'''")
     print(f"workers configured for {len(sleeper)} Sleeper and {len(flea)} Fleaflicker leagues")
 

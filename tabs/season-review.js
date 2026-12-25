@@ -251,17 +251,19 @@ function reviewWeeksHtml(st) {
 
 // An opened week: its games, the closest thing to an upset, and the way to all of its awards
 function reviewWeekHtml({ league, season }, week) {
-    const games = reviewGames({ league, season }).filter(g => g.weekNum === week).sort((a, b) => Math.max(b.s1, b.s2) - Math.max(a.s1, a.s2));
-    const upset = weeklyAwards(league, season, week).upset[0];
+    const upset = weeklyAwards(league, season, week).upset[0], extra = buildHubData().uncounted.games.filter(g => g.league === league && g.season === season && g.weekNum === week);
     const round = name => ({ Championship: 'final', '3rd place': '3rd-place game' })[name] || name.toLowerCase();
-    return `
-        <ul class="space-y-1.5">${games.map(g => {
+    const list = games => `
+        <ul class="space-y-1.5">${games.sort((a, b) => Math.max(b.s1, b.s2) - Math.max(a.s1, a.s2)).map(g => {
             const [x, y] = g.s1 >= g.s2 ? [g.t1, g.t2] : [g.t2, g.t1];
             return `<li class="flex items-baseline justify-between gap-3">
                 <span class="min-w-0 break-words text-slate-300">${escHtml(x)} <span class="text-slate-400">${g.s1 === g.s2 ? 'tied' : 'beat'}</span> ${escHtml(y)}${g.round ? `<span class="note"> (${round(g.round)})</span>` : ''}</span>
                 <span class="shrink-0 whitespace-nowrap tabular-nums">${gameLink(league, season, week, x, reviewScore(g))}</span>
             </li>`;
-        }).join('')}</ul>
+        }).join('')}</ul>`;
+    return `
+        ${list(reviewGames({ league, season }).filter(g => g.weekNum === week))}
+        ${extra.length ? `<p class="note mb-1.5 mt-3">${extra.length > 1 ? 'These consolation games don\'t count:' : 'This consolation game doesn\'t count:'}</p>${list(extra)}` : ''}
         ${upset ? `<p class="mt-3 text-slate-300">😱 Biggest upset: ${escHtml(upset.name)}, who averaged ${upset.sort.toFixed(1)} more points</p>` : ''}
         <p class="mt-3"><button type="button" onclick="goToReviewAwards(this.dataset.league, ${season}, ${week})" data-league="${escHtml(league)}" class="link-row">All Week ${week} awards${icon('arrow-right')}</button></p>`;
 }

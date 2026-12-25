@@ -29,7 +29,7 @@ function titleRace(league, season, sims = RACE_SIMS) {
     const hub = buildHubData(), key = `${league}||${season}`, done = sims === RACE_SIMS ? (hub.races = hub.races || {}) : {};
     if (key in done) return done[key];
     const start = playoffStartWeek(league, season), st = hub.seasons[key];
-    const games = matchupGames.filter(g => g.league === league && g.season === String(season));
+    const games = matchupGames.filter(g => g.league === league && g.season === String(season) && matchupCounts(g));
     const regular = games.filter(g => g.week < start);
     const lastWeek = Math.max(0, ...regular.map(g => g.week));
     if (!st || lastWeek < start - 1 || isHistoryOnly(league)) return (done[key] = null);

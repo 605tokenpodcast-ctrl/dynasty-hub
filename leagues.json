@@ -4,7 +4,7 @@
     "name: must match the league's name on the site. id: the CURRENT season's league ID. The Sleeper sync",
     "updates the id itself when a league renews for a new season, so this rarely needs a hand edit.",
     "playoff_start_week: first playoff week, keyed by the first season it applies to (the latest key <= season wins).",
-    "playoff_teams: teams that make the playoffs. third_place_game: false when the league plays no 3rd-place game.",
+    "playoff_teams: teams that make the playoffs. third_place_game: false when the league's 3rd-place game doesn't count (or isn't played): it's a consolation game then, and nobody gets a 3rd place. Consolation games never count, in any league.",
     "exclude_from_records: true leaves the league out of Hall of Records, Playoff Odds and award tabs.",
     "history_only: true for a league that can't sync (platform rso, Reality Sports Online): its seasons come from rso_history.json, built by scripts/build_rso.py from rso/. They count in records, head-to-head, trophies and awards; tabs about live weeks, rosters or trades skip the league. Its id is 'RSO <league number>'.",
     "no_bench: true for a league with no bench (every rostered player starts): it is left out of Coach of the Year and the other lineup awards.",
@@ -132,7 +132,7 @@
         "2021": 15
       },
       "playoff_teams": 6,
-      "third_place_game": true
+      "third_place_game": false
     },
     {
       "name": "Sioux Falls Fantasy Addicts",
@@ -145,7 +145,7 @@
         "2023": 15
       },
       "playoff_teams": 6,
-      "third_place_game": true
+      "third_place_game": false
     },
     {
       "name": "Winner_take_all",
@@ -157,7 +157,7 @@
         "2026": 15
       },
       "playoff_teams": 6,
-      "third_place_game": true
+      "third_place_game": false
     }
   ]
 }

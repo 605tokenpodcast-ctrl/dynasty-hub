@@ -83,7 +83,7 @@ function renderBenchRegret() {
         </div>` : emptyNote('No regrets here: no bench would have turned one of these games around.')}
         ${expander('How this is worked out', `
             <p>The best lineup is the one with the most points that the league's roster spots allowed, picked from that week's roster. One change means swapping a starter for a benched player at the same position.</p>
-            <p>Only the playoff bracket and 3rd place games count, not consolation games. The games won by the most come first.</p>
+            <p>${escHtml(consolationRule(league))} The games won by the most come first.</p>
             ${league === 'ALL' ? `<p>The RSO leagues are left out because their lineups aren't saved${none ? `, and ${escHtml(none)} for having no bench` : ''}.</p>` : ''}`)}`;
     if (all.length) renderRegretList();
 }

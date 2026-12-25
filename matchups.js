@@ -349,7 +349,7 @@ let matchupManager = ''; // the last manager on screen, for the way back from Na
 
 function initMatchupsTab(ownerParam) {
     buildMatchupGames();
-    const games = matchupGames.filter(g => g.season === matchupCurrentSeason()), names = list => [...new Set(list)].filter(Boolean).sort((a, b) => a.localeCompare(b));
+    const season = matchupCurrentSeason(), games = matchupGames.filter(g => g.season === season), names = list => [...new Set(list)].filter(Boolean).sort((a, b) => a.localeCompare(b));
     const fill = (id, options) => document.getElementById(id).replaceChildren(...options.map(([label, value]) => new Option(label, value)));
     fill('matchups-owner', [['Pick a manager', ''], ['Nail-Biters', NAIL_BITERS], ...names(games.flatMap(g => [g.o1, g.o2])).map(o => [o, o])]);
     fill('matchups-league', [['All leagues', ''], ...names(games.map(g => g.league)).map(l => [l, l])]);

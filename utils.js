@@ -1,13 +1,20 @@
 // utils.js — Pure, side-effect-free helpers
 // These functions do not reference any variables defined in app.js
 
+// "Kenneth Walker III" -> "kenneth walker". The lineups repeat every name hundreds of times, so each is worked out once
+const normalizedNames = new Map();
 function normalizePlayerName(name) {
-    return String(name || '')
-        .toLowerCase()
-        .replace(/[.'']/g, '')
-        .replace(/\b(jr|sr|ii|iii|iv|v)\b/g, '')
-        .replace(/\s+/g, ' ')
-        .trim();
+    let clean = normalizedNames.get(name);
+    if (clean === undefined) {
+        clean = String(name || '')
+            .toLowerCase()
+            .replace(/[.'']/g, '')
+            .replace(/\b(jr|sr|ii|iii|iv|v)\b/g, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+        normalizedNames.set(name, clean);
+    }
+    return clean;
 }
 
 function getSectionType(col0) {
@@ -422,9 +429,10 @@ function scoreModel(teamRow, leagueScores) {
 }
 
 // "Nov 20, 2026", from a saved date ("11/20/2026" or "2026-11-20") or a time
+const dayFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); // slow to set up, so only once
 function shortDate(d) {
     const day = new Date(/^\d{4}-\d\d-\d\d$/.test(d) ? `${d}T12:00:00` : d); // noon: a bare date would count as midnight in London
-    return Number.isNaN(day.getTime()) ? String(d ?? '') : day.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    return Number.isNaN(day.getTime()) ? String(d ?? '') : dayFormat.format(day);
 }
 
 function fmtRecord(r) {

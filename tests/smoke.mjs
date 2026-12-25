@@ -234,6 +234,25 @@ try {
     return off;
   });
   if (matchupLink.length) failures.push(`Matchups link: ${matchupLink.join('; ')}`);
+  // Matchups in a live week: every league asks for the week's projections at the same moment, and that file is 2 MB.
+  // One request serves them all, and its answer is kept for the leagues that ask later
+  let projectionRequests = 0;
+  await page.route('https://api.sleeper.com/projections/**', async r => {
+    projectionRequests++;
+    await new Promise(done => setTimeout(done, 150));
+    await r.fulfill({ json: [{ player_id: '1', stats: { pts_half_ppr: 12.5 } }], headers: { 'access-control-allow-origin': '*' } });
+  });
+  const projections = await page.evaluate(async () => {
+    const together = await Promise.all([1, 2, 3, 4, 5, 6].map(() => getMatchupProjections(2031, 7)));
+    return [...together, await getMatchupProjections(2031, 7)].map(byPlayer => (byPlayer['1'] || {}).pts_half_ppr);
+  });
+  if (projectionRequests !== 1 || projections.some(points => points !== 12.5)) {
+    failures.push(`Matchups projections: six leagues and a later one asked Sleeper ${projectionRequests} times for one week's file, and got ${JSON.stringify(projections)}`);
+  }
+  await page.unroute('https://api.sleeper.com/projections/**');
+  // Sleeper's projections are an unofficial file. When it can't be loaded, the page goes on without projections
+  const unloaded = await page.evaluate(() => getMatchupProjections(2031, 8).then(JSON.stringify, error => `the error "${error.message}"`));
+  if (unloaded !== '{}') failures.push(`Matchups projections: a week whose file can't be loaded gave ${unloaded}, not an empty list`);
   // Bench Regret Hall: every loss listed really had the points on the bench, and the league filter and no-bench note work
   const regret = await page.evaluate(async () => {
     const off = [], wait = () => new Promise(r => setTimeout(r, 200));

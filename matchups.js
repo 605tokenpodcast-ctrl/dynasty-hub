@@ -152,7 +152,7 @@ function tradesBetween(a, b) {
 const isScoreFresh = hit => !!hit && Date.now() - hit.ts < MATCHUP_LIVE_TTL / 2;
 const matchupLiveCache = {};   // `${leagueId}|${week}` -> { ts, sides: { owner: { points, projected, sd, left, hasProj, starters } } }
 const matchupLeagueCache = {}; // leagueId -> { ts, labelByRoster }
-const matchupProjCache = {};   // `${season}|${week}` -> { ts, byPlayer }
+const matchupProjCache = {};   // `${season}|${week}` -> { ts, byPlayer }, where byPlayer is the request itself
 let matchupRefreshTimer = null, matchupRefreshGames = [];
 let matchupLiveNote = '';      // says so on the page when live scores can't be loaded
 let nflWeekRequest = null;
@@ -174,16 +174,16 @@ function projectionField(league) {
     return 'pts_half_ppr';
 }
 
-async function getMatchupProjections(season, week) {
+// The week's projections for every player: a 2 MB file. The leagues of a live week all ask at the same moment, so the
+// request itself is kept and they share it
+function getMatchupProjections(season, week) {
     const key = `${season}|${week}`;
     const hit = matchupProjCache[key];
     if (hit && Date.now() - hit.ts < 30 * 60 * 1000) return hit.byPlayer;
-    const byPlayer = {};
-    try {
-        const qs = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'].map(p => `position[]=${p}`).join('&');
-        const arr = await chatFetchJson(`https://api.sleeper.com/projections/nfl/${season}/${week}?season_type=regular&${qs}`);
-        arr.forEach(x => { if (x && x.stats) byPlayer[x.player_id] = x.stats; });
-    } catch (e) { /* unofficial endpoint; odds fall back to the season model */ }
+    const qs = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'].map(p => `position[]=${p}`).join('&');
+    const byPlayer = chatFetchJson(`https://api.sleeper.com/projections/nfl/${season}/${week}?season_type=regular&${qs}`)
+        .then(arr => Object.fromEntries(arr.filter(x => x && x.stats).map(x => [x.player_id, x.stats])))
+        .catch(() => ({})); // unofficial endpoint; odds fall back to the season model
     matchupProjCache[key] = { ts: Date.now(), byPlayer };
     return byPlayer;
 }

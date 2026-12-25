@@ -84,7 +84,7 @@ const toolHead = ({ title, scope, question, answer = '', text, control = '' }) =
         <div class="min-w-0">
             <p class="eyebrow">${scope}</p>
             <h2 class="section-title">${title}</h2>
-            <p class="mt-1 max-w-2xl leading-relaxed text-slate-200">${strongHtml(question)} ${answer}</p>
+            <p class="mt-1 max-w-2xl text-pretty leading-relaxed text-slate-200">${strongHtml(question)} ${answer}</p>
             <p class="section-sub">${text}</p>
         </div>
         ${control}

@@ -4,6 +4,11 @@
 
 // Wins the schedule has to add or take away before a season counts as lucky or unlucky
 const LUCK_LINE = 1.5;
+// 1 for lucky, -1 for unlucky, 0 for about right. Goes by the number as shown, so everyone at +1.5 gets the same verdict
+const luckSide = luck => {
+    const shown = Number(luck.toFixed(1));
+    return shown >= LUCK_LINE ? 1 : shown <= -LUCK_LINE ? -1 : 0;
+};
 
 function renderLuckIndex() {
     const league = document.getElementById('luck-league-filter').value, season = document.getElementById('luck-season-filter').value;
@@ -27,14 +32,14 @@ function renderLuckIndex() {
                     { label: 'All-play', num: true, value: r => r.allPlay, html: r => withShare(`${r.apW.toLocaleString()}-${r.apL.toLocaleString()}`, r.allPlay) },
                     { label: 'Points for', num: true, from: 'lg', fold: false, value: r => r.pf, html: r => Math.round(r.pf).toLocaleString() },
                     { label: 'Points against', num: true, from: 'lg', fold: false, value: r => r.pa, html: r => Math.round(r.pa).toLocaleString() },
-                    { label: 'Luck', num: true, value: r => r.luck, html: r => `<span class="font-semibold ${r.luck >= LUCK_LINE ? 'text-emerald-300' : r.luck <= -LUCK_LINE ? 'text-rose-300' : 'text-white'}">${plusMinus(r.luck, 1)}</span>` },
-                    { label: 'Verdict', from: 'md', fold: false, html: r => r.luck >= LUCK_LINE ? '<span class="tag tag-good">Lucky</span>' : r.luck <= -LUCK_LINE ? '<span class="tag tag-bad">Unlucky</span>' : '<span class="tag">About right</span>' }
+                    { label: 'Luck', num: true, value: r => r.luck, html: r => `<span class="font-semibold ${['text-rose-300', 'text-white', 'text-emerald-300'][luckSide(r.luck) + 1]}">${plusMinus(r.luck, 1)}</span>` },
+                    { label: 'Verdict', from: 'md', fold: false, html: r => ['<span class="tag tag-bad">Unlucky</span>', '<span class="tag">About right</span>', '<span class="tag tag-good">Lucky</span>'][luckSide(r.luck) + 1] }
                 ]
             })}</div>
         </section>
         ${expander('How luck is worked out', `
             <p>All-play compares a team's score with every other score in its league that week. The team with the best score of 12 goes 11-0 for the week, the second best goes 10-1, and so on.</p>
-            <p>A manager who beats 60% of all scores should win 60% of their games. Luck is the difference: with 10 wins in 14 games instead of the 8.4 those scores deserve, it is +1.6 wins. From about ${LUCK_LINE} wins either way, a manager counts as lucky or unlucky.</p>
+            <p>A manager who beats 60% of all scores should win 60% of their games. Luck is the difference: with 10 wins in 14 games instead of the 8.4 those scores deserve, it is +1.6 wins. From ${LUCK_LINE} wins either way, a manager counts as lucky or unlucky.</p>
             <p>The lucky wins and unlucky losses of a manager are the games that would have gone the other way against most of the league that week.</p>
             <p>Only finished regular season games count, and a tie is half a win. In a league that adds a second result each week against the median score, this page leaves that result out, because it doesn't depend on the opponent.</p>`)}`;
 }

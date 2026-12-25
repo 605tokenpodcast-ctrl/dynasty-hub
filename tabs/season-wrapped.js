@@ -47,21 +47,8 @@ function wrappedData(owner, season) {
     }));
     out.mvp = Object.values(mvp).sort((a, b) => b.pts - a.pts)[0] || null;
 
-    // Luck: wins against all-play expected wins (regular season)
-    let expW = 0, realW = 0;
-    const byWeek = {};
-    hub.games.filter(g => g.season === season && g.weekNum < playoffStartWeek(g.league, g.season)).forEach(g => {
-        const k = `${g.league}||${g.weekNum}`;
-        (byWeek[k] = byWeek[k] || []).push([g.t1, g.s1, g.t2, g.s2], [g.t2, g.s2, g.t1, g.s1]);
-    });
-    Object.values(byWeek).forEach(rows => {
-        const me = rows.find(r => r[0] === owner);
-        if (!me) return;
-        const others = rows.filter(r => r[0] !== owner);
-        expW += others.filter(r => me[1] > r[1]).length / Math.max(1, others.length) + others.filter(r => me[1] === r[1]).length / Math.max(1, others.length) / 2;
-        realW += me[1] > me[3] ? 1 : me[1] === me[3] ? 0.5 : 0;
-    });
-    out.luck = realW - expW;
+    // Luck: the same number as on the Luck page
+    out.luck = (luckRows('ALL', String(season)).find(r => r.owner === owner) || { luck: 0 }).luck;
 
     // Rivals this season: who beat them most, and who they beat most
     const vs = {};
@@ -235,7 +222,7 @@ function wrappedLuckHtml(d) {
             ${row(d.iq === null ? 'Regular season' : 'Luck', short, `<p class="note">${long}</p>`)}
             ${d.iq === null ? '' : row('Lineups', `${Math.round(d.iq * 100)}% of the best possible`, `<div class="my-2">${meter(d.iq)}</div><p class="note">${Math.round(d.benchLeft).toLocaleString()} points stayed on the bench all season.</p>`)}
             <details class="fold"><summary>How this is worked out</summary><div class="note mt-1 space-y-2">
-                <p>Luck: every regular-season week, their score is measured against all the other teams in the league, not only their opponent. That gives the wins an average schedule would have brought. More wins than that is good luck, fewer is bad luck.</p>
+                <p>Luck: every regular-season week, their score is measured against all the other teams in the league, not only their opponent. That gives the wins an average schedule would have brought. More wins than that is good luck, fewer is bad luck. ${pageLink('luck', 'Luck &amp; All-Play', { cls: 'link' })} has the games that luck decided.</p>
                 ${d.iq === null ? '' : '<p>Lineups: the points they scored, as a share of the best lineup they could have started each week. The Analytics page calls this Lineup IQ. Leagues without a bench don\'t count.</p>'}
             </div></details>
         </section>`;

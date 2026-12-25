@@ -193,6 +193,7 @@ summary::-webkit-details-marker { display: none; }
     .dt tr.detail > td { @apply bg-raised/40 px-4 pb-4 pt-1; }
     @media (max-width: 379px) {
         .dt tr:not(.detail) > * { @apply px-1.5 first:pl-2.5 last:pr-2.5; }
+        .seg > button { @apply px-1.5; }
     }
 
     /* --- The menu --- */

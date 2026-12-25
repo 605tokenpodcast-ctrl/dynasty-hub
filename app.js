@@ -176,6 +176,7 @@ window.addEventListener('DOMContentLoaded', async () => {
             const params = new URLSearchParams(window.location.search), tab = params.get('tab') || 'home';
             pickFromLink(tab, params);
             closeSearch();
+            closeShowNotes();
             switchTab(tab, true);
             focusPageTitle();
         });

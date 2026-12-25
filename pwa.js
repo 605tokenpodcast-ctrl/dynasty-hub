@@ -25,9 +25,9 @@ function onDataLoaded(res) {
     document.getElementById('install-link').classList.toggle('hidden', isInstalled());
     if (saved) {
         const when = new Date(saved).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-        const banner = document.getElementById('sync-banner');
-        banner.textContent = `📴 Slow or no connection. Showing the copy saved ${when}.`;
-        banner.classList.replace('text-slate-400', 'text-amber-300');
+        const note = document.getElementById('offline-note');
+        note.textContent = `Slow or no connection. Showing the copy saved ${when}.`;
+        note.hidden = false;
         setTimeout(checkForUpdate, 30000); // it may only have been slow
     } else keepOffline();
     if (isIos()) setTimeout(offerInstall, INSTALL_OFFER_AFTER); // iPhones have no install prompt that could start this
@@ -63,22 +63,22 @@ async function checkForUpdate() {
         if (!res.ok) return;
         pwa.checked = Date.now();
         const reload = () => window.location.reload();
-        if (pwa.kept) appNote('📶 The connection is back.', 'Refresh', reload);
-        else if (etagOf(res) !== pwa.tag) appNote('🔄 The site was updated since you opened it.', 'Refresh', reload);
+        if (pwa.kept) appNote('The connection is back.', 'Refresh', reload);
+        else if (etagOf(res) !== pwa.tag) appNote('The site has been updated since you opened it.', 'Refresh', reload);
     } catch (e) { /* still no connection: next time */ }
 }
 
 // The offer shows by itself until it's turned down once; the link at the bottom of the page always works
 function offerInstall() {
     if (isInstalled() || chatStore('installOffer') === 'no') return;
-    appNote('📲 <strong>Get Dynasty Hub as an app.</strong> It opens full screen from your home screen and still works without a connection.', 'Install', installApp, () => chatStore('installOffer', 'no'));
+    appNote('<strong>Get Dynasty Hub as an app.</strong> It opens full screen from your home screen and still works without a connection.', 'Install', installApp, () => chatStore('installOffer', 'no'));
 }
 
 async function installApp() {
     if (!pwa.installEvent) {
-        appNote(isIos() ? '📲 Tap the <strong>Share</strong> button, then <strong>Add to Home Screen</strong>.'
-            : /Android/.test(navigator.userAgent) ? '📲 Open the browser menu <strong>⋮</strong>, then tap <strong>Add to Home screen</strong> or <strong>Install app</strong>.'
-                : '📲 In Chrome or Edge, click the install icon at the right end of the address bar. In Safari on a Mac, pick <strong>File</strong>, then <strong>Add to Dock</strong>.');
+        appNote(isIos() ? 'Open the <strong>Share</strong> menu of your browser, then pick <strong>Add to Home Screen</strong>.'
+            : /Android/.test(navigator.userAgent) ? 'Open the browser menu <strong>⋮</strong>, then pick <strong>Add to Home screen</strong> or <strong>Install app</strong>.'
+                : 'In Chrome or Edge, use the install icon at the right end of the address bar. In Safari on a Mac, open the <strong>File</strong> menu, then pick <strong>Add to Dock</strong>.');
         return;
     }
     const offer = pwa.installEvent;
@@ -88,17 +88,17 @@ async function installApp() {
     chatStore('installOffer', 'no'); // either way they've seen it
 }
 
-// A small note at the bottom of the screen, beside the chat button. html is always text from this file.
+// A small note at the bottom of the screen. html is always text from this file.
 function appNote(html, action = '', run = null, dismissed = null) {
     let box = document.getElementById('app-note');
     if (!box) {
         box = document.createElement('div');
         box.id = 'app-note';
         box.setAttribute('role', 'status');
-        box.className = 'hide-on-broadcast fixed bottom-4 left-4 right-20 sm:right-auto sm:max-w-sm z-40 bg-slate-900 border border-accent rounded-xl shadow-2xl p-3 text-sm text-slate-200 space-y-2';
+        box.className = 'hide-on-broadcast fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 space-y-3 rounded-xl border border-line bg-raised p-4 text-sm leading-relaxed text-slate-200 shadow-2xl sm:inset-x-auto sm:bottom-4 sm:left-4 sm:max-w-sm';
         document.body.appendChild(box);
     }
-    box.innerHTML = `<p>${html}</p><div class="flex gap-2">${action ? `<button type="button" class="bg-accent hover:opacity-90 text-white rounded-lg px-4 py-2 text-xs font-bold">${action}</button>` : ''}<button type="button" class="border border-slate-700 hover:border-accent rounded-lg px-4 py-2 text-xs font-semibold text-slate-300">${action ? 'Not now' : 'OK'}</button></div>`;
+    box.innerHTML = `<p>${html}</p><div class="flex gap-2">${action ? `<button type="button" class="btn btn-primary btn-sm">${action}</button>` : ''}<button type="button" class="btn btn-quiet btn-sm">${action ? 'Not now' : 'OK'}</button></div>`;
     const buttons = box.querySelectorAll('button');
     if (action) buttons[0].onclick = () => { box.remove(); run(); };
     buttons[buttons.length - 1].onclick = () => { box.remove(); if (dismissed) dismissed(); };

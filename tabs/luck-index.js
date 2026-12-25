@@ -1,111 +1,106 @@
-// tabs/luck-index.js: Luck Index tab (true all-play and schedule luck).
+// tabs/luck-index.js: Luck & All-Play: every manager's record next to their all-play record, and the games luck decided.
 // Classic script, loaded after utils.js and before app.js (see index.html). Top-level code here only
 // declares functions/state; calls into app.js functions happen at runtime, after every script has loaded.
 
-// --- TAB 6: TRUE ALL-PLAY & SCHEDULE LUCK INDEX ---
+// Wins the schedule has to add or take away before a season counts as lucky or unlucky
+const LUCK_LINE = 1.5;
+// 1 for lucky, -1 for unlucky, 0 for about right. Goes by the number as shown, so everyone at +1.5 gets the same verdict
+const luckSide = luck => {
+    const shown = Number(luck.toFixed(1));
+    return shown >= LUCK_LINE ? 1 : shown <= -LUCK_LINE ? -1 : 0;
+};
+
 function renderLuckIndex() {
-    const leagueFilter = document.getElementById('luck-league-filter').value;
-    const seasonFilter = document.getElementById('luck-season-filter').value;
-    const tbody = document.getElementById('luck-table-body');
+    const league = document.getElementById('luck-league-filter').value, season = document.getElementById('luck-season-filter').value;
+    const rows = luckRows(league, season), box = document.getElementById('luck-content');
+    if (!rows.length) {
+        const start = nflDate(Number(season), 'kickoff').ts;
+        box.innerHTML = emptyNote(season === 'ALL' || start < Date.now() ? 'No finished games here. Pick another league or season.' : `No games yet. Week 1 starts around ${shortDate(start)}.`);
+        return;
+    }
+    const byLuck = [...rows].sort((a, b) => b.luck - a.luck), lucky = byLuck[0], unlucky = byLuck[byLuck.length - 1];
+    const tile = (label, r) => statTile(label, managerLink(r.owner), `${plusMinus(r.luck, 1)} wins from the schedule`);
+    const withShare = (record, share) => `<span class="whitespace-nowrap">${record}<span class="hidden text-slate-400 md:inline"> (${pct1(share)})</span></span>`;
+    box.innerHTML = `
+        ${lucky.luck > 0 && unlucky.luck < 0 ? `<div class="grid grid-cols-2 gap-2 sm:max-w-2xl sm:gap-4">${tile('Luckiest', lucky)}${tile('Unluckiest', unlucky)}</div>` : ''}
+        <section class="space-y-3">
+            <p class="note">Open a manager to see the games luck decided.</p>
+            <div class="card overflow-hidden">${dataTable({
+                id: 'luck', rows, sorted: 2, first: 12, noun: 'managers', detail: r => luckHtml(r, league, season), cols: [
+                    { label: 'Manager', asc: true, value: r => r.owner, html: r => `${managerLink(r.owner)}<span class="note block sm:hidden">${fmtRecord(r)}</span>` },
+                    { label: 'Record', num: true, from: 'sm', fold: false, value: r => r.share, html: r => withShare(fmtRecord(r), r.share) },
+                    { label: 'All-play', num: true, value: r => r.allPlay, html: r => withShare(`${r.apW.toLocaleString()}-${r.apL.toLocaleString()}`, r.allPlay) },
+                    { label: 'Points for', num: true, from: 'lg', fold: false, value: r => r.pf, html: r => Math.round(r.pf).toLocaleString() },
+                    { label: 'Points against', num: true, from: 'lg', fold: false, value: r => r.pa, html: r => Math.round(r.pa).toLocaleString() },
+                    { label: 'Luck', num: true, value: r => r.luck, html: r => `<span class="font-semibold ${['text-rose-300', 'text-white', 'text-emerald-300'][luckSide(r.luck) + 1]}">${plusMinus(r.luck, 1)}</span>` },
+                    { label: 'Verdict', from: 'md', fold: false, html: r => ['<span class="tag tag-bad">Unlucky</span>', '<span class="tag">About right</span>', '<span class="tag tag-good">Lucky</span>'][luckSide(r.luck) + 1] }
+                ]
+            })}</div>
+        </section>
+        ${expander('How luck is worked out', `
+            <p>${detailHtml("All-play compares a team's score with every other score in its league that week. The team with the best score of 12 goes 11-0 for the week, the second best goes 10-1, and so on.")}</p>
+            <p>A manager who beats 60% of all scores should win 60% of their games. Luck is the difference: with 10 wins in 14 games instead of the 8.4 those scores deserve, it is +1.6 wins. From ${LUCK_LINE} wins either way, a manager counts as lucky or unlucky.</p>
+            <p>The lucky wins and unlucky losses of a manager are the games that would have gone the other way against most of the league that week.</p>
+            <p>Only finished regular season games count, and a tie is half a win. In a league that adds a second result each week against the median score, this page leaves that result out, because it doesn't depend on the opponent.</p>`)}`;
+}
 
+// Every manager's regular season against everyone else's scores, best all-play record first: [{ owner, w, l, t, apW, apL,
+// pf, pa, games, share, allPlay, expected, luck, lucky, unlucky }]. The last two are the games luck decided: won with a
+// score in the bottom half of the week, and lost with one in the top half
+function luckRows(leagueFilter, seasonFilter) {
     const stats = {};
-
-    Object.keys(globalMasterData).forEach(leagueName => {
-        if (leagueFilter !== 'ALL' && leagueName !== leagueFilter) return;
-        const rows = globalMasterData[leagueName] || [];
-        let section = '';
-        const slateMap = {};
-
-        rows.forEach(r => {
-            const col0 = String(r[0] || '').trim();
-            const newSec = getSectionType(col0);
-            if (newSec) { section = newSec; return; }
-            if (section !== 'matchups' || isColumnHeaderRow(col0) || r.length < 7) return;
-
-            const season = col0;
-            if (seasonFilter !== 'ALL' && season !== seasonFilter) return;
-            const week = String(r[1]).trim();
-            const weekNum = parseInt(week.replace(/\D/g, ''), 10) || 1;
-            if (weekNum >= playoffStartWeek(leagueName, season)) return; // Regular season only for true schedule luck
-            if (isOpenWeek(season, weekNum)) return; // still being played
-            const matchupId = String(r[2]).trim();
-            if (matchupId === '0' || !matchupId) return;
-
-            const key = `${season}|${week}`;
-            if (!slateMap[key]) slateMap[key] = [];
-            slateMap[key].push({
-                t1: getMasterOwner(r[3]),
-                s1: parseFloat(r[4]) || 0,
-                t2: getMasterOwner(r[5]),
-                s2: parseFloat(r[6]) || 0
-            });
+    Object.keys(globalMasterData).filter(l => leagueFilter === 'ALL' || l === leagueFilter).forEach(league => {
+        const weeks = {};
+        sectionRows(league, 'matchups').forEach(r => {
+            const season = String(r[0]).trim(), week = weekNumber(r[1]) || 1, id = String(r[2]).trim();
+            if (r.length < 7 || !id || id === '0' || (seasonFilter !== 'ALL' && season !== seasonFilter)) return;
+            if (week >= playoffStartWeek(league, season) || isOpenWeek(season, week)) return;
+            const a = getMasterOwner(r[3]), b = getMasterOwner(r[5]), sa = parseFloat(r[4]) || 0, sb = parseFloat(r[6]) || 0;
+            (weeks[`${season}|${week}`] = weeks[`${season}|${week}`] || []).push(
+                { league, season, week, owner: a, opp: b, mine: sa, theirs: sb }, { league, season, week, owner: b, opp: a, mine: sb, theirs: sa });
         });
-
-        Object.keys(slateMap).forEach(key => {
-            const games = slateMap[key];
-            const allScores = [];
-            games.forEach(g => {
-                if (g.s1 > 0) allScores.push(g.s1);
-                if (g.s2 > 0) allScores.push(g.s2);
+        Object.values(weeks).forEach(sides => {
+            if (sides.filter(x => x.mine > 0).length < sides.length * 0.75) return; // not played yet
+            const half = Math.floor(sides.length / 2);
+            sides.forEach(x => {
+                const s = stats[x.owner] = stats[x.owner] || { owner: x.owner, w: 0, l: 0, t: 0, apW: 0, apL: 0, pf: 0, pa: 0, lucky: [], unlucky: [] };
+                const below = sides.filter(y => y.mine < x.mine).length, above = sides.filter(y => y.mine > x.mine).length;
+                s[x.mine > x.theirs ? 'w' : x.mine < x.theirs ? 'l' : 't']++;
+                s.pf += x.mine;
+                s.pa += x.theirs;
+                s.apW += below;
+                s.apL += above;
+                if (x.mine > x.theirs && below < half) s.lucky.push({ ...x, place: below + 1, of: sides.length });
+                if (x.mine < x.theirs && above < half) s.unlucky.push({ ...x, place: above + 1, of: sides.length });
             });
-            if (allScores.length < games.length * 1.5) return; // skip unplayed weeks
-
-            const teamWeekScores = [];
-            games.forEach(g => {
-                if (!stats[g.t1]) stats[g.t1] = { w: 0, l: 0, t: 0, apW: 0, apL: 0, pf: 0, pa: 0 };
-                if (!stats[g.t2]) stats[g.t2] = { w: 0, l: 0, t: 0, apW: 0, apL: 0, pf: 0, pa: 0 };
-
-                stats[g.t1].pf += g.s1; stats[g.t1].pa += g.s2;
-                stats[g.t2].pf += g.s2; stats[g.t2].pa += g.s1;
-
-                if (g.s1 > g.s2) { stats[g.t1].w++; stats[g.t2].l++; }
-                else if (g.s2 > g.s1) { stats[g.t2].w++; stats[g.t1].l++; }
-                else { stats[g.t1].t++; stats[g.t2].t++; }
-
-                teamWeekScores.push({ mgr: g.t1, score: g.s1 });
-                teamWeekScores.push({ mgr: g.t2, score: g.s2 });
-            });
-
-            // Calculate All-Play wins/losses for this week
-            for (let i = 0; i < teamWeekScores.length; i++) {
-                for (let j = 0; j < teamWeekScores.length; j++) {
-                    if (i === j) continue;
-                    if (teamWeekScores[i].score > teamWeekScores[j].score) stats[teamWeekScores[i].mgr].apW++;
-                    else if (teamWeekScores[i].score < teamWeekScores[j].score) stats[teamWeekScores[i].mgr].apL++;
-                }
-            }
         });
     });
+    return Object.values(stats).map(s => {
+        const games = s.w + s.l + s.t, wins = s.w + s.t / 2, allPlay = s.apW + s.apL ? s.apW / (s.apW + s.apL) : 0;
+        return { ...s, games, share: wins / games, allPlay, expected: games * allPlay, luck: wins - games * allPlay };
+    }).sort((a, b) => b.allPlay - a.allPlay);
+}
 
-    const rowsData = Object.keys(stats).map(mgr => {
-        const d = stats[mgr];
-        const games = d.w + d.l + d.t;
-        const apGames = d.apW + d.apL;
-        const apWinPct = apGames > 0 ? (d.apW / apGames) : 0;
-        const expectedWins = games * apWinPct;
-        const luckDiff = d.w + d.t / 2 - expectedWins; // a tie is half a win
-        return { mgr, ...d, games, apWinPct, expectedWins, luckDiff };
-    }).sort((a, b) => b.apWinPct - a.apWinPct);
-
-    tbody.innerHTML = rowsData.map(r => {
-        const actualPct = r.games > 0 ? (((r.w + r.t / 2) / r.games) * 100).toFixed(1) : '0.0';
-        const allPlayPct = (r.apWinPct * 100).toFixed(1);
-        const diffStr = (r.luckDiff >= 0 ? '+' : '') + r.luckDiff.toFixed(1);
-        const badge = r.luckDiff >= 1.5
-            ? `<span class="bg-amber-500/10 text-amber-300 border border-amber-500/20 px-2.5 py-1 rounded text-xs font-bold">🍀 Lucky (+${r.luckDiff.toFixed(1)} W)</span>`
-            : (r.luckDiff <= -1.5
-                ? `<span class="bg-rose-500/10 text-rose-300 border border-rose-500/20 px-2.5 py-1 rounded text-xs font-bold">⛈️ Unlucky (${r.luckDiff.toFixed(1)} W)</span>`
-                : `<span class="bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 px-2.5 py-1 rounded text-xs font-bold">⚖️ True to Form</span>`);
-
-        return `
-            <tr class="hover:bg-slate-800/40 transition">
-                <td class="p-4 font-bold text-accent">${escHtml(r.mgr)}</td>
-                <td class="p-4 font-semibold">${fmtRecord(r)} <span class="text-xs text-slate-400">(${actualPct}%)</span></td>
-                <td class="p-4 font-semibold text-emerald-400">${r.apW}-${r.apL} <span class="text-xs text-slate-400">(${allPlayPct}%)</span></td>
-                <td class="p-4 text-xs text-slate-300">PF: <strong>${r.pf.toFixed(1)}</strong> &bull; PA: <strong>${r.pa.toFixed(1)}</strong></td>
-                <td class="p-4 font-mono text-xs">${diffStr} Wins <span class="text-slate-400">(Exp: ${r.expectedWins.toFixed(1)})</span></td>
-                <td class="p-4">${badge}</td>
-            </tr>
-        `;
-    }).join('');
+// An opened row: what the schedule did in a sentence, then the games that did it
+function luckHtml(r, league, season) {
+    const size = Math.abs(r.luck).toFixed(1), won = `They won ${r.w}${r.t ? ` and tied ${r.t} (half a win${r.t > 1 ? ' each' : ''})` : ''}`;
+    const effect = !Number(size) ? 'so luck evened out' : `so the schedule ${r.luck > 0 ? 'gave them' : 'cost them'} ${size} wins`;
+    const list = (key, title, note, word) => !r[key].length ? '' : `
+        <div>
+            <h3 class="font-semibold text-white">${title}</h3>
+            <p class="note">${note}</p>
+            ${moreList(`luck-${key}-${r.owner}`, r[key].sort((a, b) => a.place - b.place || b.season - a.season || b.week - a.week), g => `
+                <div class="flex items-start justify-between gap-4 py-2">
+                    <div class="min-w-0">
+                        <p>${gameLink(g.league, g.season, g.week, r.owner, `${g.mine.toFixed(1)} – ${g.theirs.toFixed(1)}`)} <span class="text-slate-300">against ${escHtml(g.opp)}</span></p>
+                        <p class="note">${season === 'ALL' ? `${escHtml(g.season)} ` : ''}Week ${g.week}${league === 'ALL' ? `, ${escHtml(g.league)}` : ''}</p>
+                    </div>
+                    <span class="note shrink-0 pt-px">${g.place > 1 ? `${ordinalSuffix(g.place)} ` : ''}${word} of ${g.of}</span>
+                </div>`, { first: 3, noun: 'games', cls: 'divided mt-1' })}
+        </div>`;
+    const lists = list('unlucky', 'Unlucky losses', `Lost ${plural(r.unlucky.length, 'game')} with a score in the top half of the league.`, 'best')
+        + list('lucky', 'Lucky wins', `Won ${plural(r.lucky.length, 'game')} with a score in the bottom half of the league.`, 'lowest');
+    return `
+        <p class="max-w-2xl pt-1 leading-relaxed text-slate-300">With these scores, an average schedule brings ${r.expected.toFixed(1)} wins in ${plural(r.games, 'game')}. ${won}, ${effect}. They scored ${Math.round(r.pf).toLocaleString()} points and gave up ${Math.round(r.pa).toLocaleString()}.</p>
+        ${lists ? `<div class="grid gap-x-12 gap-y-5 pt-4 lg:grid-cols-2">${lists}</div>` : '<p class="note pt-2">Luck decided none of these games: they never lost with a score in the top half of the league or won with one in the bottom half.</p>'}`;
 }

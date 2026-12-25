@@ -1,22 +1,10 @@
-// matchups.js: Weekly Matchup Center tab, live layer (Sleeper/Fleaflicker live scores via the live-scores worker and proxy, 60s refresh timer while the tab is open), Nail-Biters, rivalries, and the playoff simulation engine (simulateLeague, playoffSimCache). Shared with Power Rankings, the draft order projection, Playoff Odds and the chatbot.
+// matchups.js: the Matchups page (one manager's games, or Nail-Biters: the closest games anywhere) with live scores from Sleeper and Fleaflicker (through the live-scores worker and proxy, every minute while the page is open), and the playoff simulation (simulateLeague, playoffSimCache) shared with Power Rankings, the draft order, Playoff Odds and the chatbot.
 // Classic script, loaded after awards.js and before tabs/*.js and app.js (see index.html). Top-level code here only
 // declares functions/state; calls into app.js functions happen at runtime, after every script has loaded.
 
-// --- TAB: WEEKLY MATCHUP CENTER ---
-let matchupGames = null;     // every real game across all leagues, built once from the master JSON
+// --- Games: every real game across all leagues, built once from the master JSON ---
+let matchupGames = null;
 let matchupLiveState = null; // Sleeper /state/nfl, or null when unavailable
-const matchupLiveCache = {}; // `${leagueId}|${week}` -> { ts, sides: { owner: {...} } }
-const matchupLeagueCache = {}; // leagueId -> { ts, labelByRoster }
-const matchupProjCache = {};   // `${season}|${week}` -> { ts, byPlayer }
-let matchupRefreshTimer = null;
-// MATCHUP_LIVE_TTL: moved to config.js
-// FLEA_PROXY: moved to config.js
-
-// escHtml: moved to utils.js
-
-// weekNumber: moved to utils.js
-
-// normalCdf: moved to utils.js
 
 function matchupCurrentSeason() {
     return matchupGames.reduce((mx, g) => (g.season > mx ? g.season : mx), '');
@@ -51,6 +39,7 @@ function buildMatchupGames() {
         });
 
         const weekStats = {}, lastScored = {}, current = latestSeason();
+        const crowned = new Set(sectionRows(league, 'standings').filter(r => /league champion/i.test(r[4])).map(r => String(r[0]).trim()));
         raw.forEach(g => {
             const k = `${g.season}|${g.week}`;
             const st = weekStats[k] = weekStats[k] || { teams: 0, scored: 0 };
@@ -66,7 +55,7 @@ function buildMatchupGames() {
             // half-played (e.g. only Thursday night), so without the Open Week it needs all teams;
             // a team that really scored 0 (empty lineup) would otherwise hold the week open forever.
             const later = g.week < (lastScored[g.season] || 0);
-            const closed = (g.season < current || openWeek(g.season) > g.week) && (g.s1 > 0 || g.s2 > 0 || st.scored > 0);
+            const closed = (g.season < current || crowned.has(g.season) || openWeek(g.season) > g.week) && (g.s1 > 0 || g.s2 > 0 || st.scored > 0);
             g.played = (closed || (later ? st.scored / st.teams >= 0.75 : st.scored === st.teams)) && !isOpenWeek(g.season, g.week);
             // Playoff-week pairings exist before the bracket is set; they only become real once the
             // regular season is over, so hide unplayed ones until the week before has scores
@@ -95,40 +84,7 @@ function defaultMatchupWeek(season) {
     return open.length ? Math.min(...open) : Math.max(...weeks);
 }
 
-function initMatchupsTab(ownerParam) {
-    buildMatchupGames();
-    const season = matchupCurrentSeason();
-    const owners = new Set();
-    matchupGames.filter(g => g.season === season).forEach(g => { owners.add(g.o1); owners.add(g.o2); });
-    const sorted = [...owners].filter(Boolean).sort((a, b) => a.localeCompare(b));
-
-    const ownerSel = document.getElementById('matchups-owner');
-    ownerSel.innerHTML = '';
-    ownerSel.appendChild(new Option('🔥 Nail-Biters (all leagues)', NAIL_BITERS));
-    sorted.forEach(o => ownerSel.appendChild(new Option(o, o)));
-    const saved = chatStore('matchupsOwner');
-    const pick = [ownerParam, saved, 'Smokers Haven'].find(o => o && (o === NAIL_BITERS || sorted.includes(o)));
-    if (pick) ownerSel.value = pick;
-
-    populateMatchupWeeks(season);
-
-    // Live NFL week from Sleeper, if reachable; the tab works from the JSON alone without it
-    chatFetchJson('https://api.sleeper.app/v1/state/nfl').then(state => {
-        matchupLiveState = state;
-        populateMatchupWeeks(season);
-        if (currentActiveTab === 'matchups') renderMatchups();
-    }).catch(() => {});
-}
-
-function populateMatchupWeeks(season) {
-    const weekSel = document.getElementById('matchups-week');
-    const weeks = [...new Set(matchupGames.filter(g => g.season === season).map(g => g.week))].sort((a, b) => a - b);
-    const def = defaultMatchupWeek(season);
-    weekSel.innerHTML = '';
-    weeks.forEach(w => weekSel.appendChild(new Option(`${season} Week ${w}${w === def ? ' (current)' : ''}`, w)));
-    weekSel.value = def;
-}
-
+// Every team's season so far, playoffs and consolation games included, because the win odds learn from all of them
 function seasonTable(league, season) {
     const table = {};
     const allScores = [];
@@ -157,9 +113,13 @@ function seasonTable(league, season) {
     return { table, size: ranked.length, allScores };
 }
 
-// meanSd: moved to utils.js
-
-// scoreModel: moved to utils.js
+// a's chance to beat b: from both live projections once they're in, before that from this season's scores
+function winOdds(league, season, a, b, liveA, liveB) {
+    const live = !!(liveA && liveB && liveA.hasProj && liveB.hasProj), { table, allScores } = seasonTable(league, season);
+    const [ma, mb] = live ? [{ mean: liveA.projected, sd: liveA.sd }, { mean: liveB.projected, sd: liveB.sd }] : [scoreModel(table[a], allScores), scoreModel(table[b], allScores)];
+    const mu = ma.mean - mb.mean, sigma = Math.hypot(ma.sd, mb.sd);
+    return { p: sigma < 0.5 ? (mu > 0 ? 1 : mu < 0 ? 0 : 0.5) : normalCdf(mu / sigma), live };
+}
 
 // All-time record between two managers from a's side (one league, or all of them), and their last meeting
 function headToHead(a, b, league) {
@@ -167,8 +127,6 @@ function headToHead(a, b, league) {
     const { w, l, t } = seriesSummary(games), last = games[games.length - 1];
     return { w, l, t, last: last ? { season: last.season, week: last.weekNum, mine: last.mine, theirs: last.theirs, league: last.league } : null };
 }
-
-// fmtRecord: moved to utils.js
 
 // Trades between two managers, all leagues: "a||b" (sorted) -> count
 let tradePairCounts = null;
@@ -189,57 +147,26 @@ function tradesBetween(a, b) {
     return tradePairCounts[[a, b].sort().join('||')] || 0;
 }
 
-// Storylines for a matchup between `me` and `opp`, from every finished game they've played (all leagues):
-// revenge games, streaks, playoff history, lopsided or dead-even series, trade partners
-// Only games before (season, week), so a finished week's own games don't count as history
-function rivalryBadges(me, opp, season, week) {
-    const yr = parseInt(season, 10);
-    const games = pairGames(me, opp).filter(g => g.season < yr || (g.season === yr && g.weekNum < week));
-    const out = [];
-    const n = games.length;
-    if (n) {
-        const last = games[n - 1];
-        const when = `${last.season} Wk ${last.weekNum}`;
-        if (last.res === 'L') out.push({ icon: '😤', text: `Revenge game: lost the last one ${last.mine.toFixed(1)}-${last.theirs.toFixed(1)} (${when})`, tone: 'rose' });
-        let streak = 0;
-        for (let i = n - 1; i >= 0 && games[i].res === last.res && last.res !== 'T'; i--) streak++;
-        if (streak >= 3) out.push(last.res === 'W'
-            ? { icon: '🔥', text: `Has won ${streak} straight against ${opp}`, tone: 'emerald' }
-            : { icon: '🧊', text: `Has lost ${streak} straight to ${opp}`, tone: 'rose' });
-        const margin = Math.abs(last.mine - last.theirs);
-        if (margin < 3 && last.res !== 'T') out.push({ icon: '😰', text: `Last meeting was decided by ${margin.toFixed(2)}`, tone: 'amber' });
-        else if (margin >= 40) out.push({ icon: '🚜', text: `Last meeting was a ${margin.toFixed(1)}-point ${last.res === 'W' ? 'beatdown by ' + me : 'beatdown by ' + opp}`, tone: 'amber' });
-        const po = games.filter(x => x.playoff);
-        if (po.length) {
-            const pw = po.filter(x => x.res === 'W').length;
-            const lastPo = po[po.length - 1];
-            out.push({ icon: '🏆', text: po.length === 1
-                ? `Met in the ${lastPo.season} playoffs (${lastPo.res === 'W' ? 'won' : lastPo.res === 'L' ? 'lost' : 'tied'})`
-                : `${po.length} playoff meetings (${pw}-${po.length - pw})`, tone: 'sky' });
-        }
-        const w = games.filter(x => x.res === 'W').length, l = games.filter(x => x.res === 'L').length;
-        if (n >= 6 && w / n >= 0.75) out.push({ icon: '👑', text: `Owns this matchup: ${w}-${l} all time`, tone: 'emerald' });
-        else if (n >= 6 && l / n >= 0.75) out.push({ icon: '🪦', text: `Can't beat ${opp}: ${w}-${l} all time`, tone: 'rose' });
-        else if (n >= 6 && Math.abs(w - l) <= 1) out.push({ icon: '⚖️', text: `Dead-even series: ${w}-${l} in ${n} games`, tone: 'slate' });
-        if (n >= 10) out.push({ icon: '⚔️', text: `Meeting #${n + 1} between these two`, tone: 'slate' });
-    }
-    const deals = tradesBetween(me, opp);
-    if (deals >= 3) out.push({ icon: '🤝', text: `Trade partners: ${deals} deals together`, tone: 'slate' });
-    return out;
+// --- Live scores: this week's points and projections, from the live-scores worker or straight from each site ---
+// Kept for less than the minute between two refreshes, so that each of those asks for new scores
+const isScoreFresh = hit => !!hit && Date.now() - hit.ts < MATCHUP_LIVE_TTL / 2;
+const matchupLiveCache = {};   // `${leagueId}|${week}` -> { ts, sides: { owner: { points, projected, sd, left, hasProj, starters } } }
+const matchupLeagueCache = {}; // leagueId -> { ts, labelByRoster }
+const matchupProjCache = {};   // `${season}|${week}` -> { ts, byPlayer }
+let matchupRefreshTimer = null, matchupRefreshGames = [];
+let matchupLiveNote = '';      // says so on the page when live scores can't be loaded
+let nflWeekRequest = null;
+
+// The NFL week Sleeper is on, which tells a game being played from a finished one. If it fails, the next call asks again
+function loadNflWeek() {
+    nflWeekRequest = nflWeekRequest || chatFetchJson('https://api.sleeper.app/v1/state/nfl').then(state => {
+        matchupLiveState = state;
+        fillMatchupWeeks();
+        if (currentActiveTab === 'matchups') renderMatchups();
+    }).catch(() => { nflWeekRequest = null; });
+    return nflWeekRequest;
 }
 
-function rivalryBadgesHtml(me, opp, season, week) {
-    const tones = {
-        rose: 'bg-rose-500/10 text-rose-300 border-rose-500/30', emerald: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30',
-        amber: 'bg-amber-500/10 text-amber-300 border-amber-500/30', sky: 'bg-sky-500/10 text-sky-300 border-sky-500/30',
-        slate: 'bg-slate-800 text-slate-300 border-slate-700'
-    };
-    const badges = rivalryBadges(me, opp, season, week);
-    if (!badges.length) return '';
-    return `<div class="flex flex-wrap gap-1.5">${badges.map(b => `<span class="border ${tones[b.tone]} text-[11px] font-semibold px-2 py-0.5 rounded-full">${b.icon} ${escHtml(b.text)}</span>`).join('')}</div>`;
-}
-
-// --- Live layer: Sleeper matchups + projections for the live week (Sleeper leagues only) ---
 function projectionField(league) {
     const fmt = leagueValueFormats[String(league).trim().toLowerCase()] || '';
     if (/_ppr1_/.test(fmt)) return 'pts_ppr';
@@ -279,30 +206,24 @@ async function getRosterLabels(leagueId) {
     return labelByRoster;
 }
 
-// isSleeperLeagueId: moved to utils.js
-// isFleaLeagueId: moved to utils.js
-
-// fleaNum: moved to utils.js
-
 function fleaFetch(endpoint, params) {
     const qs = new URLSearchParams({ endpoint, ...params });
     return chatFetchJson(`${FLEA_PROXY}?${qs}`);
 }
 
-// Live Fleaflicker scores + Fleaflicker's own projections (computed with the league's real scoring)
-// --- LIVE SCORES WORKER ---
-// LIVE_SCORES_ENDPOINT: moved to config.js
+// Every league's live scores in one answer, from the live-scores worker. Null when it can't be reached
 const liveSnapshotCache = {};
 async function liveSnapshot(season, week) {
     if (!LIVE_SCORES_ENDPOINT) return null;
     const key = `${season}|${week}`;
     const hit = liveSnapshotCache[key];
-    if (hit && Date.now() - hit.ts < MATCHUP_LIVE_TTL) return hit.promise;
+    if (isScoreFresh(hit)) return hit.promise;
     const promise = chatFetchJson(`${LIVE_SCORES_ENDPOINT}?season=${season}&week=${week}`).catch(() => null);
     liveSnapshotCache[key] = { ts: Date.now(), promise };
     return promise;
 }
 
+// Live Fleaflicker scores + Fleaflicker's own projections (computed with the league's real scoring)
 async function loadFleaLiveLeague(game) {
     const base = { league_id: game.leagueId, season: game.season, scoring_period: game.week };
     const snap = await liveSnapshot(game.season, game.week);
@@ -347,8 +268,7 @@ async function loadFleaLiveLeague(game) {
 
 async function loadLiveLeague(game) {
     const key = `${game.leagueId}|${game.week}`;
-    const hit = matchupLiveCache[key];
-    if (hit && Date.now() - hit.ts < MATCHUP_LIVE_TTL) return;
+    if (isScoreFresh(matchupLiveCache[key])) return;
     if (isFleaLeagueId(game.leagueId)) return loadFleaLiveLeague(game);
     const snap = await liveSnapshot(game.season, game.week);
     const cached = snap && snap.sleeper && snap.sleeper[game.leagueId];
@@ -362,11 +282,13 @@ async function loadLiveLeague(game) {
     matchups.forEach(m => {
         const owner = getMasterOwner(labels[m.roster_id] || '');
         const pts = m.players_points || {};
+        const starters = [];
         let remaining = 0, remainingVar = 0, left = 0, hasProj = false;
         (m.starters || []).filter(p => p && p !== '0').forEach(pid => {
             const st = proj[pid];
             const pr = st ? (st[field] ?? st.pts_half_ppr ?? st.pts_ppr ?? 0) : 0;
             if (st) hasProj = true;
+            starters.push({ id: pid, points: pts[pid] || 0, projected: pr });
             // Approximation: a starter still on 0 points is treated as yet to play
             if (!(pts[pid] > 0) && pr > 0) {
                 left++;
@@ -375,7 +297,7 @@ async function loadLiveLeague(game) {
             }
         });
         const points = Number(m.points) || 0;
-        sides[owner] = { points, projected: points + remaining, sd: Math.sqrt(remainingVar), left, hasProj };
+        sides[owner] = { points, projected: points + remaining, sd: Math.sqrt(remainingVar), left, hasProj, starters };
     });
     matchupLiveCache[key] = { ts: Date.now(), sides };
 }
@@ -385,269 +307,366 @@ function stopMatchupRefresh() {
     matchupRefreshTimer = null;
 }
 
-async function refreshMatchupLive(games) {
-    const live = games.filter(g => isLiveWeek(g.season, g.week) &&
-        (isSleeperLeagueId(g.leagueId) || (FLEA_PROXY && isFleaLeagueId(g.leagueId))));
-    if (!live.length) return;
-    const results = await Promise.allSettled(live.map(loadLiveLeague));
-    if (results.some(r => r.status === 'fulfilled') && currentActiveTab === 'matchups') renderMatchups(true);
+// Now, every minute while a week with open games is on screen, and when someone comes back to the page (initMatchupsTab)
+function scheduleMatchupRefresh(games) {
+    stopMatchupRefresh();
+    if (games.every(isFinal)) return;
+    matchupRefreshGames = games;
+    matchupRefreshTimer = setInterval(refreshMatchupLive, MATCHUP_LIVE_TTL);
+    refreshMatchupLive();
 }
 
-// --- Nail-Biters: every game in every league this week, closest first ---
-// NAIL_BITERS: moved to config.js
-// NAIL_MARGIN: moved to config.js
-// NAIL_ODDS: moved to config.js
-// TOSSUP_ODDS: moved to config.js
-
-function renderNailBiters(season, week, fromLive) {
-    const grid = document.getElementById('matchups-grid');
-    const summary = document.getElementById('matchups-summary');
-    const games = matchupGames.filter(g => g.season === season && g.week === week);
-    if (!games.length) {
-        summary.innerHTML = '';
-        grid.innerHTML = `<p class="text-sm text-slate-400">No games found in week ${week}.</p>`;
-        document.getElementById('matchups-footnote').innerText = '';
+// What doesn't load now is tried again a minute later. Another timer means the page has moved on to other games
+async function refreshMatchupLive() {
+    const timer = matchupRefreshTimer, games = matchupRefreshGames;
+    if (!timer || document.hidden) return;
+    if (!matchupLiveState) {
+        await loadNflWeek(); // draws the page again when it works
+        if (!matchupLiveState && timer === matchupRefreshTimer) showMatchupNote('Live scores can\'t be loaded right now. Until they can, a game that has started looks like one that hasn\'t.');
         return;
     }
-
-    const items = games.map(g => {
-        const final = isFinal(g);
-        const liveWeek = isLiveWeek(g.season, g.week);
-        const sides = liveWeek ? ((matchupLiveCache[`${g.leagueId}|${g.week}`] || {}).sides || {}) : {};
-        const l1 = sides[g.o1], l2 = sides[g.o2];
-        const p1s = l1 ? l1.points : g.s1, p2s = l2 ? l2.points : g.s2;
-        let p1 = null, status, oddsLabel = '', closeness;
-        if (final) {
-            status = 'Final';
-            closeness = Math.abs(g.s1 - g.s2);
-        } else {
-            const { table, allScores } = seasonTable(g.league, season);
-            const m1 = scoreModel(table[g.o1], allScores), m2 = scoreModel(table[g.o2], allScores);
-            let mu = m1.mean - m2.mean, sigma = Math.hypot(m1.sd, m2.sd);
-            oddsLabel = 'Season model';
-            if (l1 && l2 && l1.hasProj && l2.hasProj) {
-                mu = l1.projected - l2.projected;
-                sigma = Math.hypot(l1.sd, l2.sd);
-                oddsLabel = 'Live projection';
-            }
-            p1 = sigma < 0.5 ? (mu > 0 ? 1 : mu < 0 ? 0 : 0.5) : normalCdf(mu / sigma);
-            status = p1s > 0 || p2s > 0 ? 'Live' : 'Upcoming';
-            closeness = Math.abs(p1 - 0.5);
-        }
-        const nail = final ? closeness < NAIL_MARGIN : status === 'Live' && p1 >= NAIL_ODDS[0] && p1 <= NAIL_ODDS[1];
-        const tossup = status === 'Upcoming' && p1 >= TOSSUP_ODDS[0] && p1 <= TOSSUP_ODDS[1];
-        return { g, final, status, p1, oddsLabel, closeness, nail, tossup, l1, l2, p1s, p2s };
-    });
-    const group = { Live: 0, Upcoming: 1, Final: 2 };
-    items.sort((a, b) => group[a.status] - group[b.status] || a.closeness - b.closeness);
-
-    const cards = items.map(it => {
-        const { g } = it;
-        const badgeCls = it.status === 'Live' ? 'bg-amber-500 text-slate-900' : it.status === 'Final' ? 'bg-slate-600 text-white' : 'bg-slate-700 text-slate-200';
-        const won1 = it.final && g.s1 > g.s2, won2 = it.final && g.s2 > g.s1;
-        const side = (owner, team, pts, live, won, right) => `
-                    <div class="min-w-0 ${right ? 'text-right' : 'text-left'}">
-                        <p class="font-bold truncate ${won ? 'text-emerald-300' : 'text-white'}">${escHtml(owner)}</p>
-                        <p class="text-[11px] text-slate-400 truncate">${escHtml(team)}</p>
-                        <p class="text-2xl font-extrabold ${it.final || pts > 0 ? 'text-white' : 'text-slate-600'}">${it.final || pts > 0 ? pts.toFixed(2) : '—'}</p>
-                        ${!it.final && live && live.hasProj ? `<p class="text-[11px] text-sky-300">Proj ${live.projected.toFixed(1)}${live.left ? ` · ${live.left} left` : ''}</p>` : ''}
-                    </div>`;
-        const odds = it.p1 === null ? `<p class="text-xs text-slate-300 text-center">Decided by <strong class="text-white">${it.closeness.toFixed(2)}</strong> pts</p>` : `
-                    <div class="space-y-1">
-                        <div class="flex justify-between text-xs font-semibold">
-                            <span class="text-accent">${Math.round(it.p1 * 100)}%</span>
-                            <span class="text-slate-500">${it.oddsLabel}</span>
-                            <span class="text-slate-300">${Math.round((1 - it.p1) * 100)}%</span>
-                        </div>
-                        <div class="h-2 rounded-full bg-slate-700 overflow-hidden"><div class="h-full bg-accent" style="width:${(it.p1 * 100).toFixed(1)}%"></div></div>
-                    </div>`;
-        return `
-                    <div class="bg-cardbg border ${it.nail ? 'border-amber-500/60' : it.tossup ? 'border-sky-500/40' : 'border-slate-700'} rounded-xl p-4 shadow-sm space-y-3">
-                        <div class="flex justify-between items-center gap-2">
-                            <span class="text-sm font-semibold text-accent truncate">${escHtml(g.league)}</span>
-                            <span class="flex items-center gap-1.5 shrink-0">${it.nail ? '<span class="text-[10px] font-bold text-amber-300">🔥 NAIL-BITER</span>' : it.tossup ? '<span class="text-[10px] font-bold text-sky-300">⚖️ TOSS-UP</span>' : ''}<span class="${badgeCls} text-[10px] font-bold px-2 py-0.5 rounded">${it.status.toUpperCase()}</span></span>
-                        </div>
-                        <div class="grid grid-cols-[1fr_auto_1fr] items-start gap-3">
-                            ${side(g.o1, g.team1, it.p1s, it.l1, won1, false)}
-                            <div class="text-slate-500 font-bold text-sm pt-6">VS</div>
-                            ${side(g.o2, g.team2, it.p2s, it.l2, won2, true)}
-                        </div>
-                        ${rivalryBadgesHtml(g.o1, g.o2, g.season, g.week)}
-                        ${odds}
-                        <div class="flex justify-end text-xs"><button onclick="goToRivalry(this.dataset.a, this.dataset.b)" data-a="${escHtml(g.o1)}" data-b="${escHtml(g.o2)}" class="text-accent hover:underline font-semibold">Full rivalry →</button></div>
-                    </div>`;
-    });
-
-    const leagueCount = new Set(games.map(g => g.league)).size;
-    const nails = items.filter(it => it.nail).length;
-    const tossups = items.filter(it => it.tossup).length;
-    const anyLive = items.some(it => it.status === 'Live');
-    summary.innerHTML = `<div class="bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-sm text-slate-300">Week ${week}: <strong class="text-white">${games.length}</strong> games across <strong class="text-white">${leagueCount}</strong> leagues · <strong class="text-amber-300">${nails}</strong> nail-biter${nails === 1 ? '' : 's'}${tossups ? ` · <strong class="text-sky-300">${tossups}</strong> toss-up${tossups === 1 ? '' : 's'}` : ''}, closest first${anyLive ? ' <span class="text-amber-400 font-semibold">· live</span>' : ''}</div>`;
-    grid.innerHTML = cards.join('');
-
-    const liveWeek = isLiveWeek(season, week);
-    document.getElementById('matchups-footnote').innerText = `Live games come first, then upcoming, then finals. Open games are sorted by how close the win odds are to 50/50, finals by the final margin. Nail-biter = a live game with odds between ${NAIL_ODDS[0] * 100}% and ${NAIL_ODDS[1] * 100}%, or a final decided by under ${NAIL_MARGIN} points. Toss-up = an upcoming game with odds between ${TOSSUP_ODDS[0] * 100}% and ${TOSSUP_ODDS[1] * 100}%.${liveWeek ? ' Live scores refresh every 60 seconds.' : ''}`;
-    scheduleMatchupRefresh(games, liveWeek, fromLive);
+    const live = games.filter(g => isLiveWeek(g.season, g.week) && (isSleeperLeagueId(g.leagueId) || (FLEA_PROXY && isFleaLeagueId(g.leagueId))));
+    const leagues = [...new Map(live.map(g => [g.leagueId, g])).values()]; // one game stands for its league
+    if (!leagues.length) return;
+    const results = await Promise.allSettled(leagues.map(loadLiveLeague)), failed = leagues.filter((g, i) => results[i].status === 'rejected').map(g => g.league);
+    if (timer !== matchupRefreshTimer) return;
+    showMatchupNote(!failed.length ? '' : `Live scores ${failed.length === leagues.length ? '' : `from ${nameList(failed)} `}can't be loaded right now. The page keeps trying.`);
+    if (failed.length < leagues.length) renderMatchups(true);
 }
 
-function scheduleMatchupRefresh(games, liveWeek, fromLive) {
-    if (fromLive) return;
-    stopMatchupRefresh();
-    if (!liveWeek) return;
-    refreshMatchupLive(games);
-    matchupRefreshTimer = setInterval(() => {
-        if (currentActiveTab !== 'matchups' || document.hidden) return;
-        refreshMatchupLive(games);
-    }, MATCHUP_LIVE_TTL);
+function showMatchupNote(text) {
+    matchupLiveNote = text;
+    document.getElementById('matchups-note').textContent = text;
 }
 
+// --- The page ---
+const MATCHUPS_FIRST = 12; // Nail-Biters: this many games of a regular season week, with a button for the rest
+const MATCHUPS_GRID = 'grid grid-cols-1 gap-4 has-[details[open]]:items-start md:grid-cols-2 min-[1366px]:grid-cols-3'; // 3 from where the longest names fit
+const CONSOLATION = 'Consolation game';
+const MATCHUP_ROUNDS = ['Championship', 'Semifinal', 'Quarterfinal', 'First round', '3rd place game', '', CONSOLATION]; // what matters most first
+let matchupAuto = '';    // the manager (or Nail-Biters) the page picked by itself, until someone picks another
+let matchupManager = ''; // the last manager on screen, for the way back from Nail-Biters
+
+function initMatchupsTab(ownerParam) {
+    buildMatchupGames();
+    const season = matchupCurrentSeason(), games = matchupGames.filter(g => g.season === season), names = list => [...new Set(list)].filter(Boolean).sort((a, b) => a.localeCompare(b));
+    const fill = (id, options) => document.getElementById(id).replaceChildren(...options.map(([label, value]) => new Option(label, value)));
+    fill('matchups-owner', [['Pick a manager', ''], ['Nail-Biters', NAIL_BITERS], ...names(games.flatMap(g => [g.o1, g.o2])).map(o => [o, o])]);
+    fill('matchups-league', [['All leagues', ''], ...names(games.map(g => g.league)).map(l => [l, l])]);
+    matchupAuto = '';
+    pickMatchupOwner(ownerParam);
+    fillMatchupWeeks();
+    document.getElementById('matchups-help').innerHTML = expander('How the win odds work', `
+        <p>Before kickoff, the odds compare how the two teams have scored this season, so there are none until Week 1 is over. Early on every average is pulled toward the league's, so one big week doesn't decide everything.</p>
+        <p>During the games they compare the points so far plus the projections of everyone who hasn't played yet. Sleeper leagues use Sleeper's projections, and a starter who still has 0 points counts as yet to play. Fleaflicker leagues use Fleaflicker's own projections. Scores and odds refresh every minute.</p>
+        <p>A <strong class="text-white">toss-up</strong> hasn't started yet and gives both teams between ${pct(TOSSUP_ODDS[0])} and ${pct(TOSSUP_ODDS[1])}. A <strong class="text-white">nail-biter</strong> is a game being played with both between ${pct(NAIL_ODDS[0])} and ${pct(NAIL_ODDS[1])}, or a finished one decided by less than ${NAIL_MARGIN} points.</p>
+        <p>Records and places are from the regular season. The odds, averages and last five results also count playoff and consolation games.</p>`);
+    document.addEventListener('visibilitychange', refreshMatchupLive);
+    loadNflWeek();
+}
+
+// Opens on the week being played. A week someone picked stays when the NFL week comes in a moment later
+function fillMatchupWeeks() {
+    const sel = document.getElementById('matchups-week'), season = matchupCurrentSeason(), games = matchupGames.filter(g => g.season === season);
+    const now = defaultMatchupWeek(season), picked = sel.value !== sel.dataset.now && sel.value, open = games.some(g => g.week === now && !isFinal(g));
+    const weeks = [...new Set(games.map(g => g.week))].sort((a, b) => a - b);
+    sel.replaceChildren(...weeks.map(w => new Option(`Week ${w}${open && w === now ? ' (now)' : ''}`, w)));
+    sel.dataset.now = now;
+    sel.value = picked || now;
+}
+
+// A manager that a link or a button names, before the page is drawn
+function pickMatchupOwner(owner) {
+    if (pickOption('matchups-owner', owner)) matchupAuto = null;
+}
+
+function setMatchupView(view) {
+    const manager = matchupManager || chatStore('chatWho');
+    if (!pickOption('matchups-owner', view === 'close' ? NAIL_BITERS : manager)) document.getElementById('matchups-owner').value = '';
+    pickMatchups();
+}
+
+function pickMatchups() {
+    matchupAuto = null;
+    renderMatchups();
+}
+
+// fromLive: new scores came in. Those go into the cards on screen, so nothing someone opened closes or moves
 function renderMatchups(fromLive = false) {
     if (!matchupGames) return;
-    const owner = document.getElementById('matchups-owner').value;
-    const week = parseInt(document.getElementById('matchups-week').value, 10);
-    const season = matchupCurrentSeason();
-    const grid = document.getElementById('matchups-grid');
-    const summary = document.getElementById('matchups-summary');
+    const sel = document.getElementById('matchups-owner'), box = document.getElementById('matchups-grid');
+    // Whoever this device belongs to, or the last one looked at here
+    if (!fromLive && sel.value === matchupAuto) matchupAuto = [chatStore('chatWho'), chatStore('matchupsOwner'), NAIL_BITERS].find(o => o && pickOption('matchups-owner', o));
+    const owner = sel.value, close = owner === NAIL_BITERS, league = close ? document.getElementById('matchups-league').value : '';
+    const season = matchupCurrentSeason(), week = Number(document.getElementById('matchups-week').value);
+    const games = matchupGames.filter(g => g.season === season && g.week === week && (close ? !league || g.league === league : g.o1 === owner || g.o2 === owner));
+    const views = games.map(g => matchupView(g, owner)).sort((a, b) => MATCHUP_ROUNDS.indexOf(a.round) - MATCHUP_ROUNDS.indexOf(b.round));
+    const counts = views.filter(m => m.round !== CONSOLATION), rest = views.filter(m => m.round === CONSOLATION), { on, preview } = offseasonState();
+    const text = `${on && !preview ? `The ${season} season is over. ` : ''}${!owner ? '' : close ? closeGamesText(counts.length ? counts : rest) : managerGamesText(views)}`;
+    document.getElementById('matchups-summary').innerHTML = `
+        <h2 class="section-title flex flex-wrap items-center gap-x-3 gap-y-1">${close || !owner ? '' : `${escHtml(owner)}, `}Week ${week || 1}${views.some(m => m.started && !m.final) ? '<span class="tag tag-live">Live</span>' : ''}</h2>
+        ${text ? `<p class="section-sub">${text}</p>` : ''}`;
+    if (fromLive && !(close && isListUntouched(box))) return refreshMatchupCards(box, games, owner);
+
     chatStore('matchupsOwner', owner);
+    if (owner && !close) matchupManager = owner;
+    pickSegment('matchups-view', close ? 'close' : 'manager');
+    document.getElementById('matchups-owner-field').hidden = close;
+    document.getElementById('matchups-league-field').hidden = !close;
+    showMatchupNote(games.every(isFinal) ? '' : matchupLiveNote);
     if (!fromLive) updateUrlParams();
-    if (owner === NAIL_BITERS) return renderNailBiters(season, week, fromLive);
+    const list = (id, items, first, noun) => moreList(id, items.map(m => m.g), g => matchupCardHtml(matchupView(g, owner)), { first, noun, cls: MATCHUPS_GRID });
+    const byCloseness = m => (m.final ? 200 : m.started ? 0 : 100) + m.gap;
+    if (close) [counts, rest].forEach(part => part.sort((a, b) => byCloseness(a) - byCloseness(b)));
+    box.innerHTML = !owner ? emptyNote('Pick a manager to see their games.')
+        : !close ? `${views.length ? list('matchups', views, views.length) : ''}${idleLeaguesHtml(owner, season, week, games)}`
+            : !views.length ? emptyNote(`No games in Week ${week || 1}${league ? ` of ${league}` : ''}.${league && isHistoryOnly(league) ? ' Its scores are added after the games.' : ''}`)
+                : `${counts.length ? list('matchups', counts, counts[0].round ? counts.length : MATCHUPS_FIRST, 'games') : ''}
+                ${rest.length ? `<div class="space-y-4 ${counts.length ? 'pt-10' : ''}">
+                    <div><h2 class="section-title">Consolation games</h2><p class="section-sub">Teams that are out of the title race play on for pride.</p></div>
+                    <div>${list('consolation', rest, 0, 'consolation games')}</div>
+                </div>` : ''}`;
+    if (!fromLive) scheduleMatchupRefresh(games);
+    if (owner && !close) fillMatchupStakes(owner);
+}
 
-    const games = matchupGames.filter(g => g.season === season && g.week === week && (g.o1 === owner || g.o2 === owner));
-    if (!games.length) {
-        summary.innerHTML = '';
-        grid.innerHTML = `<p class="text-sm text-slate-400">No matchups found for ${escHtml(owner)} in week ${week}.</p>`;
-        document.getElementById('matchups-footnote').innerText = '';
-        return;
-    }
+// Someone looking at the list, or with something open in it, keeps the order they have. Otherwise it's sorted again
+const isListUntouched = box => box.getBoundingClientRect().top > 0 && !box.contains(document.activeElement)
+    && !box.querySelector('details[open], [aria-expanded="true"]') && !document.querySelector('dialog[open]');
 
-    const cards = [];
-    let expectedWins = 0, oddsCount = 0, finalW = 0, finalL = 0, finalT = 0, anyLive = false;
-
-    games.forEach(g => {
-        const meIs1 = g.o1 === owner;
-        const me = { owner, team: meIs1 ? g.team1 : g.team2, score: meIs1 ? g.s1 : g.s2 };
-        const opp = { owner: meIs1 ? g.o2 : g.o1, team: meIs1 ? g.team2 : g.team1, score: meIs1 ? g.s2 : g.s1 };
-        const { table, size, allScores } = seasonTable(g.league, season);
-        const final = isFinal(g);
-        const liveWeek = isLiveWeek(g.season, g.week);
-        const liveSides = (matchupLiveCache[`${g.leagueId}|${g.week}`] || {}).sides || {};
-        const meLive = liveWeek ? liveSides[me.owner] : null;
-        const oppLive = liveWeek ? liveSides[opp.owner] : null;
-
-        let pWin = null, status, oddsLabel = '';
-        if (final) {
-            status = 'Final';
-            if (me.score > opp.score) finalW++; else if (me.score < opp.score) finalL++; else finalT++;
-        } else {
-            const mm = scoreModel(table[me.owner], allScores);
-            const om = scoreModel(table[opp.owner], allScores);
-            let mu = mm.mean - om.mean, sigma = Math.hypot(mm.sd, om.sd);
-            oddsLabel = 'Season model';
-            if (meLive && oppLive && meLive.hasProj && oppLive.hasProj) {
-                mu = meLive.projected - oppLive.projected;
-                sigma = Math.hypot(meLive.sd, oppLive.sd);
-                oddsLabel = 'Live projection';
-            }
-            pWin = sigma < 0.5 ? (mu > 0 ? 1 : mu < 0 ? 0 : 0.5) : normalCdf(mu / sigma);
-            expectedWins += pWin;
-            oddsCount++;
-            const started = (meLive && meLive.points > 0) || (oppLive && oppLive.points > 0) || me.score > 0 || opp.score > 0;
-            status = started ? 'Live' : 'Upcoming';
-            if (started) anyLive = true;
-        }
-
-        const leagueH2H = headToHead(me.owner, opp.owner, g.league);
-        const allH2H = headToHead(me.owner, opp.owner, null);
-
-        const side = (s, live, isMe) => {
-            const row = table[s.owner];
-            const rec = row ? fmtRecord(row) : '0-0';
-            const avg = row && row.scores.length ? (row.pf / row.scores.length).toFixed(1) : '—';
-            const form = row ? row.results.slice(-5).map(r => `<span class="inline-block w-4 text-center rounded text-[10px] font-bold ${r === 'W' ? 'bg-emerald-500/20 text-emerald-300' : r === 'L' ? 'bg-rose-500/20 text-rose-300' : 'bg-slate-700 text-slate-300'}">${r}</span>`).join(' ') : '';
-            const shownScore = live ? live.points : s.score;
-            const scoreHtml = (final || shownScore > 0) ? `<p class="text-3xl font-extrabold text-white">${shownScore.toFixed(2)}</p>` : `<p class="text-3xl font-extrabold text-slate-600">—</p>`;
-            const projHtml = !final && live && live.hasProj ? `<p class="text-xs text-sky-300">Proj ${live.projected.toFixed(1)}${live.left ? ` · ${live.left} left` : ''}</p>` : '';
-            return `
-                        <div class="${isMe ? 'text-left' : 'text-right'} space-y-1 min-w-0">
-                            <p class="font-bold ${isMe ? 'text-accent' : 'text-white'} truncate" title="${escHtml(s.team)}">${escHtml(s.owner)}</p>
-                            <p class="text-xs text-slate-400 truncate">${escHtml(s.team)}</p>
-                            ${scoreHtml}
-                            ${projHtml}
-                            <p class="text-xs text-slate-300">${rec}${row ? ` · #${row.rank} of ${size}` : ''} · ${avg} avg</p>
-                            <p class="space-x-0.5">${form}</p>
-                        </div>`;
-        };
-
-        let resultBadge = '';
-        if (final) {
-            const r = me.score > opp.score ? ['WIN', 'bg-emerald-600'] : me.score < opp.score ? ['LOSS', 'bg-rose-600'] : ['TIE', 'bg-slate-600'];
-            resultBadge = `<span class="${r[1]} text-white text-[10px] font-bold px-2 py-0.5 rounded">${r[0]}</span>`;
-        } else {
-            resultBadge = `<span class="${status === 'Live' ? 'bg-amber-500 text-slate-900' : 'bg-slate-700 text-slate-200'} text-[10px] font-bold px-2 py-0.5 rounded">${status.toUpperCase()}</span>`;
-        }
-
-        const oddsHtml = pWin === null ? '' : `
-                    <div class="space-y-1">
-                        <div class="flex justify-between text-xs font-semibold">
-                            <span class="text-accent">${Math.round(pWin * 100)}%</span>
-                            <span class="text-slate-500">Win odds · ${oddsLabel}</span>
-                            <span class="text-slate-300">${Math.round((1 - pWin) * 100)}%</span>
-                        </div>
-                        <div class="h-2 rounded-full bg-slate-700 overflow-hidden"><div class="h-full bg-accent" style="width:${(pWin * 100).toFixed(1)}%"></div></div>
-                    </div>`;
-
-        const sim = final ? null : simulateLeague(g.league);
-        const simRow = sim && sim.rows.find(r => r.owner === me.owner);
-        const playoffHtml = !simRow ? '' : `
-                    <p class="text-xs text-slate-300">🎲 Playoff odds <strong class="text-white">${pct(simRow.playoff)}</strong>${sim.nextWeek === g.week && simRow.ifW !== null && simRow.ifL !== null
-                ? ` · with a win <strong class="text-emerald-300">${pct(simRow.ifW)}</strong> · with a loss <strong class="text-rose-300">${pct(simRow.ifL)}</strong>` : ''}</p>${sim.nextWeek === g.week && simRow.scenario ? `<p class="text-xs text-amber-200">${escHtml(simRow.scenario)}</p>` : ''}`;
-
-        const last = leagueH2H.last;
-        const lastHtml = last ? `Last met ${last.season} Wk ${last.week}: ${last.mine > last.theirs ? 'won' : last.mine < last.theirs ? 'lost' : 'tied'} ${last.mine.toFixed(2)}-${last.theirs.toFixed(2)}` : 'First meeting in this league';
-        const allGames = allH2H.w + allH2H.l + allH2H.t;
-        const leagueGames = leagueH2H.w + leagueH2H.l + leagueH2H.t;
-
-        cards.push(`
-                    <div class="bg-cardbg border border-slate-700 rounded-xl p-5 shadow-sm space-y-4">
-                        <div class="flex justify-between items-center gap-2">
-                            <span class="text-sm font-semibold text-accent truncate">${escHtml(g.league)}</span>
-                            ${resultBadge}
-                        </div>
-                        <div class="grid grid-cols-[1fr_auto_1fr] items-start gap-3">
-                            ${side(me, meLive, true)}
-                            <div class="text-slate-500 font-bold text-sm pt-8">VS</div>
-                            ${side(opp, oppLive, false)}
-                        </div>
-                        ${rivalryBadgesHtml(me.owner, opp.owner, g.season, g.week)}
-                        ${oddsHtml}
-                        ${playoffHtml}
-                        <div class="border-t border-slate-800 pt-3 flex flex-wrap justify-between items-center gap-2 text-xs">
-                            <div class="space-y-0.5 text-slate-300">
-                                <p><strong>H2H in this league:</strong> ${leagueGames ? fmtRecord(leagueH2H) : '0-0'} · <strong>All leagues:</strong> ${allGames ? fmtRecord(allH2H) : '0-0'}</p>
-                                <p class="text-slate-400">${lastHtml}</p>
-                            </div>
-                            <button onclick="goToRivalry(this.dataset.a, this.dataset.b)" data-a="${escHtml(me.owner)}" data-b="${escHtml(opp.owner)}" class="text-accent hover:underline font-semibold">Full rivalry →</button>
-                        </div>
-                    </div>`);
+function refreshMatchupCards(box, games, owner) {
+    const fresh = document.createElement('template');
+    fresh.innerHTML = games.map(g => matchupCardHtml(matchupView(g, owner))).join('');
+    const cards = new Map([...fresh.content.children].map(card => [card.dataset.game, card]));
+    box.querySelectorAll('[data-game]').forEach(card => {
+        const parts = cards.get(card.dataset.game).querySelectorAll('[data-live]');
+        card.querySelectorAll('[data-live]').forEach((el, i) => { if (el.outerHTML !== parts[i].outerHTML) el.replaceWith(parts[i]); });
     });
+}
 
-    const finals = finalW + finalL + finalT;
-    const parts = [`<strong class="text-white">${games.length}</strong> matchup${games.length === 1 ? '' : 's'} in week ${week}`];
-    if (finals) parts.push(`went <strong class="text-white">${finalW}-${finalL}${finalT ? '-' + finalT : ''}</strong>`);
-    if (oddsCount) parts.push(`projected <strong class="text-white">${expectedWins.toFixed(1)}</strong> wins in ${oddsCount} open game${oddsCount === 1 ? '' : 's'}`);
-    summary.innerHTML = `<div class="bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-sm text-slate-300">${escHtml(owner)}: ${parts.join(' · ')}${anyLive ? ' <span class="text-amber-400 font-semibold">· live</span>' : ''}</div>`;
-    grid.innerHTML = cards.join('');
+// "4 semifinals and 2 consolation games", or "6 games" in the regular season
+function gamesText(views) {
+    const words = { '': 'game', Championship: 'title game', 'First round': 'first-round game', '3rd place game': 'third-place game' }, count = {};
+    views.forEach(m => { count[m.round] = (count[m.round] || 0) + 1; });
+    return nameList(Object.entries(count).map(([round, n]) => plural(n, words[round] || round.toLowerCase())));
+}
 
-    const liveWeek = isLiveWeek(season, week);
-    document.getElementById('matchups-footnote').innerText = liveWeek
-        ? `Live scores and projections refresh every 60 seconds: Sleeper leagues use Sleeper projections (a starter still on 0 points counts as yet to play)${FLEA_PROXY ? ', Fleaflicker leagues use Fleaflicker\'s own projections and players-left counts' : ''}. Records and odds use completed games only.`
-        : 'Win odds come from each team\'s scoring this season, blended toward the league average. Records and head-to-head use completed games only.';
+function managerGamesText(views) {
+    if (!views.length) return 'No games this week.';
+    const finals = views.filter(m => m.final), open = views.filter(m => m.odds), live = open.filter(m => m.started), ahead = ({ sides: [a, b] }) => a.score > b.score;
+    const w = finals.filter(ahead).length, t = finals.filter(m => !m.gap).length;
+    return [
+        `${gamesText(views)}.`,
+        finals.length ? `Went ${recordHtml({ w, l: finals.length - w - t, t })}${finals.length < views.length ? ' so far' : ''}.` : '',
+        lateText(views),
+        live.length ? `Ahead in ${live.filter(ahead).length} of ${live.length}.` : '',
+        open.length > 1 ? `The odds add up to ${open.reduce((sum, m) => sum + m.odds.p, 0).toFixed(1)} wins.` : ''
+    ].filter(Boolean).join(' ');
+}
 
-    scheduleMatchupRefresh(games, liveWeek, fromLive);
+function closeGamesText(views) {
+    if (!views.length) return '';
+    const [is, are] = views.every(m => m.final) ? ['was', 'were'] : ['is', 'are'], leagues = new Set(views.map(m => m.g.league)).size, late = lateText(views);
+    const what = `${gamesText(views)}${leagues > 1 ? ` in ${leagues} leagues` : ''}`;
+    if (late) return `${what}. ${late}`;
+    const say = (n, word) => n && (n === 1 ? `1 ${is} a ${word}` : `${n} ${are} ${word}s`);
+    const close = [say(views.filter(m => m.nail).length, 'nail-biter'), say(views.filter(m => m.tossup).length, 'toss-up')].filter(Boolean);
+    return `${what}, ${views.some(m => m.started && !m.final) ? 'live games' : 'closest'} first.${close.length ? ` ${nameList(close)}.` : ''}`;
+}
+
+const lateText = views => views.some(m => m.late) ? 'The games are over, and the final scores are on their way.' : '';
+
+// Leagues the manager is in without a game this week, and why
+function idleLeaguesHtml(owner, season, week, games) {
+    const idle = Object.values(buildHubData().seasons).filter(st => st.season === Number(season) && st.teams[owner] && !games.some(g => g.league === st.league));
+    const why = st => {
+        const { field, rounds } = st.bracket, lost = rounds.find(r => r.week < week && r.out.includes(owner));
+        if (week < playoffStartWeek(st.league, season)) return isHistoryOnly(st.league) ? 'Scores are added after the games' : 'No game this week';
+        if (!field.includes(owner)) return 'Missed the playoffs';
+        if (lost) return `Lost in the ${roundWords(lost.name)}`;
+        return rounds.some(r => r.week === week) ? 'First-round bye' : 'Still alive, scores to follow';
+    };
+    return !idle.length ? '' : `
+        <div class="space-y-4 ${games.length ? 'pt-10' : ''}">
+            <h2 class="section-title">${games.length ? 'Their other leagues' : 'Their leagues'}</h2>
+            <ul class="card divided">${idle.map(st => `
+                <li class="px-4 py-3 text-sm sm:flex sm:items-baseline sm:justify-between sm:gap-4">
+                    ${teamLink(st.league, st.season, owner, { label: escHtml(st.league) })}<span class="block text-slate-400">${why(st)}</span>
+                </li>`).join('')}</ul>
+        </div>`;
+}
+
+// --- One game ---
+
+// What a playoff week's game is for: 'Semifinal', 'Championship', '3rd place game', CONSOLATION. '' in the regular season
+function matchupRound(g) {
+    const st = seasonOf(g.league, g.season);
+    if (!st || g.week < playoffStartWeek(g.league, g.season)) return '';
+    const { rounds, alive, third } = st.bracket, both = list => list.includes(g.o1) && list.includes(g.o2);
+    const played = rounds.find(r => r.week === g.week), semis = rounds.find(r => r.name === 'Semifinal');
+    if (played ? played.games.some(x => both([x.t1, x.t2])) : both(alive)) return played ? played.name : playoffRoundName(alive.length);
+    if (third ? third.weekNum === g.week && both([third.t1, third.t2]) : !played && semis && both(semis.out) && leagueRules(g.league).third_place_game !== false) return '3rd place game';
+    return CONSOLATION;
+}
+const roundWords = name => ({ Championship: 'final', Semifinal: 'semifinals', Quarterfinal: 'quarterfinals', '3rd place': '3rd place game' }[name] || 'first round');
+
+// A game as the page shows it, the manager whose page it is first. gap: how close it is, in points once it's final and
+// from even odds before that. late: the week is over, but its scores aren't final here yet
+function matchupView(g, owner) {
+    const now = isLiveWeek(g.season, g.week) ? (matchupLiveCache[`${g.leagueId}|${g.week}`] || {}).sides || {} : {}, final = isFinal(g), nfl = matchupLiveState;
+    const sides = [[g.o1, g.team1, g.s1], [g.o2, g.team2, g.s2]].map(([o, team, score]) => ({ owner: o, team, now: now[o], score: now[o] ? now[o].points : score }));
+    if (owner === g.o2) sides.reverse();
+    const [a, b] = sides, started = final || a.score > 0 || b.score > 0;
+    const late = !final && !!nfl && String(nfl.season) === g.season && (nfl.season_type === 'post' || (nfl.season_type === 'regular' && Number(nfl.week) > g.week));
+    const odds = !final && !late && seasonTable(g.league, g.season).allScores.length ? winOdds(g.league, g.season, a.owner, b.owner, a.now, b.now) : null;
+    if (odds) Object.assign(a, { odds: odds.p }), Object.assign(b, { odds: 1 - odds.p });
+    const gap = final ? Math.abs(a.score - b.score) : odds ? Math.abs(odds.p - 0.5) : 0.5, within = ([low, high]) => !!odds && odds.p >= low && odds.p <= high;
+    const round = matchupRound(g), stakes = a.owner === owner && !final && !late && !round && !isHistoryOnly(g.league);
+    return { g, round, final, started, late, sides, odds, gap, stakes, nail: final ? gap < NAIL_MARGIN : started && within(NAIL_ODDS), tossup: !started && within(TOSSUP_ODDS) };
+}
+
+// The parts marked data-live are the ones refreshMatchupCards swaps when new scores come in
+function matchupCardHtml(m) {
+    const { g, sides: [a, b] } = m;
+    const tag = m.final ? (m.nail ? '<span class="tag">Nail-biter</span>' : '') : m.started ? `<span class="tag tag-live">${m.nail ? 'Live nail-biter' : 'Live'}</span>` : m.tossup ? '<span class="tag">Toss-up</span>' : '';
+    const label = m.final || m.late ? 'Result' : m.started && m.odds && !m.odds.live ? 'At kickoff' : 'To win';
+    return `
+        <article class="card relative ${m.final ? 'card-link' : ''}" data-game="${escHtml(`${g.league}|${g.week}|${a.owner}`)}">
+            <h3 class="relative z-10 px-4 pt-3.5 text-sm">${leagueLink(g.league, { cls: 'name-link font-medium text-slate-300' })}</h3>
+            <div class="grid grid-cols-[minmax(0,1fr)_auto_3.75rem] items-center gap-x-4 gap-y-3 px-4 pb-4">
+                <p data-live class="note flex flex-wrap items-center gap-x-2">${tag}${m.round}</p>
+                <span class="eyebrow text-right">Points</span>
+                <span data-live class="eyebrow text-right">${label}</span>
+                ${matchupRowHtml(m, a, b)}${matchupRowHtml(m, b, a)}
+            </div>
+            ${m.final ? `
+            <p class="flex items-center justify-between gap-3 border-t border-line px-4 py-3 text-sm text-slate-300">
+                <span>${m.gap ? `Decided by ${m.gap.toFixed(2)}` : escHtml(tieText(m))}</span>
+                ${gameLink(g.league, g.season, g.week, a.owner, `${isHistoryOnly(g.league) ? 'Details' : 'Both lineups'}${icon('arrow-right')}`, { cls: 'link-row stretch' })}
+            </p>` : `${m.stakes ? `<p data-stakes="${escHtml(g.league)}" class="note -mt-1 px-4 pb-4">Playing out the season for the playoff odds.</p>` : ''}${matchupHistoryHtml(m)}`}
+        </article>`;
+}
+
+// In the playoffs a tie goes to the better seed
+function tieText({ g, sides }) {
+    const st = seasonOf(g.league, g.season), round = st && st.bracket.rounds.find(r => r.week === g.week && sides.some(s => r.out.includes(s.owner)));
+    return round ? `A tie. ${sides.find(s => !round.out.includes(s.owner)).owner} moved on` : 'A tie';
+}
+
+function matchupRowHtml(m, s, other) {
+    const { g, final, started } = m, t = (seasonOf(g.league, g.season) || { teams: {} }).teams[s.owner], behind = s.score < other.score;
+    const record = t && t.w + t.l + t.t ? `${fmtRecord(t)}, ${ordinalSuffix(t.seed)}` : '', now = s.now && s.now.hasProj ? s.now : null;
+    const line = !now ? record : started ? `${now.projected.toFixed(1)} projected, ${now.left} left` : [record, `${now.projected.toFixed(1)} projected`].filter(Boolean).join(' · ');
+    const last = final ? resultTag(behind ? 'L' : s.score > other.score ? 'W' : 'T')
+        : s.odds === undefined ? '<span class="text-slate-400">–</span>' : `<span class="font-semibold tabular-nums ${s.odds < 0.5 ? 'text-slate-400' : 'text-white'}">${pct(s.odds)}</span>${meter(s.odds, s.odds < 0.5 ? '!bg-slate-500' : '')}`;
+    return `
+        <div class="min-w-0">
+            <p class="relative z-10 break-words leading-snug">${managerLink(s.owner, { cls: `name-link ${final && behind ? 'text-slate-400' : ''}` })}</p>
+            <p data-live class="note">${line}</p>
+        </div>
+        <span data-live class="text-right tabular-nums ${started && !behind ? 'text-white' : 'text-slate-400'} ${started ? 'font-display text-2xl font-bold leading-none' : ''}">${started ? s.score.toFixed(2) : '–'}</span>
+        <span data-live class="text-right text-sm">${last}</span>`;
+}
+
+// What a regular season week means for the manager's playoff spot. Simulating a league takes a moment, so they come in one by one
+function fillMatchupStakes(owner) {
+    const boxes = [...document.querySelectorAll('#matchups-grid [data-stakes]')];
+    const next = () => {
+        const box = boxes.shift();
+        if (!box || !box.isConnected) return;
+        const sim = simulateLeague(box.dataset.stakes), r = sim && sim.rows.find(x => x.owner === owner);
+        if (r) box.textContent = playoffStakes(sim, r); else box.remove();
+        setTimeout(next);
+    };
+    setTimeout(next, 60);
+}
+
+// "Playoff odds: 64%. With a win 81%, with a loss 47%. Clinches with a win and a Kronik loss."
+function playoffStakes(sim, r) {
+    if (r.playoff >= 0.9995 || r.playoff <= 0.0005) return r.scenario;
+    return [`Playoff odds: ${pct(r.playoff)}.`, r.ifW !== null && r.ifL !== null && `With a win ${pct(r.ifW)}, with a loss ${pct(r.ifL)}.`, r.clinch].filter(Boolean).join(' ');
+}
+
+// What the two have behind them: the best line stays in view, the rest opens
+function matchupHistoryHtml(m) {
+    const { g, sides: [a, b] } = m, games = pairGames(a.owner, b.owner);
+    return `
+        <details class="fold border-t border-line px-4 py-1">
+            <summary class="w-full justify-between"><span class="py-1.5 font-normal text-slate-300">${detailHtml(matchupStory(a.owner, b.owner, g, games))}</span></summary>
+            <div class="space-y-4 pb-3 pt-2 text-[0.8125rem] leading-relaxed"><div data-live class="empty:hidden">${matchupStartersHtml(m)}</div>${matchupSeasonsHtml(m)}${matchupSeriesHtml(a.owner, b.owner, g, games)}</div>
+        </details>`;
+}
+
+// games: every finished meeting in any league, oldest first and from a's side (pairGames)
+function matchupStory(a, b, g, games) {
+    const s = seriesSummary(games), last = games[games.length - 1];
+    if (!last) return `${a} and ${b} have never played each other.`;
+    const names = x => x.res === 'W' ? [a, b] : [b, a], [won, lost] = names(last), margin = Math.abs(last.margin);
+    const recent = games.filter(x => x.playoff && x.res !== 'T' && x.season >= Number(g.season) - 1).pop();
+    if (recent) {
+        const [winner, loser] = names(recent), when = `the ${recent.season} ${roundWords(recent.round)}${recent.league === g.league ? '' : ` of ${recent.league}`}`;
+        return recent.round === 'Championship' ? `A rematch of ${when}, won by ${winner}.` : `${winner} ${recent.round === '3rd place' ? 'beat' : 'knocked'} ${loser} ${recent.round === '3rd place' ? 'in' : 'out in'} ${when}.`;
+    }
+    if (s.run.n >= 3 && s.run.res !== 'T') return `${won} has won ${s.run.n} straight against ${lost}.`;
+    if (s.n >= 6 && Math.max(s.w, s.l) / s.n >= 0.75) return `${seriesLead(a, b, s)} all time.`;
+    if (last.res === 'T') return 'Their last meeting was a tie.';
+    if (margin >= 3 && margin < 40 && s.n >= 6 && Math.abs(s.w - s.l) <= 1) return s.w === s.l ? `Dead even: ${fmtRecord(s)} in ${s.n} games.` : `A close series: ${seriesLead(a, b, s)}.`;
+    return `${won} won their last meeting by ${margin < 3 ? `only ${margin.toFixed(2)}` : margin.toFixed(1)}.`;
+}
+
+// Both lineups while the week is on, in Sleeper leagues
+function matchupStartersHtml({ sides }) {
+    if (!sides.every(s => s.now && (s.now.starters || []).length)) return '';
+    const player = p => {
+        const [, name, pos] = String(playerMetaIds[p.id] || '').match(/^(.*) \((.*)\)$/) || ['', 'Unknown player', ''];
+        return `<li class="flex items-start gap-1.5 py-1">
+            <span class="w-7 shrink-0 text-xs leading-5 text-slate-400">${escHtml(pos)}</span>
+            <span class="min-w-0 flex-1 break-words">${pos ? playerLink(name, { cls: 'text-left text-slate-200 hover:text-accent' }) : name}</span>
+            <span class="tabular-nums ${p.points ? 'font-semibold text-white' : 'text-slate-400'}">${(p.points || p.projected).toFixed(1)}</span>
+        </li>`;
+    };
+    return `<p class="text-slate-400">Points so far. A gray number is the projection of a player who hasn't played yet.</p>
+        <div class="mt-1 grid grid-cols-2 gap-x-4">${sides.map(s => `<div class="min-w-0"><p class="break-words font-semibold text-slate-200">${escHtml(s.owner)}</p><ul>${s.now.starters.map(player).join('')}</ul></div>`).join('')}</div>`;
+}
+
+const bareTeamName = label => label.replace(/\s*\([^()]*\)$/, ''); // "Princess VanEps (DerrickFish)" is the label of a team
+
+// This season, side by side
+function matchupSeasonsHtml({ g, sides }) {
+    const { table } = seasonTable(g.league, g.season), st = seasonOf(g.league, g.season), team = s => bareTeamName(s.team);
+    const played = s => table[s.owner], tones = { W: 'text-emerald-300', L: 'text-rose-300', T: 'text-slate-300' };
+    const rows = [
+        sides.some(s => team(s) !== s.owner) && ['Team', s => escHtml(team(s))],
+        st && sides.some(played) && ['Record', s => played(s) ? `${fmtRecord(st.teams[s.owner])}, ${ordinalSuffix(st.teams[s.owner].seed)} of ${st.ranked.length}` : '–'],
+        sides.some(played) && ['Average', s => played(s) ? (played(s).pf / played(s).scores.length).toFixed(1) : '–'],
+        sides.some(played) && ['Last five', s => played(s) ? played(s).results.slice(-5).map(r => `<span class="font-semibold ${tones[r]}">${r}</span>`).join(' ') : '–']
+    ].filter(Boolean);
+    return !rows.length ? '' : `
+        <table class="w-full table-fixed text-left">
+            <thead><tr><td class="w-20 pb-1 pl-0 align-bottom text-slate-400">This season</td>${sides.map(s => `<th scope="col" class="break-words pb-1 pl-0 pr-2 align-bottom font-semibold text-slate-200 max-[379px]:text-xs">${escHtml(s.owner)}</th>`).join('')}</tr></thead>
+            <tbody>${rows.map(([label, cell]) => `<tr class="align-top"><th scope="row" class="px-0 py-0.5 font-normal text-slate-400">${label}</th>${sides.map(s => `<td class="break-words py-0.5 pl-0 pr-2 tabular-nums text-slate-300">${cell(s)}</td>`).join('')}</tr>`).join('')}</tbody>
+        </table>`;
+}
+
+// Everything between the two, in any league
+function matchupSeriesHtml(a, b, g, games) {
+    const s = seriesSummary(games), here = games.filter(x => x.league === g.league), last = games[games.length - 1], lastHere = here[here.length - 1], playoffs = games.filter(x => x.playoff), deals = tradesBetween(a, b);
+    const meeting = x => `${x.res === 'T' ? 'A tie' : `${escHtml(x.res === 'W' ? a : b)} won`}, ${gameLink(x.league, x.season, x.weekNum, a, `${Math.max(x.mine, x.theirs).toFixed(1)} – ${Math.min(x.mine, x.theirs).toFixed(1)}`, { cls: 'name-link whitespace-nowrap' })} in Week ${x.weekNum} of ${x.season}`;
+    const po = seriesSummary(playoffs), series = (x, word) => `${detailHtml(seriesLead(a, b, x))}${x.n > 1 ? ` in ${x.n} ${word}` : ''}`, rows = [
+        ['All time', last ? series(s, 'games') : 'Never played each other'],
+        here.length < games.length && ['This league', here.length ? detailHtml(seriesLead(a, b, seriesSummary(here))) : 'Never met here'],
+        last && ['Last game', `${meeting(last)}${last === lastHere ? '' : `, ${escHtml(last.league)}`}`],
+        lastHere && last !== lastHere && ['Last here', meeting(lastHere)],
+        s.run.n > 1 && s.run.res !== 'T' && ['Streak', `${escHtml(s.run.res === 'W' ? a : b)} has won ${s.run.n} straight`],
+        po.n && ['Playoffs', series(po, 'games')],
+        deals && ['Trades', `${deals} together`]
+    ].filter(Boolean);
+    return `
+        <dl class="grid grid-cols-[5rem_minmax(0,1fr)] gap-y-1">${rows.map(([label, value]) => `<dt class="text-slate-400">${label}</dt><dd class="text-slate-300">${value}</dd>`).join('')}</dl>
+        ${last ? `<p>${rivalryLink(a, b, `Their full rivalry${icon('arrow-right')}`, { cls: 'link-row' })}</p>` : ''}`;
 }
 
 // --- TAB: PLAYOFF ODDS SIMULATOR ---
-// PLAYOFF_SIMS: moved to config.js
 const playoffSimCache = {}; // league -> simulation result
 
 // Same rules as Records / Luck: playoffStartWeek() and playoffTeamCount()
@@ -788,22 +807,23 @@ function simulateLeague(league) {
         }
         return best;
     };
-    // Plain-words line for the team's week: clinch / elimination scenarios, else what a win or loss does
+    // The team's week in plain words. clinch: what would settle its playoff spot. scenario: that, or what a win or loss does
     const playoffScenario = (i, p, pW, pL) => {
-        if (p >= SURE) return 'In the playoffs in every simulation.';
-        if (p <= NONE) return 'Out of the playoffs in every simulation.';
-        if (pW === null || pL === null) return '';
+        if (p >= SURE) return { scenario: 'In the playoffs in every simulation.', clinch: '' };
+        if (p <= NONE) return { scenario: 'Out of the playoffs in every simulation.', clinch: '' };
+        if (pW === null || pL === null) return { scenario: '', clinch: '' };
         const parts = [];
         if (pW >= SURE) parts.push('Clinches a spot with a win.');
         else {
             const h = bestHelp(i, 1, 'max');
-            if (h && h.odds >= SURE) parts.push(`Clinches with a win and a ${h.loser} loss.`);
+            if (h && h.odds >= SURE) parts.push(`Clinches a spot with a win if ${h.loser} loses.`);
         }
         if (pL <= NONE) parts.push('Eliminated with a loss.');
         else {
             const h = bestHelp(i, 0, 'min');
-            if (h && h.odds <= NONE) parts.push(`Eliminated with a loss and a ${h.winner} win.`);
+            if (h && h.odds <= NONE) parts.push(`Eliminated with a loss if ${h.winner} wins.`);
         }
+        const clinch = parts.join(' ');
         if (parts.length < 2) {
             const swing = pW - pL;
             if (swing >= 0.25) parts.push(`Huge week: a win means ${pct(pW)}, a loss ${pct(pL)}.`);
@@ -812,7 +832,7 @@ function simulateLeague(league) {
             else if (pW <= 0.05) parts.push(`Long shot: only ${pct(pW)} even with a win.`);
             else parts.push(`A win means ${pct(pW)}, a loss ${pct(pL)}.`);
         }
-        return parts.join(' ');
+        return { scenario: parts.join(' '), clinch };
     };
     const rows = teams.map((t, i) => {
         const opp = remaining.filter(g => g.o1 === t.owner || g.o2 === t.owner).map(g => teams[idx[g.o1 === t.owner ? g.o2 : g.o1]].model.mean);
@@ -827,7 +847,7 @@ function simulateLeague(league) {
             seeds: Array.from(seedCounts[i], c => c / N),
             draft: Array.from(draftCounts[i], c => c / N),
             champ: champ[i] / N,
-            scenario: playoffScenario(i, made[i] / N, ifWn[i] ? ifW[i] / ifWn[i] : null, ifLn[i] ? ifL[i] / ifLn[i] : null)
+            ...playoffScenario(i, made[i] / N, ifWn[i] ? ifW[i] / ifWn[i] : null, ifLn[i] ? ifL[i] / ifLn[i] : null)
         };
     }).sort((a, b) => b.playoff - a.playoff || b.projWins - a.projWins);
 
@@ -835,8 +855,6 @@ function simulateLeague(league) {
     playoffSimCache[league] = result;
     return result;
 }
-
-// simulateBracket: moved to utils.js
 
 // Rookie draft order rule from leagues.json (rookie_draft_order), checked against past drafts:
 //   playoff_finish (default): everyone in reverse regular-season standings, except the 3rd place

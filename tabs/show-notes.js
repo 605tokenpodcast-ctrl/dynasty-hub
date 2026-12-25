@@ -24,8 +24,6 @@ function showNotesWeeks(season) {
 }
 
 const notesPts = n => Number(n || 0).toFixed(2);
-const notesDetail = e => String((e && e.detail) || '').replace(/\s*•\s*[^•]*$/, '').trim(); // drop "• League"
-const notesList = names => names.length <= 2 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 
 // Power rankings through a week, with the move from the week before (null when there's no week before)
 function notesPower(league, season, week, ctx) {
@@ -88,7 +86,7 @@ function leagueShowNotes(league, season, week, ctx) {
         const close = byMargin[0];
         if (close && Math.abs(close.s1 - close.s2) < 10) {
             const [w, l, sw, sl] = winLose(close);
-            lines.push(`😬 Closest game: ${w} edged ${l} ${notesPts(sw)} to ${notesPts(sl)}, a ${(sw - sl).toFixed(2)} point margin.`);
+            lines.push(`😬 Closest game: ${w} edged ${l} ${notesPts(sw)} to ${notesPts(sl)}, a ${(sw - sl).toFixed(2)}-point margin.`);
         }
         const blow = byMargin[byMargin.length - 1];
         if (blow && blow !== close && Math.abs(blow.s1 - blow.s2) >= 30) {
@@ -99,9 +97,9 @@ function leagueShowNotes(league, season, week, ctx) {
         const top = k => A[k] && A[k][0];
         if (top('upset')) lines.push(`😱 Upset of the week: ${top('upset').name}, who came in averaging ${parseFloat(top('upset').value).toFixed(1)} more points a week.`);
         if (top('robbed') && top('robbed').name !== hi.o) lines.push(`🥷 Robbed: ${top('robbed').name} had the second-best score of the week and still lost.`);
-        if (top('blunder')) lines.push(`🤡 Lineup blunder: ${top('blunder').name}. ${notesDetail(top('blunder'))}.`);
-        if (top('hero')) lines.push(`🎣 Waiver hero: ${top('hero').name} got ${top('hero').value} from ${notesDetail(top('hero'))}.`);
-        if (top('army') && !ghosts.has(top('army').name) && parseFloat(top('army').value) >= 30 && parseFloat(top('army').value) < 100) lines.push(`💪 One-man army: ${top('army').name}. ${notesDetail(top('army'))}.`);
+        if (top('blunder')) lines.push(`🤡 Lineup blunder: ${top('blunder').name}. ${top('blunder').detail}.`);
+        if (top('hero')) lines.push(`🎣 Waiver hero: ${top('hero').name} got ${parseFloat(top('hero').value).toFixed(2)} points from ${top('hero').detail}.`);
+        if (top('army') && !ghosts.has(top('army').name) && parseFloat(top('army').value) >= 30 && parseFloat(top('army').value) < 100) lines.push(`💪 One-man army: ${top('army').name}. ${top('army').detail}.`);
     }
 
     if (power) {
@@ -129,9 +127,9 @@ function leagueShowNotes(league, season, week, ctx) {
                     .sort((a, b) => Math.abs(a.playoff - 0.5) - Math.abs(b.playoff - 0.5)).slice(0, 5).sort((a, b) => b.playoff - a.playoff);
                 const outs = sim.rows.filter(x => x.playoff <= 0.01).map(x => x.owner);
                 const parts = [];
-                if (locks.length) parts.push(`Basically in: ${notesList(locks)}`);
+                if (locks.length) parts.push(`Basically in: ${nameList(locks)}`);
                 if (bubble.length) parts.push(`On the bubble: ${bubble.map(x => `${x.owner} ${pct(x.playoff)}`).join(', ')}`);
-                if (outs.length) parts.push(`Done: ${notesList(outs)}`);
+                if (outs.length) parts.push(`Done: ${nameList(outs)}`);
                 if (parts.length) lines.push(`🎲 Playoff race (${sim.cfg.teams} spots, ${weeksLeft} week${weeksLeft === 1 ? '' : 's'} left): ${parts.join('. ')}.`);
                 [...bubble].sort((a, b) => Math.abs(a.playoff - 0.5) - Math.abs(b.playoff - 0.5)).filter(x => x.scenario).slice(0, 2).forEach(x => lines.push(`   ${x.owner}: ${x.scenario}`));
             } catch (e) { /* odds are a bonus */ }
@@ -155,12 +153,12 @@ function leagueShowNotes(league, season, week, ctx) {
         const series = g => {
             const h = headToHead(g.o1, g.o2, league);
             const n = h.w + h.l + h.t;
-            if (!n) return { n, text: 'First time they have met in this league.' };
+            if (!n) return { n, text: 'Their first meeting in this league.' };
             const lead = h.w === h.l ? `The series is tied ${fmtRecord(h)}` : h.w > h.l ? `${g.o1} leads the series ${fmtRecord(h)}` : `${g.o2} leads the series ${fmtRecord({ w: h.l, l: h.w, t: h.t })}`;
             return { n, text: `${lead}.` };
         };
         const label = o => `${o}${rankOf[o] ? ` (${rec(o)}, #${rankOf[o].rank})` : ''}`;
-        lines.push(`🍿 Game to watch in week ${week + 1}: ${label(marquee.o1)} vs ${label(marquee.o2)}. ${series(marquee).text}`);
+        lines.push(`🍿 Game to watch in Week ${week + 1}: ${label(marquee.o1)} vs ${label(marquee.o2)}. ${series(marquee).text}`);
         const rivalry = next.filter(g => g !== marquee).map(g => ({ g, s: series(g) })).sort((a, b) => b.s.n - a.s.n)[0];
         if (rivalry && rivalry.s.n >= 6) lines.push(`⚔️ Rivalry game: ${rivalry.g.o1} vs ${rivalry.g.o2}, meeting number ${rivalry.s.n + 1}. ${rivalry.s.text}`);
     }
@@ -195,8 +193,8 @@ function hubShowNotes(leagues, season, week) {
     const many = Object.entries(multi).filter(([, m]) => m.leagues.length >= 2);
     const sweeps = many.filter(([, m]) => !m.l && !m.t).sort((a, b) => b[1].w - a[1].w).slice(0, 3);
     const swept = many.filter(([, m]) => !m.w && !m.t).sort((a, b) => b[1].l - a[1].l).slice(0, 3);
-    if (sweeps.length) lines.push(`🧹 Perfect week: ${sweeps.map(([o, m]) => `${o} went ${m.w}-0 (${notesList(m.leagues)})`).join('; ')}.`);
-    if (swept.length) lines.push(`💀 Rough week: ${swept.map(([o, m]) => `${o} went 0-${m.l} (${notesList(m.leagues)})`).join('; ')}.`);
+    if (sweeps.length) lines.push(`🧹 Perfect week: ${sweeps.map(([o, m]) => `${o} went ${m.w}-0 (${nameList(m.leagues)})`).join('; ')}.`);
+    if (swept.length) lines.push(`💀 Rough week: ${swept.map(([o, m]) => `${o} went 0-${m.l} (${nameList(m.leagues)})`).join('; ')}.`);
     // Season record across every league for managers in 3 or more
     const seasonRec = {};
     hub.games.filter(g => set.has(g.league) && g.season === season && g.weekNum <= week && g.weekNum < playoffStartWeek(g.league, season)).forEach(g => {
@@ -210,7 +208,7 @@ function hubShowNotes(leagues, season, week) {
     if (wide.length >= 2) {
         wide.sort((a, b) => b.pct - a.pct);
         const best = wide[0], worst = wide[wide.length - 1];
-        lines.push(`🌎 Across all their leagues this season: ${best.o} is ${fmtRecord(best.r)} in ${best.r.lg.size} leagues, the best of anyone in 3 or more. ${worst.o} is ${fmtRecord(worst.r)} in ${worst.r.lg.size}.`);
+        lines.push(`🌎 Across all their leagues this season: ${best.o} is ${fmtRecord(best.r)} in ${best.r.lg.size} leagues, the best of anyone in 3 or more. ${worst.o} has the worst at ${fmtRecord(worst.r)} in ${worst.r.lg.size}.`);
     }
     return lines;
 }
@@ -241,15 +239,17 @@ function openShowNotes() {
     const season = showNotesSeason();
     const weeks = showNotesWeeks(season);
     sel.innerHTML = weeks.length
-        ? weeks.slice().reverse().map(w => `<option value="${w}">${season} Week ${w}</option>`).join('')
+        ? weeks.slice().reverse().map(w => `<option value="${w}">Week ${w}, ${season}</option>`).join('')
         : '<option value="0">Offseason</option>';
     sel.dataset.season = season;
-    document.getElementById('notes-modal').classList.remove('hidden');
+    closePanel();
+    document.getElementById('notes-modal').showModal();
+    document.getElementById('notes-title').focus({ preventScroll: true }); // not the Close button
     renderShowNotes();
 }
 
 function closeShowNotes() {
-    document.getElementById('notes-modal').classList.add('hidden');
+    document.getElementById('notes-modal').close();
     showNotesToken++;
 }
 
@@ -287,7 +287,8 @@ function renderShowNotes() {
     showNotesStore.header = header;
     body.innerHTML = sections.length
         ? sections.map((s, i) => notesSectionHtml(i, s.title, s.lines)).join('')
-        : '<p class="text-sm text-slate-400">Nothing to talk about yet for this week.</p>';
+        : emptyNote('Nothing to talk about yet for this week.');
+    body.scrollTop = 0; // another week starts at its top
 
     // The Gazette's lead for the week, added to each league as it arrives
     if (!week) return;
@@ -302,7 +303,7 @@ function renderShowNotes() {
             const line = `📰 Gazette headline: ${lead.length > 180 ? lead.slice(0, 177) + '...' : lead}`;
             showNotesStore[i].lines.push(line);
             const ul = document.getElementById(`notes-list-${i}`);
-            if (ul) ul.insertAdjacentHTML('beforeend', `<li>${escHtml(line)}</li>`);
+            if (ul) ul.insertAdjacentHTML('beforeend', `<li>${detailHtml(line)}</li>`);
         }).catch(() => {});
     });
 }
@@ -313,16 +314,6 @@ function showNotesText(idx) {
     return `🎙️ ${showNotesStore.header}\n\n${showNotesStore.map(one).join('\n\n')}`;
 }
 
-async function copyShowNotes(btn, idx) {
-    if (!showNotesStore.length) return;
-    const text = showNotesText(idx);
-    try {
-        await navigator.clipboard.writeText(text);
-    } catch (e) {
-        window.prompt('Copy the show notes:', text);
-        return;
-    }
-    const label = btn.textContent;
-    btn.textContent = '✅ Copied';
-    setTimeout(() => { btn.textContent = label; }, 1500);
+function copyShowNotes(btn, idx) {
+    if (showNotesStore.length) copyText(btn, showNotesText(idx));
 }

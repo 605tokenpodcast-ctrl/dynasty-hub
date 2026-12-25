@@ -46,11 +46,6 @@ function isHistoryOnly(leagueName) {
     return !!leagueRules(leagueName).history_only;
 }
 
-// Shown where such a league is picked but the section is built from data it doesn't have
-function historyOnlyNote(cls = '') {
-    return `<p class="text-xs text-slate-500 ${cls}">This league has scores and standings only: no rosters, lineups, waiver moves or trades.</p>`;
-}
-
 // Leagues marked no_bench in leagues.json start every player, so every lineup is "perfect":
 // they sit out Coach of the Year and the other lineup awards
 function hasNoBench(leagueName) {

@@ -1,94 +1,88 @@
-// awards.js: award builders and award display, shared by the Weekly Awards and Annual Awards tabs, Season Review,
-// podcast show notes and the league chatbot.
-//  - awardCard / openAwardModal: the award card + detail modal (owns awardDetailStore)
-//  - awardShareUrl / copyAwardLink: shareable award-card links (AWARD_CARD_ENDPOINT in config.js)
+// awards.js: award builders and award display, shared by the Weekly Awards and Annual Awards pages, Home, Season Review,
+// Season Wrapped, the podcast show notes and the league chatbot.
+//  - weeklyAwards / annualAwards / careerAwards: every award's ranking, best first: [{ name, value, detail, sort }], plain
+//    text. game or team: the game or season an entry is about, which its value opens (see rankCard in ui.js)
+//  - weeklyAwardCards / annualAwardCards / careerAwardCards: those as cards for the two award pages
+//  - awardCard / openAwardModal: one award, and its full list in the details panel (owns awardDetailStore)
+//  - awardShareUrl: shareable award-card links (AWARD_CARD_ENDPOINT in config.js)
 //  - Post to Sleeper: paste-ready messages copied to the clipboard (nothing is posted automatically)
-//  - weeklyAwards / annualAwards / careerAwards and their *AwardCards renderers
 // Classic script, loaded after hub-data.js and before tabs/*.js and app.js (see index.html). Top-level code
 // here only declares functions/state; calls into other scripts happen at runtime, after every script has loaded.
 
-// Shared detail modal (same look as the Hall of Records top-10 modal)
-let awardDetailStore = [];
+let awardDetailStore = []; // every award card on the site: { emoji, title, blurb, entries, rule, about, link }
+const AWARD_LIST_FIRST = 25; // how many the panel starts with
+
+// One award: a rankCard (ui.js) that opens the full list.
+// empty: what it says without a winner. For the panel: rule says how it's decided, about what it covers when its entries
+// don't name a game or team, link (markup) where to read on.
+function awardCard(emoji, title, blurb, entries, { empty, rule = '', about = '', link = '' } = {}) {
+    const idx = awardDetailStore.push({ emoji, title, blurb, entries, rule, about, link }) - 1;
+    return rankCard({ emoji, title, blurb, entries: entries.slice(0, AWARD_LIST_FIRST), kind: 'award', idx, empty });
+}
+
 function openAwardModal(idx) {
     const d = awardDetailStore[idx];
     if (!d) return;
-    document.getElementById('records-modal-title').innerText = `${d.icon} ${d.title}`;
-    document.getElementById('records-modal-blurb').innerText = d.blurb;
-    document.getElementById('records-modal-body').innerHTML = d.entries.map((e, i) => `
-                <div class="flex justify-between items-start gap-4 pt-3 first:pt-0">
-                    <div class="flex gap-3">
-                        <span class="text-slate-500 font-bold text-xs w-6 text-right pt-0.5">#${i + 1}</span>
-                        <div>
-                            <p class="font-bold ${i === 0 ? 'text-accent' : 'text-slate-200'} text-sm">${escHtml(e.name)}</p>
-                            <p class="text-xs text-slate-400">${escHtml(e.detail)}</p>
-                        </div>
-                    </div>
-                    <span class="font-mono font-bold ${i === 0 ? 'text-emerald-400' : 'text-slate-300'} text-sm whitespace-nowrap">${escHtml(e.value)}</span>
-                </div>
-            `).join('') || '<p class="text-xs text-slate-500">Not enough data yet.</p>';
-    document.getElementById('records-modal').classList.remove('hidden');
+    const top = d.entries[0], url = top && AWARD_CARD_ENDPOINT && awardShareUrl(d.emoji, d.title, { ...top, detail: awardShareDetail(top, d.about) });
+    openPanel({
+        title: `${d.emoji} ${d.title}`, sub: escHtml([d.blurb, d.rule].filter(Boolean).join(' ')),
+        body: `
+            <div>
+                ${url ? `<div class="hide-on-broadcast mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+                    <button type="button" onclick="copyText(this, this.dataset.url, 'Link copied')" data-url="${escHtml(url)}" class="btn btn-sm">${icon('share')}<span>Share this award</span></button>
+                    <p class="note">Copies a link that shows first place as a picture in a chat.</p>
+                </div>` : ''}
+                <div>${awardListHtml(idx)}</div>
+            </div>
+            ${d.link}`
+    });
 }
 
-// Like recordCard, but with its own detail store so re-rendering the Hall of Records doesn't break it.
-// `share` adds a link that opens a shareable award card (needs AWARD_CARD_ENDPOINT).
-function awardCard(icon, title, blurb, entries, needs, emptyText) {
-    const idx = awardDetailStore.push({ icon, title, blurb, entries }) - 1;
-    const top = entries[0];
-    const rest = entries.slice(1, 3);
-    const empty = `<p class="text-xs text-slate-500">${escHtml(emptyText || 'Not enough data yet.')}${needs ? ' ' + escHtml(needs) : ''}</p>`;
-    const shareLink = top && AWARD_CARD_ENDPOINT
-        ? `<button type="button" onclick="copyAwardLink(event, this)" data-url="${escHtml(awardShareUrl(icon, title, top))}" class="text-[11px] text-slate-400 hover:text-accent font-semibold">📤 Share card</button>` : '';
-    const body = top ? `
-                <div class="space-y-1">
-                    <p class="text-2xl font-extrabold text-emerald-400">${escHtml(top.value)}</p>
-                    <p class="font-bold text-accent text-sm">${escHtml(top.name)}</p>
-                    <p class="text-xs text-slate-400">${escHtml(top.detail)}</p>
-                </div>
-                ${rest.length ? `<div class="pt-3 border-t border-slate-800 space-y-2">${rest.map((e, i) => `
-                    <div class="flex justify-between items-start gap-3 text-xs">
-                        <div>
-                            <span class="text-slate-500 font-bold mr-1">#${i + 2}</span>
-                            <span class="font-semibold text-slate-200">${escHtml(e.name)}</span>
-                            <p class="text-slate-500 ml-5">${escHtml(e.detail)}</p>
-                        </div>
-                        <span class="font-mono font-bold text-slate-300 whitespace-nowrap">${escHtml(e.value)}</span>
-                    </div>`).join('')}</div>` : ''}
-            ` : empty;
-    return `
-                <div onclick="openAwardModal(${idx})" class="bg-cardbg border border-slate-700 hover:border-accent rounded-xl p-5 shadow-sm space-y-3 cursor-pointer transition">
-                    <div>
-                        <h3 class="font-bold text-white">${icon} ${escHtml(title)}</h3>
-                        <p class="text-[11px] text-slate-500">${escHtml(blurb)}</p>
+// full: a longer detail than fits on the card
+function awardListHtml(idx, all = false) {
+    const entries = awardDetailStore[idx].entries.map(e => ({ ...e, detail: e.full || e.detail }));
+    if (all || entries.length <= AWARD_LIST_FIRST + 1) return rankedList(entries);
+    return `${rankedList(entries.slice(0, AWARD_LIST_FIRST))}
+        <button type="button" onclick="this.parentElement.innerHTML = awardListHtml(${idx}, true)" class="btn btn-sm mt-3">Show all ${entries.length}</button>`;
+}
+
+// awards: [{ emoji, title, blurb, rule, entries, why, about, link }]. A card for each one somebody has won or leads
+const awardCards = awards => awards.filter(a => a.entries.length).map(a => awardCard(a.emoji, a.title, a.blurb, a.entries, a));
+
+// Without the ones a league can't have. needs 'rosters': RSO leagues have no lineups, waivers or trades. needs 'bench': in a
+// league where everyone starts, every lineup is perfect
+const awardsIn = (league, awards) => awards.filter(a => !a.needs || (!isHistoryOnly(league) && (a.needs !== 'bench' || !hasNoBench(league))));
+
+// The others in one list, with the reason nobody has them
+function unwonAwardsHtml(title, awards) {
+    const list = awards.filter(a => !a.entries.length);
+    return list.length ? `
+        <section class="card card-pad col-span-full">
+            <h3 class="card-title">${title}</h3>
+            <ul class="divided mt-1">${list.map(a => `
+                <li class="flex items-start gap-3 py-2.5 last:pb-0">
+                    <span class="text-xl leading-none" aria-hidden="true">${a.emoji}</span>
+                    <div class="min-w-0 sm:flex sm:gap-4">
+                        <p class="text-sm font-semibold text-slate-200 sm:w-44 sm:shrink-0">${escHtml(a.title)}</p>
+                        <p class="note">${escHtml(a.why)}</p>
                     </div>
-                    ${body}
-                    <div class="flex justify-between items-center pt-1">
-                        ${entries.length > 3 ? `<p class="text-[11px] text-accent font-semibold">View top ${entries.length} &rarr;</p>` : '<span></span>'}
-                        ${shareLink}
-                    </div>
-                </div>
-            `;
+                </li>`).join('')}</ul>
+        </section>` : '';
 }
 
 // --- SHAREABLE AWARD CARDS ---
 // AWARD_CARD_ENDPOINT: moved to config.js
+// Pasted into a group chat, the link shows the award as a picture
 function awardShareUrl(icon, title, entry) {
     const qs = new URLSearchParams({ icon, title, name: entry.name, value: entry.value, detail: entry.detail || '' });
     return `${AWARD_CARD_ENDPOINT}/share?${qs}`;
 }
-// Copies the share link; pasted into a group chat it previews as the award card image.
-async function copyAwardLink(event, btn) {
-    event.stopPropagation();
-    const url = btn.dataset.url;
-    try {
-        await navigator.clipboard.writeText(url);
-    } catch (e) {
-        window.prompt('Copy this link:', url);
-        return;
-    }
-    const label = btn.textContent;
-    btn.textContent = '✓ Link copied';
-    btn.classList.add('text-emerald-400');
-    setTimeout(() => { btn.textContent = label; btn.classList.remove('text-emerald-400'); }, 2000);
+
+// A picture has no page around it, so it also says which league, week and season it is about
+function awardShareDetail(e, about) {
+    const at = e.game || e.team;
+    const where = at ? [e.detail.includes(`in ${at.league}`) ? '' : at.league, at.week ? `Week ${at.week}` : '', at.season].filter(Boolean).join(', ') : about;
+    return where ? `${e.detail}. ${where}` : e.detail;
 }
 
 // --- POST TO SLEEPER ---
@@ -106,19 +100,17 @@ function siteLink(tab, league, season, week) {
 
 function sleeperAwardsText(league, season, week) {
     const A = weeklyAwards(league, season, week);
-    const rows = [
-        ['🥊', 'High Score Belt', A.belt], ['🚽', 'Toilet Bowl', A.toilet], ['🥷', 'Robbed', A.robbed],
-        ['🍀', 'Lucky Win', A.lucky], ['😱', 'Upset of the Week', A.upset], ['💪', 'One-Man Army', A.army],
-        ['🤡', 'Lineup Blunder', A.blunder], ['🎣', 'Waiver Hero', A.hero]
-    ].filter(r => r[2][0]).map(([icon, title, e]) => `${icon} ${title}: ${e[0].name} • ${e[0].value}`);
-    if (!rows.length) return '';
-    return `🏆 ${league} • Week ${week} Awards\n${rows.join('\n')}\n\nFull awards: ${siteLink('weeklyawards', league, season, week)}`;
+    const rows = WEEKLY_AWARDS.filter(a => a.key !== 'perfect' && A[a.key][0]).map(a => {
+        const [e] = A[a.key];
+        return `${a.emoji} ${a.title}: ${e.name}, ${e.value}. ${e.detail}.`;
+    });
+    return rows.length ? `🏆 ${league}, Week ${week} awards\n\n${rows.join('\n')}\n\nAll awards: ${siteLink('weeklyawards', league, season, week)}` : '';
 }
 
 // gazettePlainText: moved to utils.js
 
 function sleeperGazetteText(league, season, article) {
-    return `📰 The Dynasty Gazette • ${league} Week ${article.week}\n\n${gazettePlainText(article.text)}\n\nEvery issue: ${siteLink('review', league, season)}`;
+    return `📰 The Dynasty Gazette: ${league}, Week ${article.week}\n\n${gazettePlainText(article.text)}\n\nEvery issue: ${siteLink('review', league, season)}`;
 }
 
 function fetchGazette(league, season) {
@@ -133,22 +125,7 @@ function fetchGazette(league, season) {
 
 function sleeperCopyButton(text, label) {
     const idx = sleeperPostStore.push(text) - 1;
-    return `<button type="button" onclick="copySleeperPost(this, ${idx})" class="bg-slate-900 border border-slate-700 hover:border-accent rounded-lg px-3 py-1.5 text-xs font-bold text-slate-200">${label}</button>`;
-}
-
-async function copySleeperPost(btn, idx) {
-    const text = sleeperPostStore[idx];
-    if (!text) return;
-    try {
-        await navigator.clipboard.writeText(text);
-    } catch (e) {
-        window.prompt('Copy this message:', text);
-        return;
-    }
-    const label = btn.textContent;
-    btn.textContent = '✓ Copied, now paste it in Sleeper';
-    btn.classList.add('text-emerald-400');
-    setTimeout(() => { btn.textContent = label; btn.classList.remove('text-emerald-400'); }, 2500);
+    return `<button type="button" onclick="copyText(this, sleeperPostStore[${idx}])" class="btn btn-sm">${icon('copy')}<span>${label}</span></button>`;
 }
 
 function renderSleeperPosts(league, season, week) {
@@ -159,31 +136,32 @@ function renderSleeperPosts(league, season, week) {
     const names = week ? [...new Set(buildHubData().games
         .filter(g => g.season === season && g.weekNum === week && (league === 'ALL' || g.league === league))
         .map(g => g.league))].filter(l => leagueRules(l).platform === 'sleeper').sort() : [];
-    if (!names.length) { box.classList.add('hidden'); box.innerHTML = ''; return; }
-    box.classList.remove('hidden');
-    box.innerHTML = `
-                <div>
-                    <h3 class="font-bold text-white">📲 Post to Sleeper • ${season} Week ${week}</h3>
-                    <p class="text-[11px] text-slate-500">Copy a message, open the league, and paste it into the league chat.</p>
-                </div>
-                <div class="divide-y divide-slate-800">${names.map((lg, i) => {
-            const id = leagueRules(lg).id;
-            const awards = sleeperAwardsText(lg, season, week);
-            return `<div class="py-2 flex flex-wrap items-center gap-2">
-                        <span class="font-bold text-accent text-sm w-full sm:w-auto sm:mr-auto">${escHtml(lg)}</span>
-                        ${awards ? sleeperCopyButton(awards, '📋 Copy awards') : '<span class="text-xs text-slate-500">No awards yet</span>'}
-                        <span id="sleeper-gazette-${i}"></span>
-                        ${id ? `<a href="https://sleeper.com/leagues/${encodeURIComponent(id)}" target="_blank" rel="noopener" class="text-xs font-bold text-slate-400 hover:text-accent">Open in Sleeper ↗</a>` : ''}
-                    </div>`;
-        }).join('')}</div>`;
+    box.classList.toggle('hidden', !names.length);
+    box.innerHTML = names.length ? expander('Post the awards to Sleeper', `
+        <p>Copy a message, open the league in Sleeper and paste it into the league chat.</p>
+        <div class="divided">${names.map((lg, i) => sleeperPostHtml(lg, season, week, i)).join('')}</div>`, { open: names.length === 1 }) : '';
     names.forEach((lg, i) => {
         fetchGazette(lg, season).then(list => {
             if (token !== sleeperPostsToken) return;
             const article = list.find(a => Number(a.week) === week);
             const slot = document.getElementById(`sleeper-gazette-${i}`);
-            if (article && slot) slot.innerHTML = sleeperCopyButton(sleeperGazetteText(lg, season, article), '📰 Copy Gazette');
+            if (article && slot) slot.innerHTML = sleeperCopyButton(sleeperGazetteText(lg, season, article), 'Copy Gazette');
         });
     });
+}
+
+function sleeperPostHtml(league, season, week, i) {
+    const id = leagueRules(league).id, message = sleeperAwardsText(league, season, week);
+    return `
+        <div class="space-y-2 py-4 first:pt-1">
+            <p>${leagueLink(league)}</p>
+            <div class="flex flex-wrap items-center gap-2">
+                ${message ? sleeperCopyButton(message, 'Copy awards') : '<span class="note">No awards this week.</span>'}
+                <span id="sleeper-gazette-${i}" class="empty:hidden"></span>
+                ${id ? `<a href="https://sleeper.com/leagues/${encodeURIComponent(id)}" target="_blank" rel="noopener" class="btn btn-quiet btn-sm">Open in Sleeper${icon('external')}</a>` : ''}
+            </div>
+            ${message ? `<details class="fold"><summary>See the message</summary><p class="well mt-1 whitespace-pre-line break-words p-3 text-[0.8125rem] text-slate-300">${escHtml(message)}</p></details>` : ''}
+        </div>`;
 }
 
 // Each team's average score in a season before a given week (for upset detection)
@@ -205,40 +183,67 @@ function neverScored(league, season, owner) {
     return scores.length >= 3 && scores.every(s => !s);
 }
 
+const awardMargin = (a, b) => { const d = Math.abs(a - b); return `by ${d.toFixed(d < 1 ? 2 : 1)}`; }; // "by 12.4", "by 0.15"
+const awardResult = x => x.score === x.oppScore ? `Tied ${x.opp}` : `${x.score > x.oppScore ? 'Beat' : 'Lost to'} ${x.opp} ${awardMargin(x.score, x.oppScore)}`;
+const awardPoints = n => Math.round(n).toLocaleString();
+
+// rule: how it's decided, for its panel. why: what the page says when nobody won it. needs: see awardsIn
+const WEEKLY_AWARDS = [
+    { key: 'belt', emoji: '🥊', title: 'High Score Belt', blurb: 'The highest score of the week.' },
+    { key: 'toilet', emoji: '🚽', title: 'Toilet Bowl', blurb: 'The lowest score of the week. Flush twice.', rule: 'Teams without a point all season don\'t count.' },
+    { key: 'robbed', emoji: '🥷', title: 'Robbed', blurb: 'Second-highest score, and still lost.', rule: 'Second-highest in their own league.', why: 'The second-highest score was enough to win this time.' },
+    { key: 'lucky', emoji: '🍀', title: 'Lucky Win', blurb: 'Won with a bottom-three score.', rule: 'One of the three lowest in their own league.', why: 'None of the three lowest scores won.' },
+    { key: 'upset', emoji: '😱', title: 'Upset of the Week', blurb: 'Beat a team with a better average.', rule: 'Ranked by the gap between the two teams\' average scores before the game.', why: 'The team with the better average won every game.' },
+    { key: 'army', emoji: '💪', title: 'One-Man Army', blurb: 'One player carried the team.', rule: 'Ranked by that player\'s share of the team\'s points.', why: 'No lineups were saved for this week.', needs: 'rosters' },
+    { key: 'perfect', emoji: '🧠', title: 'Perfect Lineup', blurb: 'Started the best possible lineup.', why: 'Nobody started their best possible lineup.', needs: 'bench' },
+    { key: 'blunder', emoji: '🤡', title: 'Lineup Blunder', blurb: 'Lost with the win on the bench.', rule: 'The best lineup on the roster would have won. Ranked by the points left on the bench.', why: 'No better lineup would have turned a loss into a win.', needs: 'rosters' },
+    { key: 'hero', emoji: '🎣', title: 'Waiver Hero', blurb: 'The best game by a waiver pickup.', rule: 'Players picked up this season, in the games they were started in.', why: 'Nobody started a player they picked up this season.', needs: 'rosters' }
+];
+
+// Every list covers one league, or all of them ('ALL'): then the details end with the league
 function weeklyAwards(league, season, week) {
     const hub = buildHubData();
     const leagues = [...new Set(hub.games.filter(g => g.season === season && g.weekNum === week && (league === 'ALL' || g.league === league)).map(g => g.league))];
     const A = { belt: [], toilet: [], robbed: [], lucky: [], upset: [], army: [], perfect: [], blunder: [], hero: [] };
     leagues.forEach(lg => {
+        const at = league === 'ALL' ? ` in ${lg}` : '';
         const games = hub.games.filter(g => g.league === lg && g.season === season && g.weekNum === week);
         const sides = games.flatMap(g => [
             { owner: g.t1, score: g.s1, opp: g.t2, oppScore: g.s2, g },
             { owner: g.t2, score: g.s2, opp: g.t1, oppScore: g.s1, g }]);
         if (sides.length < 4) return;
         const byScore = [...sides].sort((a, b) => b.score - a.score);
-        const vs = x => `${x.score.toFixed(2)}–${x.oppScore.toFixed(2)} vs ${x.opp} • ${lg}`;
-        A.belt.push({ name: byScore[0].owner, value: `${byScore[0].score.toFixed(2)} pts`, detail: vs(byScore[0]), sort: byScore[0].score });
+        const scoreOf = Object.fromEntries(sides.map(x => [x.owner, x]));
+        // Its value opens the game, or the team's season for one that had no opponent (a playoff bye)
+        const entry = (owner, value, detail, sort) => ({ name: owner, value, detail, sort, ...(scoreOf[owner] ? { game: { league: lg, season, week, owner } } : { team: { league: lg, season, owner } }) });
+        const result = x => `${awardResult(x)}${at}`, points = x => `${x.score.toFixed(2)} pts`;
+        A.belt.push(entry(byScore[0].owner, points(byScore[0]), result(byScore[0]), byScore[0].score));
         const low = byScore.filter(x => x.score > 0 || !neverScored(lg, season, x.owner)).pop();
-        A.toilet.push({ name: low.owner, value: `${low.score.toFixed(2)} pts`, detail: vs(low), sort: -low.score });
-        if (byScore[1].score < byScore[1].oppScore) A.robbed.push({ name: byScore[1].owner, value: `${byScore[1].score.toFixed(2)} (L)`, detail: `2nd-highest score of the week • ${vs(byScore[1])}`, sort: byScore[1].score });
-        byScore.slice(-3).filter(x => x.score > x.oppScore).forEach(x => A.lucky.push({ name: x.owner, value: `${x.score.toFixed(2)} (W)`, detail: `Bottom-3 score, still won • ${vs(x)}`, sort: -x.score }));
+        A.toilet.push(entry(low.owner, points(low), result(low), -low.score));
+        if (byScore[1].score < byScore[1].oppScore) A.robbed.push(entry(byScore[1].owner, points(byScore[1]), result(byScore[1]), byScore[1].score));
+        byScore.slice(-3).filter(x => x.score > x.oppScore).forEach(x => A.lucky.push(entry(x.owner, points(x), result(x), -x.score)));
         const avg = averagesBefore(lg, season, week);
-        sides.filter(x => x.score > x.oppScore && avg[x.owner] !== undefined && avg[x.opp] !== undefined && avg[x.opp] > avg[x.owner])
-            .forEach(x => A.upset.push({ name: `${x.owner} over ${x.opp}`, value: `${(avg[x.opp] - avg[x.owner]).toFixed(1)} pt gap`, detail: `Came in averaging ${avg[x.owner].toFixed(1)} vs ${avg[x.opp].toFixed(1)} • ${vs(x)}`, sort: avg[x.opp] - avg[x.owner] }));
-        const lineups = hub.lineups.filter(l => l.league === lg && l.season === season && l.weekNum === week);
-        const scoreOf = {};
-        sides.forEach(x => { scoreOf[x.owner] = x; });
-        lineups.forEach(l => {
-            const top = [...l.starters].sort((a, b) => b.pts - a.pts)[0];
-            if (top && l.score > 0) A.army.push({ name: l.owner, value: pct1(top.pts / l.score), detail: `${top.name} scored ${top.pts.toFixed(2)} of ${l.score.toFixed(2)} • ${lg}`, sort: top.pts / l.score });
-            if (l.optimal - l.score < 0.01 && !hasNoBench(lg)) A.perfect.push({ name: l.owner, value: `${l.score.toFixed(2)} pts`, detail: `Started the best possible lineup • ${lg}`, sort: l.score });
-            const x = scoreOf[l.owner];
-            if (x && x.score < x.oppScore && l.optimal > x.oppScore) A.blunder.push({ name: l.owner, value: `-${(l.optimal - l.score).toFixed(2)}`, detail: `Lost ${x.score.toFixed(2)}–${x.oppScore.toFixed(2)} to ${x.opp}; best lineup was ${l.optimal.toFixed(2)} • ${lg}`, sort: l.optimal - l.score });
+        sides.filter(x => x.score > x.oppScore && avg[x.owner] !== undefined && avg[x.opp] !== undefined && avg[x.opp] > avg[x.owner]).forEach(x => {
+            const gap = avg[x.opp] - avg[x.owner];
+            const detail = `Averaging ${avg[x.owner].toFixed(1)} to ${possessive(x.opp)} ${avg[x.opp].toFixed(1)}, and still won ${awardMargin(x.score, x.oppScore)}${at}`;
+            A.upset.push({ ...entry(x.owner, `${gap.toFixed(1)}-pt gap`, detail, gap), name: `${x.owner} over ${x.opp}` });
         });
+        const lineups = hub.lineups.filter(l => l.league === lg && l.season === season && l.weekNum === week);
+        lineups.forEach(l => {
+            const x = scoreOf[l.owner], top = [...l.starters].sort((a, b) => b.pts - a.pts)[0], left = l.optimal - l.score;
+            if (top && l.score > 0) A.army.push(entry(l.owner, pct(top.pts / l.score), `${top.name} scored ${top.pts.toFixed(1)} of the team's ${l.score.toFixed(1)} points${at}`, top.pts / l.score));
+            if (left < 0.01 && !hasNoBench(lg)) A.perfect.push(entry(l.owner, points(l), x ? result(x) : `No opponent this week${at}`, l.score));
+            if (x && x.score < x.oppScore && l.optimal > x.oppScore) A.blunder.push(entry(l.owner, `${left.toFixed(1)} benched`, `${result(x)}. The best lineup would have won ${awardMargin(l.optimal, x.oppScore)}`, left));
+        });
+        const pickups = new Map(); // a player picked up twice counts from the last time
         hub.pickups.filter(p => p.league === lg && p.season === season && p.weekNum <= week).forEach(p => {
+            const key = `${p.owner}|${normalizePlayerName(p.player.name)}`;
+            if (!pickups.has(key) || p.weekNum > pickups.get(key).weekNum) pickups.set(key, p);
+        });
+        pickups.forEach(p => {
             const l = lineups.find(x => x.owner === p.owner);
             const st = l && l.starters.find(s => normalizePlayerName(s.name) === normalizePlayerName(p.player.name));
-            if (st) A.hero.push({ name: p.owner, value: `${st.pts.toFixed(2)} pts`, detail: `${st.name}, picked up week ${p.weekNum}${p.bid ? ` for $${Math.round(p.bid)}` : ''} • ${lg}`, sort: st.pts });
+            if (st) A.hero.push(entry(p.owner, `${st.pts.toFixed(2)} pts`, `${st.name}, picked up ${p.weekNum === week ? 'this week' : `in Week ${p.weekNum}`}${p.bid ? ` for $${Math.round(p.bid)}` : ''}${at}`, st.pts));
         });
     });
     Object.keys(A).forEach(k => A[k].sort((a, b) => b.sort - a.sort));
@@ -247,20 +252,11 @@ function weeklyAwards(league, season, week) {
 
 function weeklyAwardCards(league, season, week) {
     const A = weeklyAwards(league, season, week);
-    const lineupNote = 'Needs the weekly lineup data from the sync.';
-    return [
-        awardCard('🥊', 'High Score Belt', 'Highest score of the week', A.belt),
-        awardCard('🚽', 'Toilet Bowl', 'Lowest score of the week', A.toilet),
-        awardCard('🥷', 'Robbed', 'Second-highest score of the week, and still lost', A.robbed, '', 'Nobody got robbed this week.'),
-        awardCard('🍀', 'Lucky Win', 'Won with a bottom-three score', A.lucky, '', 'No lucky wins this week.'),
-        awardCard('😱', 'Upset of the Week', 'Beat a team that came in averaging more points', A.upset, '', 'No upsets this week (or it is week 1).'),
-        ...(isHistoryOnly(league) ? [] : [ // from lineups and pickups
-            awardCard('💪', 'One-Man Army', 'Biggest share of a team score from one player', A.army, lineupNote),
-            awardCard('🧠', 'Perfect Lineup', 'Started the best possible lineup', A.perfect, lineupNote),
-            awardCard('🤡', 'Lineup Blunder', 'Lost, but the best lineup on the roster would have won', A.blunder, lineupNote),
-            awardCard('🎣', 'Waiver Hero', 'Best game from a player picked up this season', A.hero, 'Needs the waiver data from the sync.')
-        ])
-    ];
+    if (!A.belt.length) return [`<div class="col-span-full">${emptyNote('Awards need at least two finished games in the week.')}</div>`];
+    const awards = awardsIn(league, WEEKLY_AWARDS).map(a => ({
+        ...a, entries: A[a.key], why: a.key === 'upset' && week === 1 ? 'Starts in Week 2, once every team has an average.' : a.why
+    }));
+    return [...awardCards(awards), unwonAwardsHtml('Not won this week', awards)];
 }
 
 function annualAwards(league, season) {
@@ -268,37 +264,33 @@ function annualAwards(league, season) {
     const sts = Object.values(hub.seasons).filter(s => s.season === season && (league === 'ALL' || s.league === league));
     const A = { sacko: [], fraud: [], cinderella: [], cursed: [], improved: [], average: [], baron: [], coach: [], mvp: [], wizard: [], spender: [] };
     sts.forEach(st => {
-        const lg = st.league;
+        const lg = st.league, at = league === 'ALL' ? ` in ${lg}` : '';
         const teams = st.ranked.filter(t => t.w + t.l + t.t > 0);
         if (!teams.length) return;
+        const entry = (owner, value, detail, sort) => ({ name: owner, value, detail: `${detail}${at}`, sort, team: { league: lg, season, owner } });
         if (st.sacko) {
             const t = st.teams[st.sacko];
-            A.sacko.push({ name: st.sacko, value: `${t.w}-${t.l}${t.t ? '-' + t.t : ''}`, detail: `Last place • ${t.pf.toFixed(1)} PF • ${lg}`, sort: -t.w - t.pf / 10000 });
+            A.sacko.push(entry(st.sacko, fmtRecord(t), `Last of ${st.ranked.length} with ${awardPoints(t.pf)} points`, -t.w - t.pf / 10000));
         }
         const top = teams[0];
         const firstPlayoff = st.playoffGames.find(g => g.t1 === top.owner || g.t2 === top.owner);
         if (firstPlayoff) {
-            const mine = firstPlayoff.t1 === top.owner ? firstPlayoff.s1 : firstPlayoff.s2;
-            const theirs = firstPlayoff.t1 === top.owner ? firstPlayoff.s2 : firstPlayoff.s1;
-            const opp = firstPlayoff.t1 === top.owner ? firstPlayoff.t2 : firstPlayoff.t1;
-            if (mine < theirs) A.fraud.push({ name: top.owner, value: `${top.w}-${top.l} → out`, detail: `#1 seed, lost first playoff game ${mine.toFixed(2)}–${theirs.toFixed(2)} to ${opp} • ${lg}`, sort: top.w });
+            const { t1, s1, t2, s2, weekNum } = firstPlayoff, [mine, theirs, opp] = t1 === top.owner ? [s1, s2, t2] : [s2, s1, t1];
+            if (mine < theirs) A.fraud.push({ ...entry(top.owner, `${fmtRecord(top)}, then out`, `Lost to ${opp} ${awardMargin(mine, theirs)}`, top.w), game: { league: lg, season, week: weekNum, owner: top.owner } });
         }
         if (st.champ && st.teams[st.champ]) {
-            const seed = st.teams[st.champ].seed, place = ordinalSuffix(seed);
-            // RSO saves its last playoff spots for the most points, so there a team's place isn't its playoff seed
-            A.cinderella.push({ name: st.champ, sort: seed, ...(isHistoryOnly(lg)
-                ? { value: `${place} place`, detail: `Finished ${place} in the standings and won the title • ${lg}` }
-                : { value: `#${seed} seed`, detail: `Won the title from the #${seed} seed • ${lg}` }) });
+            const t = st.teams[st.champ];
+            A.cinderella.push(entry(st.champ, cinderellaSeed({ seed: t.seed, place: isHistoryOnly(lg) }), `Went ${fmtRecord(t)} and won the title`, t.seed));
         }
-        const cursed = [...teams].sort((a, b) => b.pa - a.pa)[0];
-        if (cursed && cursed.pa) A.cursed.push({ name: cursed.owner, value: `${cursed.pa.toFixed(1)} PA`, detail: `Most points scored against • ${lg}`, sort: cursed.pa / Math.max(1, cursed.scores.length) });
+        const cursed = [...teams].sort((a, b) => b.pa - a.pa)[0], perWeek = cursed.pa / Math.max(1, cursed.scores.length);
+        if (cursed.pa) A.cursed.push(entry(cursed.owner, `${perWeek.toFixed(1)} a week`, `Went ${fmtRecord(cursed)} with ${awardPoints(cursed.pa)} points against`, perWeek));
         const prev = seasonOf(lg, season - 1);
         teams.forEach(t => {
             const p = prev && prev.teams[t.owner];
             const gp = x => x.w + x.l + x.t;
             if (p && gp(p) >= 8 && gp(t) >= 8) {
-                const d = (t.w + t.t / 2) / gp(t) - (p.w + p.t / 2) / gp(p);
-                if (d > 0) A.improved.push({ name: t.owner, value: `+${(d * 100).toFixed(0)} pts of win %`, detail: `${p.w}-${p.l} → ${t.w}-${t.l} • ${lg}`, sort: d });
+                const d = winShare(t) - winShare(p);
+                if (d > 0) A.improved.push(entry(t.owner, `${fmtRecord(p)} to ${fmtRecord(t)}`, `From ${pct(winShare(p))} to ${pct(winShare(t))} of games won`, d));
             }
         });
         const pfs = teams.map(t => t.pf).sort((a, b) => a - b);
@@ -307,7 +299,8 @@ function annualAwards(league, season) {
             const g = t.w + t.l + t.t;
             if (g < 6) return;
             const d = Math.abs((t.w + t.t / 2) / g - 0.5) + Math.abs(t.pf / medPf - 1);
-            A.average.push({ name: t.owner, value: `${t.w}-${t.l}${t.t ? '-' + t.t : ''}`, detail: `${t.pf.toFixed(1)} PF vs ${medPf.toFixed(1)} league median • ${lg}`, sort: -d });
+            const off = Math.round(t.pf - medPf);
+            A.average.push(entry(t.owner, fmtRecord(t), `${awardPoints(t.pf)} points, ${off ? `${Math.abs(off).toLocaleString()} ${off > 0 ? 'above' : 'below'}` : 'right on'} the league median`, -d));
         });
         const tc = {};
         hub.trades.filter(t => t.league === lg && t.season === season).forEach(t => {
@@ -319,10 +312,10 @@ function annualAwards(league, season) {
                 if (typeof m === 'number') { x.net += m; x.graded++; }
             });
         });
-        Object.entries(tc).forEach(([o, x]) => A.baron.push({ name: o, value: `${x.n} trade${x.n > 1 ? 's' : ''}`, detail: `${x.graded ? `Net grade margin ${x.net >= 0 ? '+' : ''}${Math.round(x.net * 100)}% (outcome so far, else deal)` : 'Not graded yet'} • ${lg}`, sort: x.n + x.net / 1e6 }));
+        Object.entries(tc).forEach(([o, x]) => A.baron.push(entry(o, plural(x.n, 'trade'), awardTradeTotal(x), x.n + x.net / 1e6)));
         lineupIqRows(lg, season).filter(r => r.weeks >= 6).forEach(r => {
-            if (!hasNoBench(lg)) A.coach.push({ name: r.owner, value: pct1(r.iq), detail: `${r.perfect} perfect week${r.perfect === 1 ? '' : 's'}, ${r.left.toFixed(1)} pts left on bench • ${lg}`, sort: r.iq });
-            if (r.mvpName) A.mvp.push({ name: r.mvpName, value: `${r.mvpPts.toFixed(1)} pts`, detail: `Started for ${r.owner} • ${pct1(r.mvpPts / (r.score || 1))} of the team's points • ${lg}`, sort: r.mvpPts });
+            if (!hasNoBench(lg)) A.coach.push(entry(r.owner, pct1(r.iq), `Left ${awardPoints(r.left)} points on the bench${r.perfect ? ` and had ${plural(r.perfect, 'perfect week')}` : ''}`, r.iq));
+            if (r.mvpName) A.mvp.push({ ...entry(r.owner, `${r.mvpPts.toFixed(1)} pts`, `Scored ${pct(r.mvpPts / (r.score || 1))} of the points for ${r.owner}`, r.mvpPts), name: r.mvpName, player: true });
         });
         const pk = {};
         hub.pickups.filter(p => p.league === lg && p.season === season).forEach(p => {
@@ -331,41 +324,61 @@ function annualAwards(league, season) {
             if (!x.best || p.pts > x.best.pts) x.best = p;
         });
         Object.entries(pk).forEach(([o, x]) => {
-            if (x.pts > 0) A.wizard.push({ name: o, value: `${x.pts.toFixed(1)} pts`, detail: `Best: ${x.best.player.name} (${x.best.pts.toFixed(1)}) • ${x.adds} pickups • ${lg}`, sort: x.pts });
-            if (x.spent > 0) A.spender.push({ name: o, value: `$${Math.round(x.spent)}`, detail: `${(x.pts / x.spent).toFixed(1)} starting pts per $ • ${lg}`, sort: x.spent });
+            const { player, pts } = x.best;
+            if (x.pts > 0) A.wizard.push(entry(o, `${awardPoints(x.pts)} pts`, x.adds === 1 ? `All from ${player.name}` : `${plural(x.adds, 'pickup')}, led by ${player.name} with ${awardPoints(pts)} points`, x.pts));
+            if (x.spent > 0) A.spender.push(entry(o, `$${Math.round(x.spent)}`, x.pts > 0 ? `Got ${(x.pts / x.spent).toFixed(1)} points for every dollar` : 'Got no points for it', x.spent));
         });
     });
     Object.keys(A).forEach(k => A[k].sort((a, b) => b.sort - a.sort));
     return A;
 }
 
+// How someone's trades turned out, their margins added up: "Up 181% across all of them"
+function awardTradeTotal({ n, net, graded }) {
+    const p = Math.round(net * 100), sum = p ? `${p > 0 ? 'Up' : 'Down'} ${Math.abs(p)}%` : 'Even';
+    return !graded ? 'Not graded yet' : n === 1 ? `${sum} on that deal` : `${sum} across ${graded === n ? 'all of them' : `the ${graded} graded so far`}`;
+}
+
+// Every award of a season in groups, and the ones without a winner in one list at the end
 function annualAwardCards(league, season) {
     const A = annualAwards(league, season);
+    const over = Object.values(buildHubData().seasons).every(st => st.season !== season || (league !== 'ALL' && st.league !== league) || st.complete);
+    const across = { title: 'Across all leagues', note: 'One winner a season, whatever league is picked above.', awards: [overallCoachAward(season, 'overall'), overallCoachAward(season, 'regular'), cinderellaAward(season)] };
+    const groups = [{
+        title: 'Standings and playoffs', awards: [
+            { emoji: '💩', title: 'The Sacko', blurb: 'Last place in the regular season.', entries: A.sacko, why: 'Goes to last place once the season is over.' },
+            { emoji: '🎭', title: 'The Fraud', blurb: 'First place, gone after one playoff game.', entries: A.fraud, why: over ? 'Nobody in first place lost their first playoff game.' : 'Goes to a first-place team that loses its first playoff game.' },
+            { emoji: '🎯', title: 'Most Cursed', blurb: 'The most points scored against them.', rule: 'Ranked by points against per week.', entries: A.cursed, why: 'Starts with the first games.' },
+            { emoji: '📈', title: 'Most Improved', blurb: 'The biggest jump from the season before.', rule: 'Ranked by winning percentage, for teams with at least 8 games in both seasons.', entries: A.improved, why: 'Needs at least 8 games in this season and in the one before.' },
+            { emoji: '😐', title: 'Mr. Average', blurb: 'Closest to .500 and to median points.', rule: 'Measured against the median team of their own league.', entries: A.average, why: 'Needs at least 6 games.' }
+        ]
+    }, {
+        title: 'Lineups, waivers and trades', awards: awardsIn(league, [
+            { emoji: '🧠', title: 'Coach of the Year', blurb: 'Lineup IQ: points out of the most possible.', rule: 'The most possible is what the best lineup on the roster would have scored each week.', entries: A.coach, why: 'Needs at least 6 weeks of lineups.', needs: 'bench' },
+            { emoji: '🌟', title: 'Season MVP', blurb: 'The most points by one player for one team.', rule: 'Only the games they were started in count.', entries: A.mvp, why: 'Needs at least 6 weeks of lineups.', needs: 'rosters' },
+            { emoji: '🎣', title: 'Waiver Wizard', blurb: 'The most points from waiver pickups.', rule: 'Everything their pickups scored for them after joining the team.', entries: A.wizard, why: 'No waiver pickup scored in a lineup.', needs: 'rosters' },
+            { emoji: '💸', title: 'Big Spender', blurb: 'The most waiver budget spent.', entries: A.spender, why: 'No waiver budget was spent.', needs: 'rosters' },
+            { emoji: '🤝', title: 'Trade Baron', blurb: 'The most trades of the season.', rule: 'The percentage adds up how far they won or lost each trade by.', entries: A.baron, why: 'No trades were made.', needs: 'rosters' }
+        ])
+    }];
+    if (league === 'ALL') groups.unshift(across); else groups.push(across); // a picked league comes first
     return [
-        awardCard('💩', 'The Sacko', 'Last place in the regular-season standings (finished seasons)', A.sacko, '', 'Awarded once the season is finished.'),
-        awardCard('🎭', 'The Fraud', '#1 seed that lost its first playoff game', A.fraud, '', 'No frauds this season (yet).'),
-        cinderellaCard(season), // one per season across every league, like the coach awards
-        awardCard('🎯', 'Most Cursed', 'Most points scored against', A.cursed),
-        awardCard('📈', 'Most Improved', 'Biggest jump in win % from last season', A.improved, '', 'Needs 8+ games this season and last.'),
-        awardCard('😐', 'Mr. Average', 'Closest to .500 and the league median points', A.average),
-        ...(isHistoryOnly(league) ? [] : [ // from trades, lineups and pickups
-            awardCard('🤝', 'Trade Baron', 'Most trades made (net grade margin in the detail)', A.baron),
-            awardCard('🧠', 'Coach of the Year', 'Best Lineup IQ: actual points over best possible', A.coach, 'Needs the weekly lineup data from the sync.'),
-            awardCard('🌟', 'Season MVP', 'Most starting points by one player for one team', A.mvp, 'Needs the weekly lineup data from the sync.'),
-            awardCard('🎣', 'Waiver Wizard', 'Most starting points from pickups', A.wizard, 'Needs the waiver data from the sync.'),
-            awardCard('💸', 'Big Spender', 'Most FAAB spent', A.spender, 'Needs the waiver data from the sync.')
-        ]),
-        overallCoachCard(season),
-        overallCoachCard(season, 'regular')
+        ...groups.flatMap(({ title, note, awards }) => {
+            const cards = awardCards(awards);
+            return cards.length ? [`<div class="col-span-full mt-2 first:mt-0"><h3 class="card-title">${title}</h3>${note ? `<p class="note">${note}</p>` : ''}</div>`, ...cards] : [];
+        }),
+        unwonAwardsHtml(over ? 'Not awarded' : 'Not decided yet', groups.flatMap(g => g.awards))
     ];
 }
 
-// Always across every league (they ignore the league filter), since they need coaches in 3+ leagues
-function overallCoachCard(season, mode = 'overall') {
-    const S = overallCoachStandings(season, mode);
-    const M = OVERALL_COACH_MODES[mode];
-    const blurb = S.complete ? M.blurb(S.minLeagues) : `Race so far across all leagues (${leagueWord(S.minLeagues)}). ${M.when}`;
-    return awardCard(M.icon, M.title, blurb, overallCoachEntries(season, mode), '', `Nobody played in ${leagueWord(S.minLeagues)} this season.`);
+// Always across every league (it ignores the league filter), since it needs coaches in 3+ leagues
+function overallCoachAward(season, mode) {
+    const S = overallCoachStandings(season, mode), M = OVERALL_COACH_MODES[mode];
+    return {
+        emoji: M.icon, title: M.title, blurb: S.complete ? M.blurb : `The race so far. ${M.when}.`, rule: `For managers in ${leagueWord(S.minLeagues)}, ${M.rule}.`, about: `All leagues, ${season}`,
+        entries: S.rows.map(r => ({ name: r.owner, value: r.score.toFixed(1), detail: overallCoachDetail(r, mode), sort: r.score })),
+        why: `Nobody played in ${leagueWord(S.minLeagues)} this season.`, link: pageLink('awardcenter', 'How each score adds up', { to: `${mode}-coach` })
+    };
 }
 
 // --- CINDERELLA (one winner per season across every league) ---
@@ -384,22 +397,19 @@ function seasonCinderella(season) {
     return { season, rows, waiting, complete: sts.length > 0 && !waiting.length };
 }
 
+// RSO saves its last playoff spots for the most points, so there a team's place isn't its playoff seed
 const cinderellaSeed = r => r.place ? `${ordinalSuffix(r.seed)} place` : `#${r.seed} seed`;
 
-function cinderellaEntries(season) {
-    return seasonCinderella(season).rows.map(r => ({
-        name: r.owner, value: cinderellaSeed(r), sort: r.seed,
-        detail: `${r.place ? `Finished ${ordinalSuffix(r.seed)} in the standings` : `From the #${r.seed} seed`} (${r.w}-${r.l}${r.t ? '-' + r.t : ''}) and won the title • ${r.league}`
-    }));
-}
-
 // Always across every league (it ignores the league filter), so there is one Cinderella a season
-function cinderellaCard(season) {
+function cinderellaAward(season) {
     const S = seasonCinderella(season);
-    const blurb = S.complete || !S.rows.length
-        ? 'One per season across all leagues: the champion from the lowest seed'
-        : `Race so far across all leagues: final once every league has a champion (waiting on ${S.waiting.length})`;
-    return awardCard('👠', 'Cinderella', blurb, cinderellaEntries(season), '', 'Awarded once a champion is crowned.');
+    return {
+        emoji: '👠', title: 'Cinderella',
+        blurb: `The champion from the lowest seed${S.complete || !S.rows.length ? '' : ' so far'}.`,
+        rule: `One a season across all leagues. A tie goes to the worse record, then to fewer points.${S.complete ? '' : ` ${plural(S.waiting.length, 'title')} still to be won.`}`,
+        entries: S.rows.map(r => ({ name: r.owner, value: cinderellaSeed(r), sort: r.seed, detail: `Went ${fmtRecord(r)} and won the title in ${r.league}`, team: { league: r.league, season, owner: r.owner } })),
+        why: 'Goes to the champion from the lowest seed, once there are champions.'
+    };
 }
 
 // --- OVERALL BEST COACH + REGULAR SEASON COACH (one winner per season across every league) ---
@@ -419,16 +429,16 @@ function overallCoachMinLeagues(season, mode = 'overall') {
     const m = OVERALL_COACH_MIN_LEAGUES_BY_SEASON[mode];
     return m && m[season] !== undefined ? m[season] : OVERALL_COACH_MIN_LEAGUES;
 }
-const leagueWord = n => `${n}+ league${n === 1 ? '' : 's'}`;
+const leagueWord = n => n > 1 ? `${n} or more leagues` : 'at least one league';
 const OVERALL_COACH_WEIGHTS = { record: 30, points: 20, playoffs: 25, title: 15 };
 const OVERALL_COACH_MODES = {
     overall: {
-        icon: '👑', title: 'Overall Best Coach', weights: OVERALL_COACH_WEIGHTS, when: 'Awarded after Week 17',
-        blurb: min => `Best coach across all leagues (${leagueWord(min)}): record, points, playoffs, titles`
+        icon: '👑', title: 'Overall Best Coach', weights: OVERALL_COACH_WEIGHTS, when: 'Decided after Week 17',
+        blurb: 'The best season across all leagues.', rule: 'from standings, points, playoffs and titles'
     },
     regular: {
-        icon: '📋', title: 'Regular Season Coach', weights: { record: 60, points: 40, playoffs: 0, title: 0 }, when: 'Awarded when the regular season ends',
-        blurb: min => `Best regular season across all leagues (${leagueWord(min)}): standings finish and points, no playoffs`
+        icon: '📋', title: 'Regular Season Coach', weights: { record: 60, points: 40, playoffs: 0, title: 0 }, when: 'Decided when the regular season ends',
+        blurb: 'The best regular season across all leagues.', rule: 'from standings and points alone'
     }
 };
 
@@ -477,14 +487,12 @@ function overallCoachStandings(season, mode = 'overall') {
     return { season, mode, complete, waiting, leagues: sts.length, minLeagues, rows };
 }
 
+// "1 title, made 3 of 3 playoffs, 40-16", or for the regular season "76-36 in 7 leagues, first place in 2"
 function overallCoachDetail(r, mode = 'overall') {
-    const rec = `${r.w}-${r.l}${r.t ? '-' + r.t : ''}`;
-    if (mode === 'regular') return `${rec} combined${r.firstSeeds ? ` • ${r.firstSeeds} #1 seed${r.firstSeeds > 1 ? 's' : ''}` : ''} • ${r.leagues.length} leagues`;
-    return `${r.titles ? `${r.titles} title${r.titles > 1 ? 's' : ''} • ` : ''}${r.playoffCount}/${r.leagues.length} playoffs • ${rec} combined • ${r.leagues.length} leagues`;
-}
-
-function overallCoachEntries(season, mode = 'overall') {
-    return overallCoachStandings(season, mode).rows.map(r => ({ name: r.owner, value: r.score.toFixed(1), detail: overallCoachDetail(r, mode), sort: r.score }));
+    const n = r.leagues.length;
+    if (mode === 'regular') return n === 1 ? `${fmtRecord(r)}${r.firstSeeds ? ' and first place' : ''} in 1 league` : `${fmtRecord(r)} in ${n} leagues${r.firstSeeds ? `, first place in ${r.firstSeeds}` : ''}`;
+    const playoffs = n === 1 ? `${r.playoffCount ? 'made' : 'missed'} the playoffs` : `made ${r.playoffCount || 'none'} of ${n} playoffs`;
+    return `${r.titles ? `${plural(r.titles, 'title')}, ${playoffs}` : playoffs.replace(/^./, c => c.toUpperCase())}, ${fmtRecord(r)}`;
 }
 
 // Winners of every finished season, newest first
@@ -498,17 +506,17 @@ function careerAwards(league) {
     const inLeague = x => league === 'ALL' || x.league === league;
     const A = { elo: [], rings: [], ice: [], allplay: [], sackos: [], cursed: [], iron: [], shark: [], hof: [] };
     const elo = league === 'ALL' ? hub.elo : computeElo(hub.games, league);
-    elo.table.filter(r => r.games >= 20).forEach(r => A.elo.push({ name: r.owner, value: `${Math.round(r.rating)}`, detail: `Peak ${Math.round(r.peak.rating)} in ${r.peak.season} • ${r.games} games`, sort: r.rating }));
+    elo.table.filter(r => r.games >= 20).forEach(r => A.elo.push({ name: r.owner, value: `${Math.round(r.rating)}`, detail: `${plural(r.games, 'game')}, with a peak of ${Math.round(r.peak.rating)} in ${r.peak.season}`, sort: r.rating }));
 
     const per = {};
-    const P = o => per[o] = per[o] || { seasons: 0, titles: 0, sackos: 0, sackoList: [], regW: 0, regG: 0, poW: 0, poG: 0, pa: 0, games: 0, apW: 0, apG: 0, leagues: new Set() };
+    const P = o => per[o] = per[o] || { seasons: 0, titles: 0, sackos: [], regW: 0, regG: 0, poW: 0, poG: 0, pa: 0, games: 0, apW: 0, apG: 0, leagues: new Set() };
     Object.values(hub.seasons).filter(inLeague).forEach(st => {
         Object.values(st.teams).forEach(t => {
             const p = P(t.owner);
             p.seasons += st.complete ? 1 : 0;
             p.leagues.add(st.league);
             if (st.champ === t.owner) p.titles++;
-            if (st.sacko === t.owner) { p.sackos++; p.sackoList.push(`${st.league} ${st.season}`); }
+            if (st.sacko === t.owner) p.sackos.push(st);
         });
     });
     const weeks = {};
@@ -528,16 +536,21 @@ function careerAwards(league) {
         if (x.s > y.s) p.apW++; else if (x.s === y.s) p.apW += 0.5;
     })));
     Object.entries(per).forEach(([o, p]) => {
-        if (p.seasons >= 3) A.rings.push({ name: o, value: `${pct1(p.titles / p.seasons)}`, detail: `${p.titles} title${p.titles === 1 ? '' : 's'} in ${p.seasons} finished seasons`, sort: p.titles / p.seasons + p.titles / 1000 });
+        if (p.seasons >= 3) A.rings.push({ name: o, value: pct(p.titles / p.seasons), detail: `${p.titles ? plural(p.titles, 'title') : 'No titles'} in ${p.seasons} finished seasons`, sort: p.titles / p.seasons + p.titles / 1000 });
         if (p.poG >= 4 && p.regG >= 20) {
             const d = p.poW / p.poG - p.regW / p.regG;
-            A.ice.push({ name: o, value: `${d >= 0 ? '+' : ''}${(d * 100).toFixed(0)}`, detail: `Playoffs ${p.poW}-${p.poG - p.poW} (${pct1(p.poW / p.poG)}) vs regular season ${pct1(p.regW / p.regG)}`, sort: d });
+            A.ice.push({ name: o, value: `${d >= 0 ? '+' : ''}${(d * 100).toFixed(0)}`, detail: `Wins ${pct(p.poW / p.poG)} in the playoffs (${p.poW}-${p.poG - p.poW}) and ${pct(p.regW / p.regG)} in the regular season`, sort: d });
         }
-        if (p.apG >= 300) A.allplay.push({ name: o, value: pct1(p.apW / p.apG), detail: `${Math.round(p.apW)}-${Math.round(p.apG - p.apW)} all-play across ${p.leagues.size} league${p.leagues.size > 1 ? 's' : ''}`, sort: p.apW / p.apG });
-        if (p.sackos) A.sackos.push({ name: o, value: `${p.sackos} Sacko${p.sackos > 1 ? 's' : ''}`, detail: p.sackoList.join(', '), sort: p.sackos });
-        if (p.games >= 20) A.cursed.push({ name: o, value: `${Math.round(p.pa).toLocaleString()} PA`, detail: `${(p.pa / p.games).toFixed(1)} per game over ${p.games} games`, sort: p.pa });
-        const leagueSeasons = Object.values(hub.seasons).filter(s => inLeague(s) && s.teams[o]).length;
-        A.iron.push({ name: o, value: `${leagueSeasons} seasons`, detail: `Across ${p.leagues.size} league${p.leagues.size > 1 ? 's' : ''}`, sort: leagueSeasons });
+        if (p.apG >= 300) A.allplay.push({ name: o, value: pct1(p.apW / p.apG), detail: `${awardPoints(p.apW)} wins and ${awardPoints(p.apG - p.apW)} losses${p.leagues.size > 1 ? ` in ${p.leagues.size} leagues` : ''}`, sort: p.apW / p.apG });
+        const n = p.sackos.length, [last] = p.sackos.sort((a, b) => b.season - a.season);
+        if (n) A.sackos.push({
+            name: o, value: plural(n, 'Sacko'), sort: n,
+            ...(league === 'ALL' ? { detail: `${n > 1 ? 'Most recently ' : ''}${last.league}, ${last.season}`, full: p.sackos.map(st => `${st.league} ${st.season}`).join(', ') }
+                : { detail: p.sackos.map(st => st.season).join(', ') })
+        });
+        if (p.games >= 20) A.cursed.push({ name: o, value: `${awardPoints(p.pa)} pts`, detail: `${(p.pa / p.games).toFixed(1)} a game over ${p.games.toLocaleString()} games`, sort: p.pa });
+        const years = Object.values(hub.seasons).filter(s => inLeague(s) && s.teams[o]).map(s => s.season), span = [...new Set([Math.min(...years), Math.max(...years)])].join(' to ');
+        A.iron.push({ name: o, value: plural(years.length, 'season'), detail: league === 'ALL' ? `${plural(p.leagues.size, 'league')}, ${span}` : span, sort: years.length });
     });
     // Trade Shark: average outcome margin over finished trades (final outcome grade), deal margin as the tiebreak
     const tc = {};
@@ -551,30 +564,29 @@ function careerAwards(league) {
             if (d) { x.deal += d.margin; x.dealN++; }
         });
     });
-    const signedPct = m => `${m >= 0 ? '+' : ''}${Math.round(m * 100)}%`;
+    const looked = m => m ? `${Math.abs(m)}% ${m > 0 ? 'in their favor' : 'against them'}` : 'even';
     Object.entries(tc).filter(([, x]) => x.n >= 3).forEach(([o, x]) => {
         const avg = x.margin / x.n, deal = x.dealN ? x.deal / x.dealN : 0;
-        A.shark.push({ name: o, value: `${signedPct(avg)} avg`, detail: `Won ${x.won} of ${x.n} finished trades (outcome grade)${x.dealN ? ` • deals ${signedPct(deal)} avg` : ''}`, sort: avg + deal / 1000 });
+        A.shark.push({ name: o, value: `${avg >= 0 ? '+' : ''}${Math.round(avg * 100)}%`, detail: `Won ${x.won} of ${x.n} finished trades${x.dealN ? `, which looked ${looked(Math.round(deal * 100))} on trade day` : ''}`, sort: avg + deal / 1000 });
     });
-    lineupIqRows(league, 'ALL', true).filter(r => r.weeks >= 20).forEach(r => A.hof.push({ name: r.owner, value: pct1(r.iq), detail: `${r.weeks} weeks • ${r.perfect} perfect • ${r.left.toFixed(0)} pts left on bench`, sort: r.iq }));
+    lineupIqRows(league, 'ALL', true).filter(r => r.weeks >= 20).forEach(r => A.hof.push({ name: r.owner, value: pct1(r.iq), detail: `${r.perfect ? plural(r.perfect, 'perfect lineup') : 'No perfect lineups'} in ${r.weeks} weeks, ${awardPoints(r.left)} points left on the bench`, sort: r.iq }));
     Object.keys(A).forEach(k => A[k].sort((a, b) => b.sort - a.sort));
     Object.keys(A).forEach(k => { A[k] = A[k].slice(0, 15); });
     return A;
 }
 
 function careerAwardCards(league) {
-    const A = careerAwards(league);
-    return [
-        awardCard('📊', 'Elo King', 'Highest current all-time Elo rating (20+ games)', A.elo),
-        awardCard('💍', 'Ring Rate', 'Titles per finished season (3+ seasons)', A.rings),
-        awardCard('❄️', 'Ice in the Veins', 'Playoff win % minus regular-season win % (4+ playoff games)', A.ice),
-        awardCard('🐐', 'Lifetime All-Play', 'Career win % if you played every team every week', A.allplay),
-        awardCard('💩', 'Sacko Collector', 'Most career last-place finishes', A.sackos),
-        awardCard('🪦', 'Most Cursed Career', 'Most career points scored against', A.cursed),
-        awardCard('🏟️', 'Iron Man', 'Most league-seasons played', A.iron),
-        ...(isHistoryOnly(league) ? [] : [ // from trades and lineups
-            awardCard('🦈', 'Trade Shark', 'Best average outcome-grade margin on finished trades (3+); deal margin breaks ties', A.shark),
-            awardCard('🧠', 'Hall of Fame Coach', 'Best career Lineup IQ (20+ weeks)', A.hof, 'Needs the weekly lineup data from the sync.')
-        ])
-    ];
+    const A = careerAwards(league), about = `Career, ${league === 'ALL' ? 'all leagues' : league}`;
+    const awards = awardsIn(league, [
+        { emoji: '📊', title: 'Elo King', blurb: 'The highest Elo rating today.', rule: 'Every win raises it, most of all against a strong team, and every loss lowers it. 1500 is average. Takes at least 20 games.', entries: A.elo, why: 'Needs at least 20 games.' },
+        { emoji: '💍', title: 'Ring Rate', blurb: 'Titles per finished season.', rule: 'Takes at least 3 of them.', entries: A.rings, why: 'Needs at least 3 finished seasons.' },
+        { emoji: '❄️', title: 'Ice in the Veins', blurb: 'Wins more once the playoffs start.', rule: 'Winning percentage in the playoffs minus the one in the regular season, after at least 4 playoff games.', entries: A.ice, why: 'Needs at least 4 playoff games.' },
+        { emoji: '🐐', title: 'Lifetime All-Play', blurb: 'If everyone had played everyone, every week.', rule: 'Winning percentage against all other teams in the league, every week of the regular season.', entries: A.allplay, why: 'Needs about two seasons of games.' },
+        { emoji: '💩', title: 'Sacko Collector', blurb: 'The most last-place finishes.', entries: A.sackos, why: 'Nobody has finished last yet.' },
+        { emoji: '🪦', title: 'Most Cursed Career', blurb: 'The most points scored against them, ever.', entries: A.cursed, why: 'Needs at least 20 games.' },
+        { emoji: '🏟️', title: 'Iron Man', blurb: 'The most seasons played.', rule: 'Every league counts: two leagues in one year make two seasons.', entries: A.iron, why: 'Starts with the first season.' },
+        { emoji: '🦈', title: 'Trade Shark', blurb: 'The best results in finished trades.', rule: 'How far they won their trades by on average, going by what the players did afterward. Takes at least 3 finished trades; a tie goes to the better deals on trade day.', entries: A.shark, why: 'Needs at least 3 finished trades.', needs: 'rosters' },
+        { emoji: '🧠', title: 'Hall of Fame Coach', blurb: 'The best Lineup IQ over a whole career.', rule: 'Points scored out of what the best lineup on the roster would have scored each week, over at least 20 weeks.', entries: A.hof, why: 'Needs at least 20 weeks of lineups.', needs: 'bench' }
+    ]).map(a => ({ ...a, about }));
+    return [...awardCards(awards), unwonAwardsHtml('Not decided yet', awards)].filter(Boolean);
 }

@@ -1,13 +1,20 @@
 // utils.js — Pure, side-effect-free helpers
 // These functions do not reference any variables defined in app.js
 
+// "Kenneth Walker III" -> "kenneth walker". The lineups repeat every name hundreds of times, so each is worked out once
+const normalizedNames = new Map();
 function normalizePlayerName(name) {
-    return String(name || '')
-        .toLowerCase()
-        .replace(/[.'']/g, '')
-        .replace(/\b(jr|sr|ii|iii|iv|v)\b/g, '')
-        .replace(/\s+/g, ' ')
-        .trim();
+    let clean = normalizedNames.get(name);
+    if (clean === undefined) {
+        clean = String(name || '')
+            .toLowerCase()
+            .replace(/[.'']/g, '')
+            .replace(/\b(jr|sr|ii|iii|iv|v)\b/g, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+        normalizedNames.set(name, clean);
+    }
+    return clean;
 }
 
 function getSectionType(col0) {
@@ -37,25 +44,14 @@ function isColumnHeaderRow(col0) {
 
 // ---- Moved from app.js (pure helpers: no DOM, no app.js state) ----
 
-function highlightTrend(btn) {
-    const card = btn.closest('[data-trend-league]');
-    const owner = btn.dataset.owner;
-    const on = card.dataset.hl !== owner;
-    card.dataset.hl = on ? owner : '';
-    card.querySelectorAll('polyline').forEach(pl => {
-        const me = pl.dataset.owner === owner;
-        pl.setAttribute('stroke-width', on && me ? '4' : '2');
-        pl.setAttribute('opacity', on && !me ? '0.2' : '1');
-    });
-    card.querySelectorAll('button[data-owner]').forEach(b => b.classList.toggle('bg-slate-800', on && b.dataset.owner === owner));
-}
+// ['Kronik', 'JayLeno', 'lilfishy'] -> "Kronik, JayLeno and lilfishy"
+const nameList = names => names.length <= 2 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 
-function powerMoveHtml(move, hasPrev) {
-    if (!hasPrev || move === null) return '<span class="text-slate-500 text-xs font-bold w-8 text-center">—</span>';
-    if (move > 0) return `<span class="text-emerald-400 text-xs font-bold w-8 text-center">▲${move}</span>`;
-    if (move < 0) return `<span class="text-rose-400 text-xs font-bold w-8 text-center">▼${-move}</span>`;
-    return '<span class="text-slate-500 text-xs font-bold w-8 text-center">•</span>';
-}
+// "+1.8", "−0.4" or "0.0": no sign on what rounds to nothing
+const plusMinus = (n, digits = 0) => {
+    const size = Math.abs(n).toFixed(digits);
+    return `${Number(size) ? (n > 0 ? '+' : '−') : ''}${digits ? size : Number(size).toLocaleString()}`;
+};
 
 // Current streak per manager in one league this season: { owner: { kind: 'W' | 'L', n } }
 function notesStreaks(games) {
@@ -72,13 +68,13 @@ function notesStreaks(games) {
 
 function notesSectionHtml(idx, title, lines) {
     return `
-        <div class="bg-slate-900/60 border border-slate-800 rounded-lg p-3 sm:p-4 space-y-2">
-            <div class="flex justify-between items-center gap-2">
-                <h4 class="font-bold text-white">${escHtml(title)}</h4>
-                <button type="button" onclick="copyShowNotes(this, ${idx})" class="shrink-0 bg-slate-900 border border-slate-700 hover:border-accent rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-200">📋 Copy</button>
+        <section class="well space-y-2 p-3 sm:p-4">
+            <div class="flex items-center justify-between gap-2">
+                <h3 class="card-title">${escHtml(title)}</h3>
+                <button type="button" onclick="copyShowNotes(this, ${idx})" class="btn btn-quiet btn-sm -mr-2 shrink-0">${icon('copy')}<span>Copy</span></button>
             </div>
-            <ul id="notes-list-${idx}" class="space-y-1.5 text-slate-300 text-[13px] leading-snug">${lines.map(l => `<li>${escHtml(l)}</li>`).join('')}</ul>
-        </div>`;
+            <ul id="notes-list-${idx}" class="space-y-2 leading-relaxed text-slate-300">${lines.map(l => `<li>${detailHtml(l)}</li>`).join('')}</ul>
+        </section>`;
 }
 
 // One week's scores as [[who, points], ...] -> [[who, 'w' | 'l' | 't'], ...] against the week's median
@@ -268,17 +264,6 @@ function gazettePlainText(md) {
         .trim();
 }
 
-// Season Review badge: the trade's outcome grade (marked "So far" until it's final), or its deal grade before the
-// outcome has anything to count; same wording and letters as the Trades tab
-function hindsightBadge(t) {
-    const h = tradeHeadlineGrade(hubTradeGrades(t));
-    if (!h) return '<span class="text-slate-500">• not graded</span>';
-    const label = h.kind === 'deal' ? '🤝 Deal: ' : h.progress ? '📈 So far: ' : '📈 ';
-    const tip = h.kind === 'deal' ? 'Deal grade: was it fair on the trade date (see the Trades tab)' : h.progress ? 'Outcome grade so far: the window is still open (see the Trades tab)' : 'Final outcome grade (see the Trades tab)';
-    return `<span class="ml-1 bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 px-1.5 py-0.5 rounded font-bold" title="${tip}">${label}${escHtml(gradeVerdictText(h.g.sides))}</span>
-        <span class="text-slate-500 ml-1">${h.g.sides.map(s => `${gradeBadge(s.letter)}${escHtml(s.owner)}`).join(' <span class="mx-1">vs</span> ')}</span>`;
-}
-
 function beltWhen(p) {
     return p.weekNum ? `${p.season} Wk ${p.weekNum}` : String(p.season);
 }
@@ -287,14 +272,14 @@ function chatEscape(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-// "2027 Round 3rd Pick (originally from Team (user)) -> Resulted in drafting: X (WR)" -> "2027 Rd 3 pick -> drafted X (WR)"
+// "2027 Round 3rd Pick (originally from Team (user)) -> Resulted in drafting: X (WR)" -> "2027 Rd 3 pick (used on X, WR)"
 function shortTradeItem(label) {
     return String(label || '')
         .replace(/\s*\(originally from (?:[^()]|\([^()]*\))*\)/, '')
         .replace(/ Round (\d+)\w* Pick/i, ' Rd $1 pick')
-        .replace(/\s*-> Resulted in drafting:\s*/, ' -> drafted ')
-        .replace(/\s*-> pick removed\s*(?:\([^)]*\))?/i, ' -> pick removed')
-        .replace(/\s*-> pick unused\s*/i, ' -> pick unused');
+        .replace(/\s*-> Resulted in drafting:\s*(.+?)(?: \(([^()]*)\))?$/, (_, name, pos) => ` (used on ${name}${pos ? `, ${pos}` : ''})`)
+        .replace(/\s*-> pick removed\s*(?:\([^)]*\))?/i, ' (removed)')
+        .replace(/\s*-> pick unused\s*/i, ' (never used)');
 }
 
 // "2027 Mid Round 1" -> { yr: 2027, rd: 1 }
@@ -317,12 +302,6 @@ function tradeItemPlayerName(item) {
     return m ? m[1] : s;
 }
 
-// Letter grade from a side's share of the trade, scaled so an even split is 50% however many teams
-function tradeLetter(share, sides) {
-    const s = share * sides / 2;
-    return s >= 0.70 ? 'A+' : s >= 0.62 ? 'A' : s >= 0.55 ? 'B' : s >= 0.45 ? 'C' : s >= 0.38 ? 'D' : 'F';
-}
-
 // Draft years of a picks-only trade (every item on every side is a pick), else null
 function pickOnlyYears(breakdown) {
     const items = String(breakdown || '').split(' <---> ').flatMap(side => {
@@ -343,26 +322,8 @@ function draftRatioLetter(r, career = false) {
     return r >= aPlus ? 'A+' : r >= a ? 'A' : r >= b ? 'B' : r >= c ? 'C' : r >= d ? 'D' : 'F';
 }
 
-function draftGradeBadge(gr, title = '') {
-    const color = gr.startsWith('A') ? 'text-emerald-300 border-emerald-500/30 bg-emerald-500/10' : gr === 'B' ? 'text-sky-300 border-sky-500/30 bg-sky-500/10'
-        : gr === 'C' ? 'text-slate-300 border-slate-600 bg-slate-800' : gr === 'D' ? 'text-amber-300 border-amber-500/30 bg-amber-500/10' : 'text-rose-300 border-rose-500/30 bg-rose-500/10';
-    return `<span class="inline-block min-w-[2rem] text-center border rounded font-bold px-1 ${color}"${title ? ` title="${escHtml(title)}"` : ''}>${gr}</span>`;
-}
-
 function draftPickLabel(p) {
     return `${p.round}.${String(p.inRound).padStart(2, '0')}`;
-}
-
-function draftOwnerChips(d) {
-    const owners = Object.values(d.owners || {}).sort((a, b) => b.ratio - a.ratio);
-    if (!owners.length) return '';
-    return `<div class="flex flex-wrap gap-2">${owners.map(o => `<div class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs flex items-center gap-2">
-        ${draftGradeBadge(o.grade)}<span class="font-semibold text-slate-200">${escHtml(o.owner)}</span>
-        <span class="font-mono text-slate-400" title="What their picks produced vs what those slots should have">${o.ratio.toFixed(2)}×</span></div>`).join('')}</div>`;
-}
-
-function draftTitle(d) {
-    return `${d.season} ${escHtml(d.kind)} Draft`;
 }
 
 // One head-to-head series in numbers. games: oldest first, each { mine, theirs, margin, res: 'W' | 'L' | 'T' } from
@@ -465,6 +426,13 @@ function scoreModel(teamRow, leagueScores) {
     const mean = (own.mean * n + lgMean * k) / (n + k);
     const sd = Math.sqrt(((n > 1 ? own.sd ** 2 : lgSd ** 2) * n + lgSd ** 2 * k) / (n + k));
     return { mean, sd, se: sd / Math.sqrt(n + k) }; // se = uncertainty in the team's true average
+}
+
+// "Nov 20, 2026", from a saved date ("11/20/2026" or "2026-11-20") or a time
+const dayFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); // slow to set up, so only once
+function shortDate(d) {
+    const day = new Date(/^\d{4}-\d\d-\d\d$/.test(d) ? `${d}T12:00:00` : d); // noon: a bare date would count as midnight in London
+    return Number.isNaN(day.getTime()) ? String(d ?? '') : dayFormat.format(day);
 }
 
 function fmtRecord(r) {
@@ -699,7 +667,7 @@ function rookieDraftOrder(order, fin, rule) {
 }
 
 function pct(p) {
-    if (p === null || p === undefined) return '—';
+    if (p === null || p === undefined) return '–';
     if (p >= 0.9995) return '100%';
     if (p > 0 && p < 0.005) return '<1%';
     if (p < 1 && p > 0.995) return '>99%';
@@ -714,3 +682,7 @@ function ordinalSuffix(n) {
 // Small formatting/sort helpers (moved from app.js)
 const pct1 = x => `${(x * 100).toFixed(1)}%`;
 const seasonSort = (a, b) => b - a;
+// "Kronik's", "jarvisevans'"
+const possessive = name => `${name}${/s$/i.test(name) ? "'" : "'s"}`;
+// 1 trade, 2 trades. many: for words that don't just take an s ("finishes")
+const plural = (n, word, many = `${word}s`) => `${n.toLocaleString()} ${n === 1 ? word : many}`;

@@ -1,15 +1,11 @@
-// tabs/draft-history.js: Draft History tab: draft grades, draft skill, rookie pick hit rates (owns draftGradeCache, marketTopCache, hitRateCache; initApp in app.js resets them).
+// tabs/draft-history.js: the Draft History page: every draft with a grade for each pick and manager, the best drafters, and how
+// often rookie picks turn into starters (owns draftGradeCache, marketTopCache, hitRateCache; initApp in app.js resets them).
 // Classic script, loaded after utils.js and before app.js (see index.html). Top-level code here only
 // declares functions/state; calls into app.js functions happen at runtime, after every script has loaded.
 
-// --- DRAFT HISTORY & GRADES ---
-// DRAFT_GRADE_YEARS: moved to config.js
-// DRAFT_POINTS_WEIGHT: moved to config.js
-// DRAFT_GRADE_SHRINK: moved to config.js
-// DRAFT_SCORE_CAP: moved to config.js
-// DRAFT_UNGRADED_POS: moved to config.js
+// --- GRADES ---
 let draftGradeCache = null;
-let draftMode = 'league';
+let draftMode = 'league'; // or 'owner': one manager's drafts
 
 // Per league: normalized player name -> { season: points } from every lineup (whoever rostered him,
 // starters and bench), and the share of each season with lineup history (0-1)
@@ -39,11 +35,6 @@ function marketTopMean(league, n) {
     return (marketTopCache[key] = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0);
 }
 
-// draftPickLetter: moved to utils.js
-// draftRatioLetter: moved to utils.js
-// DRAFT_SKILL_MIN_DRAFTS: moved to config.js
-// draftGradeBadge: moved to utils.js
-
 // Owner totals for a list of graded picks: { owner: { picks, score, expected, ratio, grade } }
 function draftOwnerTotals(picks, career = false) {
     const out = {};
@@ -61,7 +52,8 @@ function draftOwnerTotals(picks, career = false) {
 }
 
 // Every draft in every league, each pick scored against what its slot usually returns:
-// [{ league, season, kind, base, redraft, elapsed, provisional, reason, picks: [...], owners: {...} }]
+// [{ league, season, kind, base, redraft, elapsed, provisional, reason, meanPts, meanVal, pointsWeight, picks: [...], owners: {...} }]
+// reason: why it isn't graded. meanPts, meanVal: an average pick of the first 4 rounds, which counts as 1.00
 function buildDraftGrades() {
     if (draftGradeCache) return draftGradeCache;
     const latest = parseInt(latestSeason(), 10) || new Date().getFullYear();
@@ -111,7 +103,8 @@ function buildDraftGrades() {
             const top = pool.filter(p => p.slot <= teams * 4);
             const meanPts = top.reduce((a, p) => a + p.pts, 0) / (top.length || 1);
             const meanVal = top.reduce((a, p) => a + p.value, 0) / (top.length || 1);
-            if (!d.reason && !meanPts && !meanVal) d.reason = elapsed ? 'Nobody from this draft has scored yet' : 'No lineup history for this season';
+            Object.assign(d, { meanPts, meanVal });
+            if (!d.reason && !meanPts && !meanVal) d.reason = elapsed ? 'nobody from this draft has scored yet' : season < latest ? 'no lineups were saved for that season' : 'no games have been played yet';
             if (!d.reason) {
                 // Points count fully once the window is played; until then today's value carries the grade.
                 // An old class whose players have mostly retired holds little value today, so value only
@@ -155,167 +148,270 @@ function buildDraftGrades() {
     return (draftGradeCache = drafts);
 }
 
+// --- THE DRAFTS ON THE PAGE ---
+
 function initDraftHistoryTab() {
     const drafts = buildDraftGrades();
-    const leagueSel = document.getElementById('drafts-league');
-    const ownerSel = document.getElementById('drafts-owner');
-    const leagues = [...new Set(drafts.map(d => d.league))];
-    leagueSel.innerHTML = leagues.map(l => `<option value="${escHtml(l)}">${escHtml(l)}</option>`).join('');
     const owners = [...new Set(drafts.flatMap(d => d.picks.map(p => p.owner)))].filter(Boolean).sort((a, b) => a.localeCompare(b));
-    ownerSel.innerHTML = owners.map(o => `<option value="${escHtml(o)}">${escHtml(o)}</option>`).join('');
-    if (owners.includes('Smokers Haven')) ownerSel.value = 'Smokers Haven';
+    document.getElementById('drafts-league').innerHTML = draftOptions(Object.keys(globalMasterData).filter(lg => drafts.some(d => d.league === lg)));
+    document.getElementById('drafts-owner').innerHTML = draftOptions(owners);
+    if (!pickOption('drafts-owner', chatStore('chatWho'))) pickOption('drafts-owner', 'Smokers Haven');
     renderDraftHistory();
     renderDraftSkill();
     initDraftHitRates();
 }
 
-function setDraftMode(mode) {
+// season: the one to open. Without it a league opens on its newest draft and a manager on every year
+function setDraftMode(mode, season = '') {
     draftMode = mode;
-    ['league', 'owner'].forEach(m => {
-        document.getElementById(`drafts-mode-${m}`).className = m === mode
-            ? 'px-3 py-1.5 rounded bg-accent text-white font-medium transition'
-            : 'px-3 py-1.5 rounded hover:bg-slate-800 text-slate-300 font-medium transition';
-    });
-    document.getElementById('drafts-league').classList.toggle('hidden', mode !== 'league');
-    document.getElementById('drafts-owner').classList.toggle('hidden', mode !== 'owner');
+    pickSegment('drafts-mode', mode);
+    ['league', 'owner'].forEach(m => document.getElementById(`drafts-${m}`).closest('.field').classList.toggle('hidden', m !== mode));
+    document.getElementById('drafts-season').innerHTML = season ? draftOptions([season]) : '';
     renderDraftHistory();
 }
 
-// draftPickLabel: moved to utils.js
-
-function draftStatusNote(d) {
-    if (d.reason) return `<span class="text-xs text-slate-400 border border-slate-700 rounded px-2 py-0.5">Not graded: ${escHtml(d.reason)}</span>`;
-    if (!d.provisional) return `<span class="text-xs text-emerald-300 border border-emerald-500/30 rounded px-2 py-0.5">Final grade</span>`;
-    const pct = Math.round(d.elapsed * 100);
-    return `<span class="text-xs text-amber-300 border border-amber-500/30 rounded px-2 py-0.5" title="Points count for more each season until the ${d.redraft ? 'season ends' : `rookies' first ${DRAFT_GRADE_YEARS} seasons are played`}">⏳ Early grade (${pct}% of the ${d.redraft ? 'season' : `${DRAFT_GRADE_YEARS}-year window`} played)</span>`;
+function openDraftBoard(league, season) {
+    pickOption('drafts-league', league);
+    setDraftMode('league', season);
+    window.scrollTo(0, 0);
 }
 
-// One draft's picks as a table; `owner` limits it to that manager's picks
-function draftPicksTable(d, owner = null) {
-    const picks = owner ? d.picks.filter(p => p.owner === owner) : d.picks;
-    const ptsHead = d.redraft ? 'Season Pts' : `Pts (first ${DRAFT_GRADE_YEARS} yrs)`;
-    const body = picks.map(p => {
-        const tip = p.graded ? `Produced ${p.score.toFixed(2)} vs ${p.expected.toFixed(2)} expected from pick ${p.slot} (1.00 = this draft's average pick)` : '';
-        return `<tr class="hover:bg-slate-800/40 transition">
-                    <td class="p-3 font-mono text-slate-400">${draftPickLabel(p)}${p.price != null ? ` <span class="text-slate-500">$${p.price}</span>` : ''}</td>
-                    ${owner ? '' : `<td class="p-3 font-semibold text-accent">${escHtml(p.owner)}${p.via ? ` <span class="text-xs text-slate-500">via ${escHtml(p.via)}</span>` : ''}</td>`}
-                    <td class="p-3 font-semibold text-slate-100">${escHtml(p.name)} <span class="text-xs text-slate-500">${escHtml(p.pos)}</span>${owner && p.via ? ` <span class="text-xs text-slate-500">(pick via ${escHtml(p.via)})</span>` : ''}${p.keeper ? ' <span class="text-xs text-slate-500">(keeper)</span>' : ''}</td>
-                    <td class="p-3 font-mono">${Math.round(p.pts).toLocaleString()}</td>
-                    ${d.redraft ? '' : `<td class="p-3 font-mono">${Math.round(p.value).toLocaleString()}</td>`}
-                    <td class="p-3 font-mono text-xs text-slate-400">${p.graded ? `${p.score.toFixed(2)} <span class="text-slate-600">/</span> ${p.expected.toFixed(2)}` : '—'}</td>
-                    <td class="p-3">${p.graded ? draftGradeBadge(p.grade, tip) : '<span class="text-slate-600">—</span>'}</td>
-                </tr>`;
-    }).join('');
-    return `<div class="overflow-x-auto"><table class="w-full text-left border-collapse text-sm">
-                <thead class="bg-slate-900 text-slate-400 border-b border-slate-700 text-xs uppercase"><tr>
-                    <th class="p-3">Pick</th>${owner ? '' : '<th class="p-3">Manager</th>'}<th class="p-3">Player</th><th class="p-3">${ptsHead}</th>
-                    ${d.redraft ? '' : '<th class="p-3">Value Today</th>'}<th class="p-3">Produced / Expected</th><th class="p-3">Grade</th>
-                </tr></thead><tbody class="divide-y divide-slate-800">${body}</tbody></table></div>`;
-}
-
-// draftOwnerChips: moved to utils.js
-
-// draftTitle: moved to utils.js
-
-function syncDraftSeasonOptions(seasons) {
-    const sel = document.getElementById('drafts-season');
-    const prev = sel.value;
-    const opts = draftMode === 'owner' ? ['ALL', ...seasons] : seasons;
-    sel.innerHTML = opts.map(s => `<option value="${s}">${s === 'ALL' ? 'All years' : s}</option>`).join('');
-    sel.value = opts.map(String).includes(prev) ? prev : String(seasons[0] ?? '');
-    return sel.value;
+function openManagerDrafts(owner) {
+    pickOption('drafts-owner', owner);
+    setDraftMode('owner');
+    window.scrollTo(0, 0);
 }
 
 function renderDraftHistory() {
-    const drafts = buildDraftGrades();
-    const view = document.getElementById('drafts-view');
-    if (!drafts.length) {
-        view.innerHTML = `<div class="bg-cardbg border border-slate-700 rounded-xl p-6 text-sm text-slate-400">No draft boards saved yet. They are filled in by the next Auto-Sync run.</div>`;
-        return;
-    }
-    if (draftMode === 'league') {
-        const league = document.getElementById('drafts-league').value;
-        const seasons = [...new Set(drafts.filter(d => d.league === league).map(d => d.season))];
-        const season = parseInt(syncDraftSeasonOptions(seasons), 10);
-        const list = drafts.filter(d => d.league === league && d.season === season);
-        view.innerHTML = list.map(d => `<div class="bg-cardbg border border-slate-700 rounded-xl overflow-hidden shadow-sm">
-                    <div class="p-4 border-b border-slate-800 space-y-3">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <h3 class="text-lg font-bold">${draftTitle(d)} <span class="text-slate-400 text-sm font-normal">· ${escHtml(d.league)} · ${d.picks.length} picks</span></h3>
-                            ${draftStatusNote(d)}
-                        </div>
-                        ${draftOwnerChips(d)}
-                    </div>
-                    ${draftPicksTable(d)}
-                </div>`).join('') || '<p class="text-slate-400 text-sm">No drafts saved for this league and year.</p>';
-        return;
-    }
-    const owner = document.getElementById('drafts-owner').value;
-    const mine = drafts.filter(d => d.picks.some(p => p.owner === owner));
-    const seasons = [...new Set(mine.map(d => d.season))];
-    const season = syncDraftSeasonOptions(seasons);
-    const list = mine.filter(d => season === 'ALL' || d.season === parseInt(season, 10));
-    const all = draftOwnerTotals(list.filter(d => !d.reason).flatMap(d => d.picks.filter(p => p.owner === owner)), list.length >= DRAFT_SKILL_MIN_DRAFTS)[owner];
-    const summary = all ? `<div class="bg-slate-900 border border-slate-700 rounded-xl p-4 flex flex-wrap items-center gap-3 text-sm">
-                    ${draftGradeBadge(all.grade)}<span class="font-semibold text-slate-200">${escHtml(owner)} ${season === 'ALL' ? 'across every draft' : `in ${season}`}</span>
-                    <span class="text-slate-400">${list.length} draft${list.length === 1 ? '' : 's'} · ${all.picks.length} graded picks · produced <span class="font-mono text-slate-200">${all.ratio.toFixed(2)}×</span> what those slots should have</span>
-                </div>` : '';
-    view.innerHTML = summary + (list.map(d => {
-        const o = (d.owners || {})[owner];
-        return `<div class="bg-cardbg border border-slate-700 rounded-xl overflow-hidden shadow-sm">
-                    <div class="p-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
-                        <h3 class="text-lg font-bold">${o ? draftGradeBadge(o.grade) + ' ' : ''}${escHtml(d.league)} <span class="text-slate-400 text-sm font-normal">· ${draftTitle(d)}${o ? ` · ${o.ratio.toFixed(2)}× expected` : ''}</span></h3>
-                        ${draftStatusNote(d)}
-                    </div>
-                    ${draftPicksTable(d, owner)}
-                </div>`;
-    }).join('') || '<p class="text-slate-400 text-sm">No drafts for this manager in that year.</p>');
+    const drafts = buildDraftGrades(), view = document.getElementById('drafts-view');
+    const who = document.getElementById(`drafts-${draftMode}`).value;
+    const mine = drafts.filter(d => draftMode === 'league' ? d.league === who : d.picks.some(p => p.owner === who));
+    const seasons = [...new Set(mine.map(d => String(d.season)))], sel = document.getElementById('drafts-season'), was = sel.value;
+    sel.innerHTML = (draftMode === 'owner' ? '<option value="">All years</option>' : '') + draftOptions(seasons);
+    pickOption('drafts-season', was);
+    const list = mine.filter(d => !sel.value || String(d.season) === sel.value);
+    view.innerHTML = !list.length ? emptyNote('No drafts yet.') : draftMode === 'league' ? list.map(draftBoardHtml).join('') : managerDraftsHtml(who, list);
 }
+
+const draftOptions = list => list.map(x => `<option value="${escHtml(x)}">${escHtml(x)}</option>`).join('');
+const draftName = d => escHtml(`${d.season} ${d.redraft ? '' : `${d.kind.toLowerCase()} `}draft`);
+const draftOf = p => buildDraftGrades().find(d => d.league === p.league && d.season === p.season && d.kind === p.kind);
+const draftGradeTag = grade => `<span class="tag w-9 justify-center px-0 ${/[AB]/.test(grade) ? 'tag-good' : /[DF]/.test(grade) ? 'tag-bad' : ''}">${grade}</span>`;
+const vsExpected = ratio => `${plusMinus(Math.round(ratio * 100) - 100)}%`;
+const pickAndPlayer = p => `${escHtml(p.name)}, ${p.season} ${draftPickLabel(p)}`;
+
+// How settled the grades of a draft are: a label, and a sentence when there is more to say
+function draftStatus(d) {
+    if (d.reason) return ['Not graded', `${d.reason[0].toUpperCase()}${d.reason.slice(1)}.`];
+    if (!d.provisional) return ['Final grades', ''];
+    if (d.redraft) return ['Early grades', 'The season isn\'t over, so grades can still change.'];
+    const played = Math.round(d.elapsed * DRAFT_GRADE_YEARS * 1000) / 1000;
+    const now = !played ? 'none have been played yet' : Number.isInteger(played) ? `${played} ${played === 1 ? 'is' : 'are'} in the books` : `this is the ${ordinalSuffix(Math.ceil(played))}`;
+    return ['Early grades', `${d.base === 'Startup' ? 'Startup picks' : 'Rookies'} are judged on their first ${DRAFT_GRADE_YEARS} seasons, and ${now}.`];
+}
+
+const gradeTile = (label, grade, value, note) => statTile(`<span class="flex items-center justify-between gap-2">${label}${draftGradeTag(grade)}</span>`, value, note);
+
+// The best and the worst of some graded picks, as two tiles. note: what to say about a pick
+function draftBestWorst(picks, note) {
+    const sorted = [...picks].sort((a, b) => b.diff - a.diff), best = sorted[0], worst = sorted[sorted.length - 1];
+    return gradeTile('Best pick', best.grade, escHtml(best.name), note(best))
+        + (/[DF]/.test(worst.grade) ? gradeTile('Biggest miss', worst.grade, escHtml(worst.name), note(worst)) : statTile('Biggest miss', 'None', 'No grade below a C'));
+}
+
+// One draft: its best and worst pick, a grade for each manager, and the picks round by round
+function draftBoardHtml(d, n) {
+    const [label, text] = draftStatus(d), rounds = [...new Set(d.picks.map(p => p.round))], graded = d.picks.filter(p => p.graded);
+    const managers = Object.values(d.owners).sort((a, b) => b.ratio - a.ratio), open = window.innerWidth < 640 ? 1 : 2;
+    return `
+        <section class="space-y-4">
+            <div>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1"><h2 class="section-title">${draftName(d)}</h2><span class="tag">${label}</span></div>
+                <p class="section-sub">${leagueLink(d.league, { cls: 'link' })}, ${plural(rounds.length, 'round')}, ${plural(d.picks.length, 'pick')}. ${escHtml(text)}</p>
+            </div>
+            ${graded.length ? `<div class="grid grid-cols-2 gap-2 sm:gap-4">${draftBestWorst(graded, p => `${draftPickLabel(p)} by ${escHtml(p.owner)}`)}</div>` : ''}
+            <div class="grid grid-cols-1 items-start gap-4 ${managers.length ? 'lg:grid-cols-[minmax(0,1fr)_19rem]' : ''}">
+                ${managers.length ? `
+                <div class="card overflow-hidden lg:order-last">
+                    <h3 class="card-title border-b border-line px-4 py-3">Grades by manager</h3>
+                    ${dataTable({
+                        id: `draft-managers-${n}`, rows: managers, rank: true, first: window.innerWidth < 1024 ? 3 : 0, noun: 'managers', detail: managerPicksHtml, cols: [
+                            { label: 'Manager', asc: true, value: o => o.owner, html: o => `${managerLink(o.owner)}<span class="note block">${vsExpected(o.ratio)} vs expected</span>` },
+                            { label: 'Grade', num: true, value: o => o.ratio, html: o => draftGradeTag(o.grade) }
+                        ]
+                    })}
+                </div>` : ''}
+                <div class="space-y-3">
+                    ${rounds.map((round, i) => draftRoundHtml(d, d.picks.filter(p => p.round === round), i < open, `draft-round-${n}-${round}`)).join('')}
+                    ${rounds.length > open ? '<button type="button" onclick="toggleDraftRounds(this)" class="btn btn-sm">Open all rounds</button>' : ''}
+                </div>
+            </div>
+        </section>`;
+}
+
+function draftRoundHtml(d, picks, open, id) {
+    const graded = picks.filter(p => p.graded), best = graded.sort((a, b) => b.diff - a.diff)[0];
+    return `
+        <details class="expander overflow-hidden"${open ? ' open' : ''}>
+            <summary><span class="shrink-0">Round ${picks[0].round}</span>${best ? `<span class="note min-w-0 truncate font-normal">Best: ${escHtml(best.name)}</span>` : ''}</summary>
+            <div class="border-t border-line">${draftPicksTable(id, d, picks)}</div>
+        </details>`;
+}
+
+function toggleDraftRounds(btn) {
+    const rounds = [...btn.parentElement.querySelectorAll('details')], open = rounds.some(r => !r.open);
+    rounds.forEach(r => { r.open = open; });
+    btn.textContent = open ? 'Close all rounds' : 'Open all rounds';
+}
+
+// Picks of one draft, a row each. byManager: they are all one manager's, so their name is left out.
+// min-w-32 is room for the longest name so far, so that only a longer one is ever split
+function draftPicksTable(id, d, picks, { byManager = false } = {}) {
+    const via = p => p.via ? `<span class="note block">via ${escHtml(p.via)}</span>` : '';
+    return dataTable({
+        id, rows: picks, sorted: 0, detail: p => draftPickHtml(p, d), cols: [
+            { label: 'Pick', asc: true, value: p => p.pick, html: p => `<span class="tabular-nums text-slate-300">${draftPickLabel(p)}</span>${p.price === null ? '' : `<span class="note block">$${p.price}</span>`}` },
+            { label: 'Player', asc: true, value: p => p.name, html: p => `<span class="font-semibold text-white">${escHtml(p.name)}</span> <span class="text-xs text-slate-400">${escHtml(p.pos)}${p.keeper ? ', keeper' : ''}</span>
+                ${byManager ? via(p) : `<span class="note block [overflow-wrap:anywhere] sm:hidden">${escHtml(p.owner)}${p.via ? ` via ${escHtml(p.via)}` : ''}</span>`}` },
+            !byManager && { label: 'Manager', from: 'sm', fold: false, asc: true, value: p => p.owner, html: p => `<div class="min-w-32 [overflow-wrap:anywhere]">${managerLink(p.owner)}${via(p)}</div>` },
+            { label: 'Points', full: d.redraft ? `Points in ${d.season}` : `Points in the first ${DRAFT_GRADE_YEARS} seasons`, from: 'md', fold: false, num: true, value: p => p.pts, html: p => Math.round(p.pts).toLocaleString() },
+            !d.redraft && { label: 'Trade value', from: 'md', fold: false, num: true, value: p => p.value, html: p => Math.round(p.value).toLocaleString() },
+            !d.reason && { label: 'Grade', num: true, value: p => p.graded ? p.diff : null, html: p => p.graded ? draftGradeTag(p.grade) : '–' }
+        ].filter(Boolean)
+    });
+}
+
+// An opened pick: what the player returned next to an average early pick and to what was expected, and where the pick came from
+function draftPickHtml(p, d) {
+    const num = x => Math.round(x).toLocaleString(), rounds = Math.min(4, Math.max(...d.picks.map(x => x.round)));
+    const rows = [
+        [d.redraft ? `Points in ${d.season}` : d.provisional ? 'Points so far' : `Points in ${DRAFT_GRADE_YEARS} seasons`, num(p.pts), num(d.meanPts)],
+        !d.redraft && ['Trade value now', num(p.value), num(d.meanVal)],
+        p.graded && ['Return', p.score.toFixed(2), '1.00'], p.graded && ['Expected return', p.expected.toFixed(2), '']
+    ].filter(Boolean);
+    return `
+        <div class="grid grid-cols-1 items-start gap-x-6 gap-y-3 lg:grid-cols-2">
+            <div class="well overflow-hidden"><table class="dt">
+                ${p.graded ? `<thead><tr><th></th><th class="num">This pick</th><th class="num"><span class="inline-block max-w-[6rem] whitespace-normal">Average pick, rounds 1 to ${rounds}</span></th></tr></thead>` : ''}
+                <tbody>${rows.map(([label, mine, average]) => `<tr><td class="text-slate-400">${label}</td><td class="num font-semibold text-white">${mine}</td>${p.graded ? `<td class="num">${average}</td>` : ''}</tr>`).join('')}</tbody>
+            </table></div>
+            <div class="space-y-2 text-sm text-slate-300">
+                <p>${draftGradeReason(p, d)}</p>
+                <p>Picked by ${managerLink(p.owner)}${p.via ? ` with ${escHtml(possessive(p.via))} pick. ${pickTradeHtml(d.league, d.season, p.round, p.via, p.owner)}` : ''}</p>
+                <p>${playerLink(p.name, { label: `Every team ${escHtml(p.name)} has been on`, cls: 'link text-left' })}</p>
+            </div>
+        </div>`;
+}
+
+function draftGradeReason(p, d) {
+    if (!p.graded) return p.keeper ? 'Keepers aren\'t graded.' : d.reason ? 'This draft isn\'t graded.' : 'Kickers and defenses aren\'t graded.';
+    const off = Math.abs(p.diff).toFixed(2), w = Math.round(d.pointsWeight * 100);
+    const capped = Math.max(d.meanPts && p.pts / d.meanPts, d.meanVal && p.value / d.meanVal) > DRAFT_SCORE_CAP;
+    return [
+        `The return is ${off === '0.00' ? 'exactly what was expected' : `${off} ${p.diff > 0 ? 'more' : 'less'} than expected`}, which makes it ${/^[AF]/.test(p.grade) ? 'an' : 'a'} ${p.grade}.`,
+        !d.redraft && (w === 100 ? 'By now, only the points count.' : `Points count for ${w}% of it${d.provisional ? ' so far' : ''}, trade value for ${100 - w}%.`),
+        capped && `A player can count for at most ${DRAFT_SCORE_CAP} average picks.`
+    ].filter(Boolean).join(' ');
+}
+
+// One manager's picks in a draft with their grades, short enough for a narrow column
+const managerPicksHtml = o => `
+    ${draftPickList(o.picks)}
+    <button type="button" data-owner="${escHtml(o.owner)}" onclick="openManagerDrafts(this.dataset.owner)" class="btn btn-sm mt-3">All their drafts</button>`;
+const draftPickList = (picks, where = false) => `<ul class="well divided">${picks.map(p => `
+    <li class="flex items-center gap-2 px-3 py-2">
+        <span class="w-9 shrink-0 tabular-nums text-slate-400">${draftPickLabel(p)}</span>
+        <span class="min-w-0 flex-1 break-words">${playerLink(p.name)} <span class="text-xs text-slate-400">${escHtml(p.pos)}</span>${where ? `<span class="note block">${p.season}, ${escHtml(p.league)}</span>` : ''}</span>
+        ${draftGradeTag(p.grade)}
+    </li>`).join('')}</ul>`;
+
+// Every draft of one manager, or those of one year
+function managerDraftsHtml(owner, drafts) {
+    const rows = drafts.map(d => ({ d, picks: d.picks.filter(p => p.owner === owner), total: d.owners[owner] }));
+    const graded = rows.flatMap(r => r.picks.filter(p => p.graded)), all = draftOwnerTotals(graded, drafts.length >= DRAFT_SKILL_MIN_DRAFTS)[owner];
+    return `
+        <section class="space-y-4">
+            <div>
+                <h2 class="section-title">${managerLink(owner, { cls: 'text-left hover:text-accent' })}</h2>
+                <p class="section-sub">${plural(drafts.length, 'draft')} and ${plural(rows.reduce((n, r) => n + r.picks.length, 0), 'pick')}. Open a draft to see them.</p>
+            </div>
+            ${all ? `<div class="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-4">
+                <div class="col-span-2 sm:col-span-1">${gradeTile('All together', all.grade, vsExpected(all.ratio), `vs expected, from ${plural(all.picks.length, 'graded pick')}`)}</div>
+                ${draftBestWorst(graded, p => `${p.season} ${draftPickLabel(p)}, ${escHtml(p.league)}`)}
+            </div>` : ''}
+            <div class="card overflow-hidden">${dataTable({
+                id: 'manager-drafts', rows, first: 12, noun: 'drafts', sorted: 0, detail: (r, i) => `
+                    <p class="note mb-2">${draftStatus(r.d).map(escHtml).join('. ')}</p>
+                    <div class="well overflow-hidden">${draftPicksTable(`manager-draft-${i}`, r.d, r.picks, { byManager: true })}</div>
+                    <button type="button" data-league="${escHtml(r.d.league)}" onclick="openDraftBoard(this.dataset.league, ${r.d.season})" class="btn btn-sm mt-3">See the whole draft</button>`,
+                cols: [
+                    { label: 'Draft', value: r => r.d.season, html: r => `<span class="font-semibold text-white">${draftName(r.d)}</span><span class="note block">${escHtml(r.d.league)}</span>` },
+                    { label: 'Picks', from: 'sm', fold: false, num: true, value: r => r.picks.length, html: r => String(r.picks.length) },
+                    { label: 'vs expected', num: true, value: r => r.total ? r.total.ratio : null, html: r => r.total ? vsExpected(r.total.ratio) : '–' },
+                    { label: 'Grade', num: true, value: r => r.total ? r.total.ratio : null, html: r => r.total ? draftGradeTag(r.total.grade) : '–' }
+                ]
+            })}</div>
+        </section>`;
+}
+
+// --- THE BEST DRAFTERS, AND THE BIGGEST STEALS AND BUSTS ---
 
 function renderDraftSkill() {
     const kind = document.getElementById('drafts-skill-kind').value;
-    const drafts = buildDraftGrades().filter(d => !d.reason && (kind === 'ALL' || d.base === kind));
-    const picks = drafts.flatMap(d => d.picks.filter(p => p.graded));
-    const totals = Object.values(draftOwnerTotals(picks, true));
-    totals.forEach(t => {
-        t.drafts = new Set(t.picks.map(p => `${p.league}||${p.season}||${p.kind}`)).size;
-        t.ranked = t.drafts >= DRAFT_SKILL_MIN_DRAFTS;
-        t.best = t.picks.reduce((a, p) => (!a || p.diff > a.diff ? p : a), null);
-        t.worst = t.picks.reduce((a, p) => (!a || p.diff < a.diff ? p : a), null);
-        t.hits = t.picks.filter(p => p.grade.startsWith('A')).length;
-    });
-    totals.sort((a, b) => (b.ranked - a.ranked) || b.ratio - a.ratio);
-    const out = document.getElementById('drafts-skill');
-    if (!totals.length) { out.innerHTML = '<p class="text-slate-400 text-sm">No graded drafts yet.</p>'; return; }
-    const pickText = p => `${escHtml(p.name)} <span class="text-slate-500">(${p.season} ${draftPickLabel(p)}, ${escHtml(p.league)})</span>`;
-    const rows = totals.map((t, i) => `<tr class="hover:bg-slate-800/40 transition${t.ranked ? '' : ' opacity-60'}"${t.ranked ? '' : ` title="Fewer than ${DRAFT_SKILL_MIN_DRAFTS} graded drafts: not ranked"`}>
-                    <td class="p-3 text-slate-500 font-mono">${t.ranked ? i + 1 : '—'}</td>
-                    <td class="p-3 font-bold text-accent">${escHtml(t.owner)}</td>
-                    <td class="p-3">${draftGradeBadge(t.grade)}</td>
-                    <td class="p-3 font-mono">${t.ratio.toFixed(2)}×</td>
-                    <td class="p-3 text-xs text-slate-300">${t.drafts} drafts · ${t.picks.length} picks · ${t.hits} A-grade hits</td>
-                    <td class="p-3 text-xs text-emerald-300">${t.best ? pickText(t.best) : '—'}</td>
-                    <td class="p-3 text-xs text-rose-300">${t.worst && t.worst.diff < -0.35 ? pickText(t.worst) : '—'}</td>
-                </tr>`).join('');
-    // Steals and busts from final grades only: early grades still move a lot
-    const ranked = picks.filter(p => !p.provisional).sort((a, b) => b.diff - a.diff);
-    const list = (arr, cls) => arr.map(p => `<li class="flex justify-between gap-3"><span>${draftGradeBadge(p.grade)} <span class="font-semibold text-slate-100">${escHtml(p.name)}</span> <span class="text-slate-500">${p.season} ${draftPickLabel(p)} · ${escHtml(p.owner)} · ${escHtml(p.league)}</span></span><span class="font-mono ${cls}">${p.diff >= 0 ? '+' : ''}${p.diff.toFixed(2)}</span></li>`).join('');
-    out.innerHTML = `<div class="bg-cardbg border border-slate-700 rounded-xl overflow-hidden shadow-sm"><div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse text-sm">
-                    <thead class="bg-slate-900 text-slate-400 border-b border-slate-700 text-xs uppercase"><tr>
-                        <th class="p-3">#</th><th class="p-3">Manager</th><th class="p-3">Grade</th><th class="p-3">Produced vs Expected</th>
-                        <th class="p-3">Volume</th><th class="p-3">Best Pick</th><th class="p-3">Biggest Bust</th>
-                    </tr></thead><tbody class="divide-y divide-slate-800">${rows}</tbody></table></div></div>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                    <div class="bg-cardbg border border-slate-700 rounded-xl p-4"><h4 class="font-bold text-emerald-300 mb-2">💎 Biggest Steals <span class="text-slate-500 font-normal">(final grades)</span></h4><ul class="space-y-1.5">${list(ranked.slice(0, 8), 'text-emerald-300')}</ul></div>
-                    <div class="bg-cardbg border border-slate-700 rounded-xl p-4"><h4 class="font-bold text-rose-300 mb-2">💀 Biggest Busts <span class="text-slate-500 font-normal">(final grades)</span></h4><ul class="space-y-1.5">${list(ranked.slice(-8).reverse(), 'text-rose-300')}</ul></div>
-                </div>`;
+    const picks = buildDraftGrades().filter(d => kind === 'ALL' || d.base === kind).flatMap(d => d.picks.filter(p => p.graded));
+    const totals = Object.values(draftOwnerTotals(picks, true)).map(t => ({
+        ...t, drafts: new Set(t.picks.map(p => `${p.league}|${p.season}|${p.kind}`)).size, sorted: [...t.picks].sort((a, b) => b.diff - a.diff)
+    })).sort((a, b) => b.ratio - a.ratio);
+    const ranked = totals.filter(t => t.drafts >= DRAFT_SKILL_MIN_DRAFTS), others = totals.filter(t => t.drafts < DRAFT_SKILL_MIN_DRAFTS);
+    document.getElementById('drafts-skill-tables').innerHTML = totals.length ? `
+        ${ranked.length ? `<div class="card overflow-hidden">${draftersTable('drafters', ranked, true)}</div>` : ''}
+        ${others.length ? `<details class="expander overflow-hidden"><summary>Fewer than ${DRAFT_SKILL_MIN_DRAFTS} drafts, not ranked</summary><div class="border-t border-line">${draftersTable('drafters-new', others, false)}</div></details>` : ''}`
+        : emptyNote('No graded drafts yet.');
+
+    // From final grades only: early ones still move a lot
+    const final = picks.filter(p => !p.provisional).sort((a, b) => b.diff - a.diff);
+    document.getElementById('drafts-steals').innerHTML = !final.length ? '' : [['Biggest steals', final.slice(0, 8)], ['Biggest busts', final.slice(-8).reverse()]].map(([title, rows]) => `
+        <div class="card overflow-hidden">
+            <h3 class="card-title border-b border-line px-4 py-3">${title}</h3>
+            ${dataTable({
+                id: title, rows, first: 5, noun: 'picks', detail: p => draftPickHtml(p, draftOf(p)), cols: [
+                    { label: 'Pick', html: p => `<span class="font-semibold text-white">${escHtml(p.name)}</span> <span class="text-xs text-slate-400">${escHtml(p.pos)}</span><span class="note block">${p.season} ${draftPickLabel(p)} by ${escHtml(p.owner)}, ${escHtml(p.league)}</span>` },
+                    { label: 'vs expected', num: true, html: p => plusMinus(p.diff, 2) }
+                ]
+            })}
+        </div>`).join('') + '<p class="note lg:col-span-2">1.00 is what an average pick of the first 4 rounds returns. Only drafts with final grades count here.</p>';
 }
 
-// --- DRAFT HISTORY: ROOKIE PICK HIT RATES ---
-// HIT_STARTS, MISS_STARTS: moved to config.js
-// HIT_BUCKETS: moved to config.js
+// rows: draftOwnerTotals plus drafts (how many) and sorted (the picks, best first)
+function draftersTable(id, rows, rank) {
+    const best = t => t.sorted[0], worst = t => t.sorted[t.sorted.length - 1];
+    const ends = t => { // up to 3 of the best and the worst, none in both
+        const top = t.sorted.slice(0, Math.min(3, Math.ceil(t.sorted.length / 2)));
+        return [['Best picks', top], ['Worst picks', t.sorted.slice(Math.max(top.length, t.sorted.length - 3)).reverse()]].filter(([, picks]) => picks.length);
+    };
+    return dataTable({
+        id, rows, rank, first: 10, noun: 'managers', sorted: 6, detail: t => `
+            <div class="grid grid-cols-1 gap-3 pt-2 md:grid-cols-2">
+                ${ends(t).map(([title, picks]) => `<div><p class="eyebrow mb-1.5">${title}</p>${draftPickList(picks, true)}</div>`).join('')}
+            </div>
+            <button type="button" data-owner="${escHtml(t.owner)}" onclick="openManagerDrafts(this.dataset.owner)" class="btn btn-sm mt-3">All their drafts</button>`,
+        cols: [
+            { label: 'Manager', asc: true, value: t => t.owner, html: t => `${managerLink(t.owner)}<span class="note block sm:hidden">${vsExpected(t.ratio)} vs expected</span>` },
+            { label: 'Drafts', from: 'sm', num: true, value: t => t.drafts, html: t => String(t.drafts) },
+            { label: 'Picks', full: 'Graded picks', from: 'sm', num: true, value: t => t.picks.length, html: t => String(t.picks.length) },
+            { label: 'A grades', full: 'Picks graded A or A+', from: 'md', num: true, value: t => t.picks.filter(p => p.grade[0] === 'A').length, html: t => String(t.picks.filter(p => p.grade[0] === 'A').length) },
+            { label: 'Best pick', from: 'lg', fold: false, html: t => pickAndPlayer(best(t)) },
+            { label: 'Biggest miss', from: 'lg', fold: false, html: t => /[DF]/.test(worst(t).grade) ? pickAndPlayer(worst(t)) : '–' },
+            { label: 'vs expected', from: 'sm', fold: false, num: true, value: t => t.ratio, html: t => vsExpected(t.ratio) },
+            { label: 'Grade', num: true, value: t => t.ratio, html: t => draftGradeTag(t.grade) }
+        ]
+    });
+}
+
+// --- HOW OFTEN ROOKIE PICKS TURN INTO STARTERS ---
 let hitRateCache = null;
+
+// Every graded-class rookie pick with its starts: [{ ...pick, starts, bestYear, hit, miss }] (HIT_STARTS and MISS_STARTS in config.js)
 function rookieHitPicks() {
     if (hitRateCache) return hitRateCache;
     const latest = parseInt(latestSeason(), 10) || new Date().getFullYear();
@@ -350,45 +446,51 @@ function rookieHitPicks() {
 }
 
 function initDraftHitRates() {
-    const sel = document.getElementById('drafts-hit-league');
-    if (!sel) return;
-    const leagues = [...new Set(rookieHitPicks().map(p => p.league))].sort((a, b) => a.localeCompare(b));
-    const prev = sel.value;
-    sel.innerHTML = '<option value="ALL">All leagues</option>' + leagues.map(l => `<option value="${escHtml(l)}">${escHtml(l)}</option>`).join('');
-    if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+    const sel = document.getElementById('drafts-hit-league'), was = sel.value;
+    const leagues = Object.keys(globalMasterData).filter(lg => rookieHitPicks().some(p => p.league === lg));
+    sel.innerHTML = `<option value="">All leagues</option>${draftOptions(leagues)}`;
+    pickOption('drafts-hit-league', was);
     renderDraftHitRates();
 }
 
 function renderDraftHitRates() {
-    const box = document.getElementById('drafts-hit-rates');
-    if (!box) return;
-    const league = document.getElementById('drafts-hit-league').value;
-    const picks = rookieHitPicks().filter(p => league === 'ALL' || p.league === league);
-    if (!picks.length) { box.innerHTML = '<p class="text-slate-400 text-sm">No finished rookie classes with lineup history yet.</p>'; return; }
-    const classes = [...new Set(picks.map(p => p.season))].sort((a, b) => a - b);
-    const pctTxt = (n, d) => d ? `${Math.round(n / d * 100)}%` : '—';
-    const bar = (n, d, color) => `<div class="mt-1 h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full ${color}" style="width:${d ? (n / d * 100).toFixed(1) : 0}%"></div></div>`;
-    const row = (label, list) => {
-        if (!list.length) return '';
-        const hits = list.filter(p => p.hit).length, misses = list.filter(p => p.miss).length;
-        const best = list.reduce((a, p) => (!a || p.starts > a.starts ? p : a), null);
-        return `
-                    <div class="py-2.5 border-b border-slate-800 last:border-0">
-                        <div class="flex items-baseline justify-between gap-3">
-                            <p class="font-bold text-white">${escHtml(label)} <span class="text-slate-500 font-normal text-xs">${list.length} pick${list.length === 1 ? '' : 's'}</span></p>
-                            <p class="shrink-0 text-sm"><span class="font-extrabold text-emerald-400">${pctTxt(hits, list.length)}</span> <span class="text-slate-500 text-xs">hit</span> <span class="font-bold text-rose-300 ml-2">${pctTxt(misses, list.length)}</span> <span class="text-slate-500 text-xs">miss</span></p>
-                        </div>
-                        ${bar(hits, list.length, 'bg-emerald-500')}
-                        <p class="text-[11px] text-slate-400 mt-1">${(list.reduce((a, p) => a + p.starts, 0) / list.length).toFixed(1)} starts per pick${best && best.starts ? ` · most starts: <span class="text-slate-200">${escHtml(best.name)}</span> (${best.season} ${draftPickLabel(best)}, ${escHtml(best.owner)}), ${best.starts}` : ''}</p>
-                    </div>`;
-    };
-    const bySlot = HIT_BUCKETS.map(b => row(b.label, picks.filter(b.test))).join('');
+    const league = document.getElementById('drafts-hit-league').value, box = document.getElementById('drafts-hit-tables');
+    const picks = rookieHitPicks().filter(p => !league || p.league === league);
+    if (!picks.length) { box.innerHTML = emptyNote('No rookie class has finished a season yet.'); return; }
+    const classes = picks.map(p => p.season), first = Math.min(...classes), last = Math.max(...classes), latest = Number(latestSeason());
     const early = picks.filter(p => p.round <= 2);
-    const byPos = ['QB', 'RB', 'WR', 'TE'].map(pos => row(pos, early.filter(p => p.pos === pos))).join('');
     box.innerHTML = `
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                    <div class="bg-cardbg border border-slate-700 rounded-xl p-4"><h4 class="font-bold text-slate-200 text-sm">By draft slot</h4>${bySlot}</div>
-                    <div class="bg-cardbg border border-slate-700 rounded-xl p-4"><h4 class="font-bold text-slate-200 text-sm">By position <span class="text-slate-500 font-normal text-xs">(rounds 1 and 2)</span></h4>${byPos || '<p class="text-xs text-slate-500 mt-2">No picks yet.</p>'}</div>
-                </div>
-                <p class="text-[11px] text-slate-500">Hit = started ${HIT_STARTS}+ games in one season in that league, for any team, within the first ${DRAFT_GRADE_YEARS} seasons. Miss = never started more than ${MISS_STARTS} games in any of them. Starts are counted over those ${DRAFT_GRADE_YEARS} seasons. ${picks.length} picks from the ${classes[0]}${classes.length > 1 ? `-${classes[classes.length - 1]}` : ''} rookie classes; newer classes can still turn misses into hits, and this season's class joins once the season is over. Kickers and defenses are left out.</p>`;
+        <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+            ${hitTableHtml('hits-slot', 'By draft slot', 'Slot', HIT_BUCKETS.map(b => ({ label: b.label.replace('-', ' to '), picks: picks.filter(b.test) })))}
+            ${hitTableHtml('hits-position', 'By position, rounds 1 and 2', 'Position', [['Quarterbacks', 'QB'], ['Running backs', 'RB'], ['Wide receivers', 'WR'], ['Tight ends', 'TE']].map(([label, pos]) => ({ label, picks: early.filter(p => p.pos === pos) })))}
+        </div>
+        <p class="note">${plural(picks.length, 'pick')} from the ${first === last ? `${first} rookie class` : `${first} to ${last} rookie classes`}, without kickers and defenses. Players from the last ${DRAFT_GRADE_YEARS - 1} classes can still turn into hits.${last < latest ? ` The ${latest} class joins once the season is over.` : ''}</p>`;
 }
+
+function hitTableHtml(id, title, label, groups) {
+    const share = (n, g) => n / g.picks.length, starts = g => g.picks.reduce((a, p) => a + p.starts, 0) / g.picks.length;
+    const hits = g => share(g.picks.filter(p => p.hit).length, g), misses = g => share(g.picks.filter(p => p.miss).length, g);
+    return `
+        <div class="card overflow-hidden">
+            <h3 class="card-title border-b border-line px-4 py-3">${title}</h3>
+            ${dataTable({
+                id, rows: groups.filter(g => g.picks.length), detail: g => hitPicksHtml(`${id}-${g.label}`, g.picks), cols: [
+                    { label, html: g => `<span class="font-semibold text-white">${escHtml(g.label)}</span><span class="note block">${plural(g.picks.length, 'pick')}</span>` },
+                    { label: 'Hits', num: true, value: hits, html: g => `<span class="font-semibold text-white">${pct(hits(g))}</span><span class="ml-auto mt-1 block w-14">${meter(hits(g))}</span>` },
+                    { label: 'Misses', num: true, value: misses, html: g => pct(misses(g)) },
+                    { label: 'Starts per pick', from: 'sm', num: true, value: starts, html: g => starts(g).toFixed(1) }
+                ]
+            })}
+        </div>`;
+}
+
+// The picks behind one row, most starts first
+const hitPicksHtml = (id, picks) => `<div class="pt-1">${moreList(id, [...picks].sort((a, b) => b.starts - a.starts), p => `
+    <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-3 py-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
+        <div class="min-w-0">
+            <p class="break-words">${playerLink(p.name)} <span class="text-xs text-slate-400">${escHtml(p.pos)}</span></p>
+            <p class="note break-words">${p.season} ${draftPickLabel(p)} by ${escHtml(p.owner)}, ${escHtml(p.league)}</p>
+        </div>
+        <span class="tag w-14 justify-center px-0 sm:order-last ${p.hit ? 'tag-good' : p.miss ? 'tag-bad' : ''}">${p.hit ? 'Hit' : p.miss ? 'Miss' : 'Neither'}</span>
+        <p class="note col-span-2 sm:col-span-1">${p.starts ? `${plural(p.starts, 'start')}, ${p.bestYear} in the best season` : 'Never started'}</p>
+    </div>`, { first: 8, noun: 'picks', cls: 'well divided' })}</div>`;

@@ -1,11 +1,9 @@
-// tabs/manager-badges.js: Managers tab: achievement badges (computeManagerBadges, owns badgeCache) and career timeline. computeManagerBadges is also used by the badge legend and H2H.
+// tabs/manager-badges.js: a manager's badges and career timeline, for their row on the Managers page and the details panel.
+// computeManagerBadges (owns badgeCache) is also used by the badge list and Head-to-Head.
 // Classic script, loaded after utils.js and before app.js (see index.html). Top-level code here only
 // declares functions/state; calls into app.js functions happen at runtime, after every script has loaded.
 
-// --- MANAGERS TAB: ACHIEVEMENT BADGES ---
-// BADGE_RULES: moved to config.js
-// BADGE_STYLES: moved to config.js
-
+// --- Badges (the rules are in config.js) ---
 let badgeCache = null;
 function computeManagerBadges() {
     const hub = buildHubData();
@@ -59,34 +57,49 @@ function computeManagerBadges() {
     return byOwner;
 }
 
+const BADGE_TAGS = { gold: 'tag-gold', good: '', shame: 'tag-bad' };
+
+// A badge that opens how it's earned and who has it (badge-legend.js). b: an earned badge, or a rule from BADGE_RULES
+const badgeButton = b => `<button type="button" onclick="openBadge(this.dataset.badge)" data-badge="${escHtml(b.name)}" class="tag ${BADGE_TAGS[b.kind]} h-9 px-2.5 text-[0.8125rem] hover:border-slate-500 hover:text-white">${b.icon} ${escHtml(b.name)}${b.label ? ` <b class="font-semibold">${escHtml(b.label)}</b>` : ''}</button>`;
+
 function managerBadgesHtml(owner) {
-    const badges = computeManagerBadges()[owner] || [];
-    if (!badges.length) return '';
-    return `<div class="flex flex-wrap gap-1.5">${badges.map(b => `
-                <span title="${escHtml(b.rule)}" class="border ${BADGE_STYLES[b.kind]} px-2 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap">${b.icon} ${escHtml(b.name)}${b.label ? ` <span class="opacity-75">${escHtml(b.label)}</span>` : ''}</span>`).join('')}</div>`;
+    const kinds = Object.keys(BADGE_TAGS), badges = [...(computeManagerBadges()[owner] || [])].sort((a, b) => kinds.indexOf(a.kind) - kinds.indexOf(b.kind));
+    return !badges.length ? '' : `
+        <div class="flex flex-wrap gap-2">${badges.map(badgeButton).join('')}</div>
+        <p class="note mt-2">Pick a badge for how it's earned and who has it.</p>`;
 }
 
-// "How badges are earned" list at the top of the Managers tab, with who holds each one
-// moved to tabs/badge-legend.js (loaded before app.js; see index.html)
-// --- MANAGERS TAB: CAREER TIMELINE ---
+// --- Career timeline: a line per league, a box per season ---
+const CAREER_MARKS = {
+    champ: ['🏆', 'Champion', 'tag-gold'], runner: ['🥈', 'Runner-up', ''], third: ['🥉', '3rd place', ''],
+    playoffs: ['✓', 'Made the playoffs', 'tag-info'], missed: ['–', 'Missed the playoffs', ''], sacko: ['💩', 'Last place', 'tag-bad'],
+    open: ['…', 'Season under way', '']
+};
+const careerMark = (st, owner) => ['champ', 'runner', 'third', 'sacko'].find(place => st[place] === owner)
+    || (!regularSeasonDone(st) ? 'open' : st.teams[owner].madePlayoffs ? 'playoffs' : 'missed');
+
 function managerTimelineHtml(owner) {
-    const items = Object.values(buildHubData().seasons).filter(st => st.teams[owner])
+    const played = t => t && t.w + t.l + t.t;
+    const seasons = Object.values(buildHubData().seasons).filter(st => played(st.teams[owner]))
         .sort((a, b) => a.season - b.season || a.league.localeCompare(b.league));
-    if (!items.length) return '';
-    const chip = st => {
-        const t = st.teams[owner];
-        const [icon, cls, label] = st.champ === owner ? ['🏆', 'bg-amber-500/20 border-amber-500/40 text-amber-300', 'Champion']
-            : st.runner === owner ? ['🥈', 'bg-slate-400/20 border-slate-400/40 text-slate-200', 'Runner-up']
-            : st.third === owner ? ['🥉', 'bg-orange-500/20 border-orange-500/40 text-orange-300', '3rd place']
-            : st.sacko === owner ? ['💩', 'bg-rose-500/20 border-rose-500/40 text-rose-300', 'Sacko']
-            : t.madePlayoffs ? ['🎟️', 'bg-blue-500/15 border-blue-500/30 text-blue-300', 'Playoffs']
-            : ['·', 'bg-slate-900 border-slate-800 text-slate-500', st.complete ? 'Missed playoffs' : 'In progress'];
-        return `<span title="${escHtml(`${st.league} ${st.season}: ${t.w}-${t.l}, ${label}`)}" class="inline-flex items-center gap-0.5 border ${cls} px-1.5 py-0.5 rounded text-[10px] font-semibold">${String(st.season).slice(2)}${icon}</span>`;
+    if (!seasons.length) return '';
+    const first = seasons[0].season, years = Array.from({ length: seasons[seasons.length - 1].season - first + 1 }, (_, i) => first + i);
+    const used = new Set(), leagues = [...new Set(seasons.map(st => st.league))];
+    const box = st => {
+        if (!st) return '<span class="h-px self-center bg-line"></span>'; // a year without a team
+        const mark = careerMark(st, owner), [sign, text, cls] = CAREER_MARKS[mark];
+        used.add(mark);
+        return teamLink(st.league, st.season, owner, {
+            label: `<span aria-hidden="true">'${String(st.season).slice(2)}</span><span aria-hidden="true">${sign}</span><span class="sr-only">${escHtml(st.league)} ${st.season}: ${text}, ${fmtRecord(st.teams[owner])}</span>`,
+            cls: `tag ${cls} h-11 w-full flex-col justify-center gap-1 px-0 leading-none hover:border-slate-500 hover:text-white`
+        });
     };
-    const byLeague = {};
-    items.forEach(st => { (byLeague[st.league] = byLeague[st.league] || []).push(st); });
-    return `<div class="pt-3 border-t border-slate-800 space-y-1.5">
-                <p class="text-slate-400 text-xs">Career Timeline</p>
-                ${Object.entries(byLeague).map(([lg, list]) => `<div><p class="text-[10px] text-slate-500">${escHtml(lg)}</p><div class="flex flex-wrap gap-1 mt-0.5">${list.map(chip).join('')}</div></div>`).join('')}
-            </div>`;
+    const lines = leagues.map(league => `
+        <div>
+            <p class="text-sm">${leagueLink(league)}</p>
+            <div class="mt-1.5 grid gap-[3px] sm:gap-1" style="grid-template-columns:repeat(${years.length},minmax(0,2.75rem))">${years.map(y => box(seasons.find(st => st.league === league && st.season === y))).join('')}</div>
+        </div>`).join('');
+    const legend = Object.keys(CAREER_MARKS).filter(mark => used.has(mark)).map(mark => `
+        <li class="flex items-center gap-1.5"><span class="tag ${CAREER_MARKS[mark][2]} h-6 w-6 justify-center px-0">${CAREER_MARKS[mark][0]}</span>${CAREER_MARKS[mark][1]}</li>`).join('');
+    return panelSection('Career timeline', `<div class="space-y-3">${lines}</div><ul class="note mt-4 flex flex-wrap gap-x-4 gap-y-2">${legend}</ul>`, 'Pick a season to see every game.');
 }

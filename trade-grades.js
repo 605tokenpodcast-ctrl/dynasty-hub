@@ -54,18 +54,21 @@ function marginText(m) {
     return pct < 5 ? (pct ? `even (±${pct}%)` : 'even') : `${m > 0 ? 'won' : 'lost'} by ${pct}%`;
 }
 
-// "🦈 X fleeced (won by 76%)", "✅ X won by 18%", "⚖️ Even (±3%)" as plain text: fleeced = an A+, even = a B for both
+const bestSide = sides => [...sides].sort((a, b) => b.margin - a.margin)[0];
+
+// "🦈 X won by 76%, a fleecing", "✅ X won by 18%", "⚖️ Even (±3%)" as plain text: fleeced = an A+, even = a B for both
 function gradeVerdictText(sides) {
-    const best = [...sides].sort((a, b) => b.margin - a.margin)[0];
+    const best = bestSide(sides);
     const pct = Math.round(best.margin * 100);
     const letter = marginLetter(best.margin);
-    return letter === 'B' ? `⚖️ Even${pct ? ` (±${pct}%)` : ''}` : letter === GRADE_LETTER_STEPS[0][1] ? `🦈 ${best.owner} fleeced (won by ${pct}%)` : `✅ ${best.owner} won by ${pct}%`;
+    return letter === 'B' ? `⚖️ Even${pct ? ` (±${pct}%)` : ''}` : letter === GRADE_LETTER_STEPS[0][1] ? `🦈 ${best.owner} won by ${pct}%, a fleecing` : `✅ ${best.owner} won by ${pct}%`;
 }
 
-// Both grades of one hub trade (buildHubData row), worked out once: { deal, outcome }
-function hubTradeGrades(t) {
-    if (!t.grades) t.grades = { deal: dealGrade(t.row, t.league, t.ts), outcome: outcomeGrade(t.row, t.league, t.ts) };
-    return t.grades;
+// Both grades of one trade, worked out once: { deal, outcome }. t: a trade from buildHubData or everyTrade
+const tradeGradeCache = new WeakMap(); // the trade's row -> its grades
+function hubTradeGrades({ row, league, ts }) {
+    if (!tradeGradeCache.has(row)) tradeGradeCache.set(row, { deal: dealGrade(row, league, ts), outcome: outcomeGrade(row, league, ts) });
+    return tradeGradeCache.get(row);
 }
 
 // The grade that says who won: the outcome once it has started counting ("so far" while in progress), else the deal
@@ -75,6 +78,35 @@ function tradeHeadlineGrade(grades) {
     if ((o.status === 'graded' || o.status === 'progress') && !o.empty && o.sides.length && o.sides[0].letter) return { kind: 'outcome', progress: o.status === 'progress', g: o };
     if (grades.deal.status === 'graded') return { kind: 'deal', progress: false, g: grades.deal };
     return null;
+}
+
+// One grade as a sentence for the page, without its full stop: "FloridaBills is ahead by 25% so far". Takes what
+// tradeHeadlineGrade returns
+function gradeSentence({ kind, progress, g }) {
+    const best = bestSide(g.sides), others = g.sides.filter(s => s !== best), letter = marginLetter(best.margin);
+    const when = kind === 'deal' ? ' on the day' : progress ? ' so far' : '', by = `by ${Math.round(best.margin * 100)}%${when}`;
+    if (letter === 'B') return `An even trade${when}`;
+    if (letter === 'A+') return `${best.owner} ${progress ? 'is fleecing' : 'fleeced'} ${others.length > 1 ? 'everyone' : others[0].owner} ${by}`;
+    return `${best.owner} ${progress ? 'is ahead' : 'won'} ${by}`;
+}
+
+// An outcome with nothing to count on either side
+const emptyOutcomeText = o => o.status === 'progress' ? 'Neither side has anything to show for it yet' : 'Neither side got anything out of it';
+
+// The same sentence for the grade that says who won, or why there isn't one
+function tradeVerdict(grades) {
+    const h = tradeHeadlineGrade(grades);
+    return h ? gradeSentence(h) : grades.outcome.empty ? emptyOutcomeText(grades.outcome) : 'Not graded';
+}
+
+// How one manager did in these trades, by the same grade: { w, l, t, open }. t: even trades, open: not graded
+function tradeRecordOf(owner, trades) {
+    const rec = { w: 0, l: 0, t: 0, open: 0 };
+    trades.forEach(t => {
+        const h = tradeHeadlineGrade(hubTradeGrades(t)), side = h && h.g.sides.find(s => s.owner === owner);
+        rec[!side ? 'open' : side.letter === 'B' ? 't' : side.margin > 0 ? 'w' : 'l']++;
+    });
+    return rec;
 }
 
 // One line for text (chat, notes): "Deal: ✅ A won by 18% (A: A-, B: C) · Outcome so far: ⚖️ Even (A: B, B: B)"
@@ -87,11 +119,6 @@ function tradeGradeText(grades) {
     else if (o.empty) parts.push(`Outcome${o.status === 'progress' ? ' so far' : ''}: nothing earned on either side`);
     else parts.push(`Outcome${o.status === 'progress' ? ' so far' : ''}: ${gradeVerdictText(o.sides)} (${letters(o)})`);
     return parts.join(' · ');
-}
-
-// "Deal grade" / "Outcome so far" / "Outcome grade" for a tradeHeadlineGrade result
-function headlineKindLabel(h) {
-    return !h ? '' : h.kind === 'deal' ? 'Deal grade' : h.progress ? 'Outcome so far' : 'Outcome grade';
 }
 
 // Best and worst of already-scored trades for one owner (each item has a headline margin).
@@ -207,14 +234,19 @@ function tradePickOwners(leagueName) {
     return (tradePickCache[leagueName] = Object.keys(out).length ? out : null);
 }
 
-// Does `owner` still hold this unused traded pick? Its original owner is the "originally from" team, else (two-team
-// trade) the side that gave it. True when the rosters data can't tell.
+// Whose pick a traded one was to begin with; null when the label doesn't say, because it was the own pick of the side
+// that gave it
+function tradePickOrigin(label) {
+    const m = String(label).match(/\(originally from ((?:[^()]|\([^()]*\))*)\)/);
+    return m ? getMasterOwner(m[1].trim()) : null;
+}
+
+// Does `owner` still hold this unused traded pick? True when the rosters data can't tell.
 function tradePickHeld(label, owner, sides, picks) {
     const m = String(label).match(/^(\d{4})\s+Round\s+(\d+)/i);
     if (!m || !picks || !picks[owner]) return true;
-    const from = String(label).match(/\(originally from ((?:[^()]|\([^()]*\))*)\)/);
     const others = sides.filter(sd => sd.owner !== owner);
-    const orig = from ? getMasterOwner(from[1].trim()) : others.length === 1 ? others[0].owner : null;
+    const orig = tradePickOrigin(label) || (others.length === 1 ? others[0].owner : null);
     if (!orig) return true;
     return orig === owner ? picks[owner].any.has(`${m[1]}|${+m[2]}`) : picks[owner].from.has(`${m[1]}|${+m[2]}|${orig}`);
 }
@@ -246,16 +278,16 @@ const DEAL_HISTORY_START = new Date(2019, 3, 6).getTime(); // first DynastyProce
 function dealGrade(r, leagueName, ts) {
     const entry = tradeValuesAtGrade[tradeValueKey(leagueName, r)] || {};
     const sides = tradeSidesOf(r[4]);
-    if (sides.length < 2) return { status: 'na', reason: 'Not a two-sided trade' };
-    if (leagueRules(leagueName).type === 'redraft') return { status: 'na', reason: 'Redraft league: dynasty values don\'t apply' };
+    if (sides.length < 2) return { status: 'na', reason: 'only one side of it is known' };
+    if (leagueRules(leagueName).type === 'redraft') return { status: 'na', reason: 'trade values are for dynasty leagues, and this is a redraft league' };
     const deal = entry.deal;
-    if (!deal) return { status: 'na', reason: ts && ts < DEAL_HISTORY_START ? 'Before the value history starts (April 2019)' : 'No trade-date values saved yet (next data sync)' };
+    if (!deal) return { status: 'na', reason: ts && ts < DEAL_HISTORY_START ? 'trade values only go back to April 2019' : 'the trade values for that day aren\'t in yet' };
     const out = sides.map((sd, i) => {
         const items = sd.items.map(label => ({ label, value: tradeItemValue(deal.values, i, label), tier: tradeItemValue(deal.tiers, i, label) || null }));
         return { owner: sd.owner, items, value: items.reduce((a, i) => a + i.value, 0), score: studScore(items.map(i => i.value)) };
     });
     const shares = sharesOf(out.map(s => s.score), studScore([DEAL_PRIOR_VALUE]));
-    if (!shares) return { status: 'na', reason: 'No values for any item on the trade date' };
+    if (!shares) return { status: 'na', reason: 'nothing in it had a trade value that day' };
     gradeSides(shares).forEach((g, i) => Object.assign(out[i], g));
     return { status: 'graded', asOf: deal.as_of, sides: out };
 }
@@ -264,7 +296,7 @@ function dealGrade(r, leagueName, ts) {
 //   sides: [{ owner, por, starts, valueHeld, valueScore, success, seasons: [..], share, margin, letter, items }] }
 function outcomeGrade(r, leagueName, ts, now = Date.now()) {
     const sides = tradeSidesOf(r[4]);
-    if (sides.length < 2) return { status: 'na', reason: 'Not a two-sided trade' };
+    if (sides.length < 2) return { status: 'na', reason: 'only one side of it is known' };
     const season = parseInt(r[0], 10) || 0;
     const redraft = leagueRules(leagueName).type === 'redraft';
     const pickYears = redraft ? null : pickOnlyYears(r[4]);
@@ -275,12 +307,12 @@ function outcomeGrade(r, leagueName, ts, now = Date.now()) {
     const final = now >= end || (redraft && seasonOf(leagueName, season)?.complete);
     const through = final ? end : now;
     const out = { status: final ? 'graded' : 'progress', end, through, redraft, pickOnly: !!pickYears, sides: [] };
-    if (pickYears && now < new Date(Math.min(...pickYears), 8, 1).getTime()) return { ...out, status: 'pending', reason: 'Waiting for the rookie draft' };
+    if (pickYears && now < new Date(Math.min(...pickYears), 8, 1).getTime()) return { ...out, status: 'pending' };
 
     const idx = tradeStartsIndex(leagueName);
     const first = pickYears ? Math.min(...pickYears) : new Date(ts).getFullYear() - 1;
     for (let s = first; s <= new Date(through).getFullYear(); s++) {
-        if (nflWeekSunday(s, 1) <= through && nflWeekSunday(s, 18) > ts && nflWeekSunday(s, 1) < now && !idx.seasons.has(s)) return { ...out, status: 'nodata', reason: 'No lineup history for part of the window' };
+        if (nflWeekSunday(s, 1) <= through && nflWeekSunday(s, 18) > ts && nflWeekSunday(s, 1) < now && !idx.seasons.has(s)) return { ...out, status: 'nodata', reason: 'some lineups from those years are missing' };
     }
 
     // Value still held: values on the grading date ("final"; older saves only have "grade"), today's while pending
@@ -316,7 +348,7 @@ function outcomeGrade(r, leagueName, ts, now = Date.now()) {
             const st = seasonOf(leagueName, +s), t = st && st.teams[sd.owner];
             if (!t) return;
             const champ = st.champ === sd.owner, po = !!t.madePlayoffs || champ;
-            if (po) { success += SUCCESS_PLAYOFFS + (champ ? SUCCESS_TITLE : 0); seasons.push(`${s}${champ ? ' 🏆' : ' playoffs'}`); }
+            if (po) { success += SUCCESS_PLAYOFFS + (champ ? SUCCESS_TITLE : 0); seasons.push(`${s}${champ ? ' title' : ' playoffs'}`); }
         });
         return {
             owner: sd.owner, items, success, seasons,

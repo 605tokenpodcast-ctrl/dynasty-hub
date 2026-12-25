@@ -75,14 +75,14 @@ try {
   });
   if (!split.weekly.cards || split.weekly.annual) failures.push(`Weekly Awards tab: ${split.weekly.cards} cards, annual content ${split.weekly.annual}`);
   if (!split.annualCards || split.weekSel) failures.push(`Annual Awards tab: ${split.annualCards} cards, week picker ${split.weekSel}`);
-  // Trade Partners pair modal shows a grade for every trade, like the Trade Log
+  // Trade Partners: a pair opens every trade between the two, each with both of its grades, like the Trade Log
   await page.evaluate(() => { switchTab('synergy'); openTradeModal(0); });
   const modal = await page.evaluate(() => {
-    const deals = document.querySelectorAll('#modal-body > div');
-    return { deals: deals.length, graded: [...deals].filter(d => /trade grade/i.test(d.innerText)).length };
+    const deals = [...document.querySelectorAll('#modal-body > div')];
+    return { count: Number(document.querySelector('#trade-pairs tbody .num').textContent), deals: deals.length, graded: deals.filter(d => /Deal grade.*Outcome grade/s.test(d.textContent)).length };
   });
-  if (!modal.deals || modal.graded !== modal.deals) failures.push(`trade partner modal graded ${modal.graded} of ${modal.deals} trades`);
-  await page.evaluate(() => closeTradeModal());
+  if (!modal.count || modal.deals !== modal.count || modal.graded !== modal.count) failures.push(`the first pair has ${modal.count} trades, its panel shows ${modal.deals}, ${modal.graded} with grades`);
+  await page.evaluate(() => closePanel());
   // The Gazette still shows (as plain text) when the Markdown scripts from the CDN don't load
   const gazette = await page.evaluate(async () => {
     switchTab('review');
@@ -157,16 +157,16 @@ try {
   const extras = await page.evaluate(async () => {
     const wait = () => new Promise(r => setTimeout(r, 300));
     switchTab('h2h'); await wait();
-    const career = document.querySelectorAll('#h2h-career-box > div').length;
+    const career = document.querySelectorAll('#h2h-career-box [data-compare]').length;
     switchTab('analytics'); await wait();
-    const bestBall = document.querySelectorAll('#best-ball h4').length;
+    const bestBall = document.querySelectorAll('#best-ball tr[data-row]').length;
     const table = bestBallTable(Object.keys(globalMasterData).find(k => Array.isArray(globalMasterData[k]) && !hasNoBench(k) && !isAwardExcluded(k)),
       document.getElementById('analytics-season').value) || [];
     // Every game has one winner in both versions, so wins and losses balance across the league
     const balanced = table.reduce((a, r) => a + r.bw - r.bl, 0) === 0 && table.every(r => r.bpf >= r.pf - 0.001);
     switchTab('drafts'); await wait();
     const picks = rookieHitPicks();
-    return { career, bestBall, balanced, hitRows: document.querySelectorAll('#drafts-hit-rates .border-b').length,
+    return { career, bestBall, balanced, hitRows: document.querySelectorAll('#drafts-hit-rates tr[data-row]').length,
       hitsOk: picks.length > 0 && picks.every(p => !(p.hit && p.miss)) };
   });
   if (extras.career < 15) failures.push(`career comparison shows ${extras.career} rows`);
@@ -180,7 +180,11 @@ try {
       goToRivalry(a, b);
       const games = pairGames(a, b), s = seriesSummary(games), deals = tradesBetween(a, b);
       for (let i = 0; i < 50 && !(document.getElementById('rivalry-trade-tally') || {}).textContent?.includes('won'); i++) await new Promise(r => setTimeout(r, 100));
-      const count = id => document.querySelectorAll(`#${id} > div`).length;
+      const count = id => { // every row, also the ones behind "Show all"
+        const more = document.querySelector(`#${id} [data-rows][aria-expanded="false"]`);
+        if (more) more.click();
+        return document.querySelectorAll(`#${id} tr[data-row]`).length;
+      };
       const got = { wins: [...document.querySelectorAll('#rivalry-hero .text-5xl')].map(e => +e.textContent), log: count('rivalry-log'), playoffs: count('rivalry-playoffs'), bars: document.querySelectorAll('#rivalry-chart path').length,
         trades: +(document.getElementById('rivalry-trades').textContent.match(/between them \((\d+)\)/) || [])[1] || 0 };
       const want = { wins: [s.w, s.l], log: games.length, playoffs: games.filter(g => g.playoff).length, bars: games.length, trades: deals };
@@ -308,6 +312,45 @@ try {
     return off;
   });
   if (search.length) failures.push(`search: ${search.join('; ')}`);
+  // Power Rankings, Luck & All-Play and Player Exposure: an opened row adds up to the number in it
+  const rankings = await page.evaluate(async () => {
+    const off = [], el = id => document.getElementById(id), wait = ms => new Promise(r => setTimeout(r, ms));
+    const rows = box => [...box.querySelectorAll('tr[data-row]')], open = row => { row.querySelector('.chev button').click(); return row.nextElementSibling; };
+    switchTab('power'); el('power-league-selector').value = 'ALL'; setPowerMode('weekly');
+    const leagues = Object.values(weeklyPowerCache).filter(r => r.now), tables = [...document.querySelectorAll('#power-rankings-container [data-table]')];
+    if (tables.length !== leagues.length) off.push(`${tables.length} rankings for ${leagues.length} leagues`);
+    leagues.forEach(({ league, now }) => {
+      const parts = [...open(rows(tables.find(t => t.dataset.table === `power-${league}`))[0]).querySelectorAll('li')].map(li => parseFloat(li.lastElementChild.textContent));
+      if (Math.abs(parts.reduce((a, b) => a + b, 0) - now.rows[0].score) > 0.3) off.push(`${league}: ${parts.join(' + ')} is not the score of ${now.rows[0].score}`);
+    });
+    setPowerMode('trend');
+    for (let i = 0; i < 50 && !document.querySelector('[data-chart] svg'); i++) await wait(100);
+    const card = document.querySelector('[data-trend]'), names = [...card.querySelectorAll('tbody [data-pick]')], last = names[names.length - 1];
+    last.click();
+    if (!card.querySelector('[data-readout]').textContent.includes(last.dataset.pick) || card.querySelectorAll('tbody [aria-pressed="true"]').length !== 1) off.push('picking a team does not follow its line');
+    if (document.querySelector('#power-modes [aria-pressed="true"]').dataset.value !== 'trend') off.push('the picked view is not marked');
+    setPowerMode('value');
+    if (rows(el('power-rankings-container')).length < 10 || /ktc/i.test(el('tab-power').innerText)) off.push('trade values are missing or called KTC');
+    setPowerMode('weekly');
+    // Every win, also in all-play, is another team's loss
+    Object.values(buildHubData().seasons).forEach(st => {
+      const all = luckRows(st.league, String(st.season)), sum = key => all.reduce((n, r) => n + r[key], 0);
+      if (sum('w') !== sum('l') || sum('apW') !== sum('apL')) off.push(`${st.league} ${st.season}: ${sum('w')}-${sum('l')}, all-play ${sum('apW')}-${sum('apL')}`);
+    });
+    switchTab('luck'); el('luck-league-filter').value = 'ALL'; el('luck-season-filter').value = 'ALL'; renderLuckIndex();
+    const game = rows(el('luck-content')).map(row => open(row).querySelector('[data-open="game"]')).find(Boolean), other = game.nextElementSibling.textContent.replace('against ', '');
+    game.click(); await wait(200);
+    if (![game.dataset.owner, other].every(name => el('panel-title').textContent.includes(name))) off.push(`a game against ${other} opened "${el('panel-title').textContent}"`);
+    closePanel();
+    switchTab('exposure'); el('exposure-mgr-filter').value = 'ALL'; el('exposure-search').value = ''; renderPlayerExposure();
+    const top = rows(el('exposure-content'))[0], teams = Number(top.cells[3].textContent), owners = [...open(top).querySelectorAll('[data-open="manager"]')].map(b => b.dataset.owner);
+    if (teams < 2 || owners.length !== teams) off.push(`a player on ${teams} teams opens a list of ${owners.length}`);
+    el('exposure-mgr-filter').value = owners[0]; renderPlayerExposure();
+    if (!el('exposure-content').textContent.includes(owners[0])) off.push('the manager filter does nothing');
+    el('exposure-mgr-filter').value = 'ALL';
+    return off.slice(0, 5);
+  });
+  if (rankings.length) failures.push(`Power Rankings, Luck and Exposure: ${rankings.join('; ')}`);
   // Offseason home: on once the title games are in, off at kickoff, and right about champions, drafts, values and trades
   const spring = await browser.newPage({ serviceWorkers: 'block' });
   spring.on('pageerror', e => failures.push(`offseason page error: ${e.message}`));
@@ -335,16 +378,16 @@ try {
     const cards = [...document.querySelectorAll('#offseason-champs > div')];
     if (cards.length !== champs.length) off.push(`${cards.length} champion cards for ${champs.length} leagues`);
     champs.filter(st => st.champ).forEach(st => { if (!cards.some(c => c.textContent.includes(st.league) && c.textContent.includes(st.champ))) off.push(`${st.league}: ${st.champ} is missing`); });
-    if (document.querySelectorAll('#offseason-coaches button').length !== 2) off.push('the coach awards are missing');
+    if (document.querySelectorAll('#offseason-coaches h3').length !== 2) off.push('the coach awards are missing');
     const moves = id => [...document.querySelectorAll(`#${id} .font-bold`)].map(e => parseFloat(e.textContent.replace(/[^\d.]/g, '')));
     ['offseason-risers', 'offseason-fallers'].forEach(id => { const v = moves(id); if (!v.length || v.some((x, i) => i && x > v[i - 1])) off.push(`${id} are not in order: ${v}`); });
-    if (document.querySelectorAll('#offseason-trades .text-accent.uppercase').length < 1) off.push('no trades');
-    if (!/No dates yet/.test(text('offseason-countdown')) && !/On now|days/.test(text('offseason-drafts'))) off.push('the rookie drafts are missing');
+    if (!document.querySelector('#offseason-trades [data-open="trade"]')) off.push('no trades');
+    if (!/No dates yet|All done/.test(text('offseason-countdown')) && !/On now|days|Today/.test(text('offseason-drafts'))) off.push('the rookie drafts are missing');
     await loadDraftDates();
     renderCountdowns(state);
-    const andys = [...document.querySelectorAll('#offseason-drafts > div')].map(e => e.textContent).find(t => t.includes('Andys league')) || '';
-    if (!leagueRules('Andys league').rookie_draft_date && !/✅/.test(andys) && !/10\s*days/.test(andys)) off.push(`a draft in 10 days shows "${andys.replace(/\s+/g, ' ').trim()}"`);
-    if (!/No date yet\. Last one: May 3, |✅/.test(text('offseason-drafts'))) off.push('a league without a date does not show its last draft');
+    const andys = [...document.querySelectorAll('#offseason-drafts tr[data-row]')].map(e => e.textContent).find(t => t.includes('Andys league')) || '';
+    if (!leagueRules('Andys league').rookie_draft_date && !/Done/.test(andys) && !/10\s*days/.test(andys)) off.push(`a draft in 10 days shows "${andys.replace(/\s+/g, ' ').trim()}"`);
+    if (!/No date yet\. Last one: May 3, |Done/.test(text('offseason-drafts'))) off.push('a league without a date does not show its last draft');
     if (/\bundefined\b|\bNaN\b|Invalid Date/.test(box.innerText)) off.push('it shows undefined, NaN or Invalid Date');
     if (window.__xss) off.push('an unescaped team name ran script');
     const button = cards.map(c => c.querySelector('button')).find(Boolean), league = button.dataset.league;
@@ -403,19 +446,23 @@ try {
     ['league-selector', 'luck-league-filter', 'records-league-filter', 'review-league', 'awardcenter-league', 'weeklyawards-league', 'analytics-league']
       .forEach(id => { if (listed(id) !== names.length) bad.push(`missing from ${id}`); });
     if (podcastLeagues().some(isHistoryOnly)) bad.push('in the podcast show notes');
-    if (!/7 Active Leagues/.test(text('sync-banner')) || !/3 RSO/.test(text('sync-banner'))) bad.push(`banner says "${text('sync-banner')}"`);
+    if (!/7 active leagues/i.test(text('sync-banner')) || !/3 RSO/.test(text('sync-banner'))) bad.push(`banner says "${text('sync-banner')}"`);
     document.getElementById('power-mode').value = 'weekly';
     switchTab('power'); onPowerModeChange(); await wait();
     if (text('power-rankings-container').includes(lg)) bad.push('in the weekly power rankings');
     document.getElementById('records-league-filter').value = 'ALL';
     switchTab('records'); renderRecords(); await wait();
     if (text('records-watch').includes(lg)) bad.push('in the all-league Record Watch');
-    // Dashboard card: opens the league's Season in Review, the page with its standings
-    switchTab('dashboard'); await wait();
-    [...document.querySelectorAll('#dashboard-leagues-grid > div')].find(c => c.innerText.includes(lg)).click(); await wait();
-    if (currentActiveTab !== 'review' || document.getElementById('review-league').value !== lg) bad.push(`dashboard card opened ${currentActiveTab} for ${document.getElementById('review-league').value}`);
+    // Home: a league's card opens its details, and from there its Season Review
+    switchTab('home'); await wait();
+    const panel = document.getElementById('panel'), button = (box, label) => [...box.querySelectorAll('button')].find(b => b.innerText.includes(label));
+    button(document.getElementById('dashboard-leagues-grid'), lg).click(); await wait();
+    if (!panel.open || text('panel-title') !== lg || !/standings/.test(text('panel-body'))) bad.push(`the card on Home opened "${text('panel-title')}"`);
+    if (button(panel, 'Power Rankings') || button(panel, 'Playoff Odds')) bad.push('its details link to pages it is not on');
+    button(panel, 'Season Review').click(); await wait();
+    if (panel.open || currentActiveTab !== 'review' || document.getElementById('review-league').value !== lg) bad.push(`its Season Review button opened ${currentActiveTab} for ${document.getElementById('review-league').value}`);
     if (/Coach of the Year|Season MVP|Trades \(/.test(text('review-content'))) bad.push('season review shows lineup or trade sections');
-    if (!/🎟️ Playoffs/.test(text('review-content'))) bad.push('season review does not show who made the playoffs');
+    if (!/Champion|Still alive|Lost in/.test(text('review-content'))) bad.push('season review does not show who made the playoffs');
     if (!/last playoff spot goes to the most points/.test(text('review-content'))) bad.push('season review does not explain the last playoff spot');
     openSeasonReview('Sioux Falls Fantasy Addicts'); // 2026: one team without a point all season
     const worst = (text('review-content').match(/WORST WEEK\s+([\d.]+)/i) || [])[1];
@@ -448,21 +495,21 @@ try {
     synced.forEach((st, i) => { st.complete = was[i]; });
     document.getElementById('analytics-season').value = '2026';
     renderAnalytics();
-    const consistency = document.getElementById('consistency-chart').innerHTML + document.getElementById('consistency-list').innerHTML;
+    const consistency = dotCharts['consistency-dots'].dots; // the teams in the chart and its table
     return {
       coach: names.slice(0, 2).every(n => coach.rows.some(r => r.leagues.some(l => l.league === n))),
       belts: names.filter(n => weekly.belt.some(e => e.detail.endsWith(n))).length,
       annual: names.slice(0, 2).every(n => annualAwards('ALL', 2025).sacko.some(e => e.detail.endsWith(n))),
       cinderella: ['South Dakota Auction League', "Branden's League"].map(lg => annualAwards(lg, 2022).cinderella.map(e => `${e.value}: ${e.detail}`).join()).join(' | '),
       empty: empty.length, bowl: empty.filter(({ st, owner }) => weeklyAwards(st.league, st.season, 5).toilet[0].name === owner).length,
-      waiting: String(open.waiting) === String(names) && !open.complete && document.getElementById('overall-coach').innerText.includes(`Waiting for a champion in ${names.join(', ')}`),
-      consistency: empty.some(({ st, owner }) => consistency.includes(`${owner} (${st.league} ${st.season})`))
+      waiting: String(open.waiting) === String(names) && !open.complete && document.getElementById('overall-coach').innerText.includes(`Waiting for a champion in ${nameList(names)}.`),
+      consistency: !consistency.length || empty.some(({ st, owner }) => consistency.some(d => d.owner === owner && d.league === st.league && d.season === st.season))
     };
   });
   if (!rsoAwards.coach || rsoAwards.belts !== 3 || !rsoAwards.annual) failures.push(`RSO leagues in the all-league awards: ${JSON.stringify(rsoAwards)}`);
   if (!rsoAwards.empty || rsoAwards.bowl || rsoAwards.consistency) failures.push(`team without a point all season: ${JSON.stringify(rsoAwards)}`);
   // RSO saves its last playoff spots for the most points, so a champion's place in the standings isn't a playoff seed there
-  if (!/^9th place: Finished 9th in the standings and won the title • South Dakota Auction League \| #\d seed: /.test(rsoAwards.cinderella)) failures.push(`Cinderella 2022: ${rsoAwards.cinderella}`);
+  if (!/^9th place: Went [\d-]+ and won the title \| #\d seed: /.test(rsoAwards.cinderella)) failures.push(`Cinderella 2022: ${rsoAwards.cinderella}`);
   // One Cinderella a season across every league, whatever the league filter says: lowest seed, then worse record (2021), then fewer points (2025)
   const cinderella = await page.evaluate(() => {
     const wins = awardHistoryRows('cinderella', "Branden's League").filter(r => r.season >= 2021 && r.season <= 2025);

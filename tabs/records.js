@@ -1,4 +1,5 @@
-// tabs/records.js: Hall of Records tab: record collection, record cards and modal, record watch (owns recordsDetailStore).
+// tabs/records.js: Hall of Records page: every game and season that counts (collectRecordsData, which hub-data.js builds
+// on too), Record watch, and the record cards with their top 10 (owns recordsDetailStore).
 // Classic script, loaded after utils.js and before app.js (see index.html). Top-level code here only
 // declares functions/state; calls into app.js functions happen at runtime, after every script has loaded.
 
@@ -104,308 +105,301 @@ function collectRecordsData(leagueFilter) {
     return { games, standings, brackets };
 }
 
-// findStreaks: moved to utils.js
+// Both sides of every game: [{ owner, score, opp, oppScore, res: 'W' | 'L' | 'T', g }]
+const gameSides = games => games.flatMap(g => {
+    const side = (owner, score, opp, oppScore) => ({ owner, score, opp, oppScore, res: score > oppScore ? 'W' : score < oppScore ? 'L' : 'T', g });
+    return [side(g.t1, g.s1, g.t2, g.s2), side(g.t2, g.s2, g.t1, g.s1)];
+});
 
-// findPlayoffStreaks: moved to utils.js
-
-let recordsDetailStore = [];
-
-function openRecordModal(idx) {
-    const d = recordsDetailStore[idx];
-    if (!d) return;
-    document.getElementById('records-modal-title').innerText = `${d.icon} ${d.title}`;
-    document.getElementById('records-modal-blurb').innerText = d.blurb;
-    document.getElementById('records-modal-body').innerHTML = d.entries.map((e, i) => `
-        <div class="flex justify-between items-start gap-4 pt-3 first:pt-0">
-            <div class="flex gap-3">
-                <span class="text-slate-500 font-bold text-xs w-6 text-right pt-0.5">#${i + 1}</span>
-                <div>
-                    <p class="font-bold ${i === 0 ? 'text-accent' : 'text-slate-200'} text-sm">${escHtml(e.name)}</p>
-                    <p class="text-xs text-slate-400">${escHtml(e.detail)}</p>
-                </div>
-            </div>
-            <span class="font-mono font-bold ${i === 0 ? 'text-emerald-400' : 'text-slate-300'} text-sm whitespace-nowrap">${escHtml(e.value)}</span>
-        </div>
-    `).join('') || '<p class="text-xs text-slate-500">Not enough data yet.</p>';
-    document.getElementById('records-modal').classList.remove('hidden');
+// Every team's regular season: [{ owner, league, season, pts, n }], n being its number of games
+function seasonTotals(games) {
+    const totals = {};
+    gameSides(games.filter(g => g.weekNum < playoffStartWeek(g.league, g.season))).forEach(({ owner, score, g }) => {
+        const k = `${owner}||${g.league}||${g.season}`;
+        const t = totals[k] = totals[k] || { owner, league: g.league, season: g.season, pts: 0, n: 0 };
+        t.pts += score;
+        t.n++;
+    });
+    return Object.values(totals);
 }
 
-function closeRecordModal() {
-    document.getElementById('records-modal').classList.add('hidden');
-}
+const weekText = g => g.week.replace(' ', '\u00a0'); // "Week 5" stays on one line
+const recordWeek = g => `${g.season} ${weekText(g)}`;
+const recordGame = ({ owner, g }) => ({ league: g.league, season: g.season, week: g.weekNum, owner }); // what entryValue links to
 
-function recordCard(icon, title, blurb, entries) {
-    const idx = recordsDetailStore.push({ icon, title, blurb, entries }) - 1;
-    const top = entries[0];
-    const rest = entries.slice(1, 3);
-    const body = top ? `
-        <div class="space-y-1">
-            <p class="text-2xl font-extrabold text-emerald-400">${escHtml(top.value)}</p>
-            <p class="font-bold text-accent text-sm">${escHtml(top.name)}</p>
-            <p class="text-xs text-slate-400">${escHtml(top.detail)}</p>
-        </div>
-        ${rest.length ? `<div class="pt-3 border-t border-slate-800 space-y-2">${rest.map((e, i) => `
-            <div class="flex justify-between items-start gap-3 text-xs">
-                <div>
-                    <span class="text-slate-500 font-bold mr-1">#${i + 2}</span>
-                    <span class="font-semibold text-slate-200">${escHtml(e.name)}</span>
-                    <p class="text-slate-500 ml-5">${escHtml(e.detail)}</p>
-                </div>
-                <span class="font-mono font-bold text-slate-300 whitespace-nowrap">${escHtml(e.value)}</span>
-            </div>`).join('')}</div>` : ''}
-    ` : `<p class="text-xs text-slate-500">Not enough data yet.</p>`;
+// --- Record watch: what this season did to the records of its league ---
 
-    return `
-        <div onclick="openRecordModal(${idx})" class="bg-cardbg border border-slate-700 hover:border-accent rounded-xl p-5 shadow-sm space-y-3 cursor-pointer transition">
-            <div>
-                <h3 class="font-bold text-white">${icon} ${title}</h3>
-                <p class="text-[11px] text-slate-500">${blurb}</p>
-            </div>
-            ${body}
-            ${entries.length > 3 ? `<p class="text-[11px] text-accent font-semibold pt-1">View top ${entries.length} &rarr;</p>` : ''}
-        </div>
-    `;
-}
+const WATCH_FIRST = 3;
 
-// Record Watch: this season's numbers against the all-time records (same league filter as the Hall of Records).
-// A record counts as broken when this season beats every earlier season; otherwise the closest
-// chase is shown when it's within reach.
-function renderRecordWatch(games, filter) {
-    const box = document.getElementById('records-watch');
-    if (!box) return;
-    const cur = Math.max(0, ...games.map(g => g.season));
-    // All Leagues: each league against its own history (one league's records mean little in another)
-    // History-only leagues don't update during the season, so they only show when picked
-    const leagues = filter === 'ALL' ? [...new Set(games.filter(g => g.season === cur).map(g => g.league))].filter(l => !isHistoryOnly(l)).sort() : [filter];
-    const items = leagues.flatMap(lg => recordWatchItems(games.filter(g => g.league === lg), cur)
-        .map(it => ({ ...it, title: filter === 'ALL' ? `${lg}: ${it.title}` : it.title })));
-    const chip = st => st === 'broken'
-        ? '<span class="text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded">BROKEN</span>'
-        : '<span class="text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 px-1.5 py-0.5 rounded">WITHIN REACH</span>';
-    items.sort((a, b) => (a.status === 'broken' ? 0 : 1) - (b.status === 'broken' ? 0 : 1));
-    box.innerHTML = !cur ? '' : `
-        <div class="bg-cardbg border border-amber-500/30 rounded-xl p-5 space-y-3">
-            <div>
-                <h3 class="font-bold text-white">👀 Record Watch: ${cur}</h3>
-                <p class="text-[11px] text-slate-500">This season against every earlier season of the same league: records already broken, and the ones within reach.</p>
-            </div>
-            ${items.length ? items.map(it => `
-                <div class="flex items-start gap-3 border-t border-slate-800 pt-3 first:border-0 first:pt-0">
-                    <span class="text-xl leading-none">${it.icon}</span>
-                    <div class="min-w-0 space-y-0.5">
-                        <p class="text-sm font-bold text-white">${escHtml(it.title)} ${chip(it.status)}</p>
-                        <p class="text-xs text-slate-300">${escHtml(it.text)}</p>
-                    </div>
-                </div>`).join('') : '<p class="text-sm text-slate-400">No records in danger this season yet.</p>'}
-        </div>`;
-}
+// near: how far from the record still counts as close. low: the lowest value is the record. only: the sides that count
+const WATCHED_GAMES = [
+    { icon: '💥', title: 'Highest score', did: 'scored', near: 15, val: x => x.score },
+    { icon: '🪫', title: 'Lowest score', did: 'scored', near: 10, low: true, val: x => x.score, only: x => x.score >= ABANDONED_SCORE },
+    { icon: '💔', title: 'Most points in a loss', did: 'lost with', near: 12, val: x => x.score, only: x => x.res === 'L' },
+    { icon: '🚜', title: 'Biggest blowout', did: 'won by', near: 15, val: x => x.score - x.oppScore }
+];
+const WATCHED_AVERAGE = { icon: '🚀', title: 'Most points per game', did: 'averaged', near: 6, digits: 1 };
 
-// Record Watch lines for one league's games: [{ icon, title, status: 'broken' | 'close', text }]
+// The records that season `cur` broke or came close to in one league, also for the podcast's show notes:
+// [{ icon, title, status: 'broken' | 'close', now, old, away, text }]. now and old are { name, value, when }, with the
+// game or team they are about. old is null when a streak that is still going is the record itself.
 function recordWatchItems(games, cur) {
     const now = games.filter(g => g.season === cur), before = games.filter(g => g.season < cur);
     if (!now.length || !before.length) return [];
-    const where = g => `${g.season} ${g.week}`;
-    const sidesOf = list => list.flatMap(g => [
-        { owner: g.t1, score: g.s1, opp: g.t2, oppScore: g.s2, g }, { owner: g.t2, score: g.s2, opp: g.t1, oppScore: g.s1, g }]);
-    const items = [];
-    // higher: a bigger value is the record. fmt shows a value. near: how close counts as "within reach"
-    const watch = (icon, title, nowBest, oldBest, fmt, near, higher = true) => {
-        if (!nowBest || !oldBest) return;
-        const beat = higher ? nowBest.v > oldBest.v : nowBest.v < oldBest.v;
-        const gap = Math.abs(nowBest.v - oldBest.v);
-        if (beat) items.push({ icon, title, status: 'broken', text: `${nowBest.who} set a new mark: ${fmt(nowBest.v)} (${nowBest.where}). Old record ${fmt(oldBest.v)} by ${oldBest.who}, ${oldBest.where}.` });
-        else if (gap <= near) items.push({ icon, title, status: 'close', text: `${nowBest.who} is ${fmt(gap)} away: ${fmt(nowBest.v)} vs the record ${fmt(oldBest.v)} by ${oldBest.who} (${oldBest.where}).` });
+    const best = (list, val, low) => list.reduce((b, x) => !b || (low ? val(x) < val(b) : val(x) > val(b)) ? x : b, null);
+    const game = ({ val, low, only = () => true }, list) => {
+        const x = best(gameSides(list).filter(only), val, low);
+        return x && { name: x.owner, v: val(x), when: x.g.season === cur ? weekText(x.g) : recordWeek(x.g), game: recordGame(x) };
     };
-    const best = (list, val, higher = true) => list.reduce((b, x) => (b === null || (higher ? val(x) > val(b) : val(x) < val(b)) ? x : b), null);
-    const pts = v => `${v.toFixed(2)} pts`;
-
-    const sNow = sidesOf(now), sOld = sidesOf(before);
-    const hiN = best(sNow, x => x.score), hiO = best(sOld, x => x.score);
-    watch('💥', 'Highest score', hiN && { v: hiN.score, who: hiN.owner, where: where(hiN.g) }, hiO && { v: hiO.score, who: hiO.owner, where: where(hiO.g) }, pts, 15);
-    const real = x => x.score >= 20; // skips abandoned teams
-    const loN = best(sNow.filter(real), x => x.score, false), loO = best(sOld.filter(real), x => x.score, false);
-    watch('🪫', 'Lowest score', loN && { v: loN.score, who: loN.owner, where: where(loN.g) }, loO && { v: loO.score, who: loO.owner, where: where(loO.g) }, pts, 10, false);
-    const lossN = best(sNow.filter(x => x.score < x.oppScore), x => x.score), lossO = best(sOld.filter(x => x.score < x.oppScore), x => x.score);
-    watch('🥷', 'Most points in a loss', lossN && { v: lossN.score, who: lossN.owner, where: where(lossN.g) }, lossO && { v: lossO.score, who: lossO.owner, where: where(lossO.g) }, pts, 12);
-    const margin = x => x.score - x.oppScore;
-    const blN = best(sNow, margin), blO = best(sOld, margin);
-    watch('🚜', 'Biggest blowout', blN && { v: margin(blN), who: blN.owner, where: where(blN.g) }, blO && { v: margin(blO), who: blO.owner, where: where(blO.g) }, pts, 15);
-
-    // Season scoring pace (regular season points per game; earlier seasons need 8+ games to count)
-    const ppg = list => {
-        const t = {};
-        list.filter(g => g.weekNum < playoffStartWeek(g.league, g.season)).forEach(g => {
-            [[g.t1, g.s1], [g.t2, g.s2]].forEach(([o, sc]) => {
-                const k = `${g.league}||${g.season}||${o}`;
-                const r = t[k] = t[k] || { owner: o, league: g.league, season: g.season, pts: 0, n: 0 };
-                r.pts += sc; r.n++;
-            });
-        });
-        return Object.values(t).map(r => ({ ...r, v: r.pts / r.n }));
+    const average = (list, min) => {
+        const t = best(seasonTotals(list).filter(x => x.n >= min), x => x.pts / x.n);
+        return t && { name: t.owner, v: t.pts / t.n, when: t.season === cur ? `${t.n} games` : String(t.season), team: t };
     };
-    const pN = best(ppg(now).filter(r => r.n >= 3), r => r.v), pO = best(ppg(before).filter(r => r.n >= 8), r => r.v);
-    const seasonWhere = r => `${r.season}`;
-    watch('📈', 'Best scoring season (points per game)', pN && { v: pN.v, who: pN.owner, where: `${seasonWhere(pN)}, ${pN.n} games so far` }, pO && { v: pO.v, who: pO.owner, where: seasonWhere(pO) }, v => `${v.toFixed(1)} ppg`, 6);
-
-    // Active streaks against the longest ever (streaks run across seasons, within one league)
-    ['W', 'L'].forEach(kind => {
-        const record = findStreaks(games, kind)[0];
-        if (!record) return;
-        const byKey = {};
-        games.forEach(g => [[g.t1, g.s1, g.s2], [g.t2, g.s2, g.s1]].forEach(([o, my, op]) => {
-            (byKey[`${g.league}||${o}`] = byKey[`${g.league}||${o}`] || []).push({ g, res: my > op ? 'W' : my < op ? 'L' : 'T' });
-        }));
-        let top = null;
-        Object.entries(byKey).forEach(([k, arr]) => {
-            arr.sort((a, b) => (a.g.season - b.g.season) || (a.g.weekNum - b.g.weekNum));
-            if (arr[arr.length - 1].g.season !== cur) return;
-            let n = 0;
-            for (let i = arr.length - 1; i >= 0 && arr[i].res === kind; i--) n++;
-            if (n && (!top || n > top.n)) top = { n, owner: k.split('||')[1], league: k.split('||')[0] };
-        });
-        if (!top || top.n < 3) return;
-        const label = kind === 'W' ? 'wins' : 'losses';
-        const isRecordHolder = record.owner === top.owner && record.league === top.league && record.end.season === cur;
-        const recWhere = `${record.start.season}`;
-        if (isRecordHolder) items.push({ icon: kind === 'W' ? '🔥' : '🧊', title: kind === 'W' ? 'Longest winning streak' : 'Longest losing streak', status: 'broken', text: `${top.owner} has ${top.n} straight ${label}, the longest ever and still going.` });
-        else if (record.len - top.n <= 3) items.push({ icon: kind === 'W' ? '🔥' : '🧊', title: kind === 'W' ? 'Longest winning streak' : 'Longest losing streak', status: 'close', text: `${top.owner} has ${top.n} straight ${label}. The record is ${record.len} by ${record.owner} (${recWhere}).` });
-    });
-
-    return items;
+    return [
+        ...WATCHED_GAMES.map(w => watchItem(w, game(w, now), game(w, before))),
+        watchItem(WATCHED_AVERAGE, average(now, 3), average(before, 8)), // an earlier season needs more than a hot start
+        watchStreak(games, cur, 'W'), watchStreak(games, cur, 'L')
+    ].filter(Boolean);
 }
 
+// This season's best next to the best of every earlier season. null when it isn't close
+function watchItem({ icon, title, did, near, low, digits = 2 }, now, old) {
+    if (!now || !old) return null;
+    const gap = Math.abs(now.v - old.v), broken = low ? now.v < old.v : now.v > old.v;
+    if (!broken && gap > near) return null;
+    [now, old].forEach(x => { x.value = x.v.toFixed(digits); });
+    return {
+        icon, title, now, old, status: broken ? 'broken' : 'close', away: gap ? `${gap.toFixed(digits)} away from` : 'Level with',
+        text: `${now.name} ${did} ${now.value} (${now.when}). The ${broken ? 'old record was' : 'record is'} ${old.value} by ${old.name} in ${old.when}.`
+    };
+}
+
+// The longest streak still going next to the longest the league has seen. null when it's under 3 games or not close
+function watchStreak(games, cur, kind) {
+    const won = kind === 'W', record = findStreaks(games, kind)[0], teams = {};
+    gameSides(games).forEach(x => { (teams[x.owner] = teams[x.owner] || []).push(x); });
+    let top = { n: 0 };
+    Object.values(teams).forEach(list => {
+        list.sort((a, b) => gameOrder(b.g, a.g));
+        const end = list.findIndex(x => x.res !== kind), n = end < 0 ? list.length : end;
+        if (list[0].g.season === cur && n > top.n) top = { owner: list[0].owner, n, last: list[0].g };
+    });
+    if (top.n < 3 || record.len - top.n > 3) return null;
+    const count = n => won ? plural(n, 'win') : plural(n, 'loss', 'losses'), broken = record.owner === top.owner && record.end === top.last;
+    const text = `${top.owner} has ${won ? 'won' : 'lost'} ${top.n} in a row`;
+    return {
+        icon: won ? '🔥' : '🧊', title: `Longest ${won ? 'winning' : 'losing'} streak`, status: broken ? 'broken' : 'close',
+        now: { name: top.owner, value: count(top.n), when: 'still going' },
+        old: broken ? null : { name: record.owner, value: count(record.len), when: String(record.start.season) },
+        away: record.len > top.n ? `${record.len - top.n} away from` : 'Level with',
+        text: broken ? `${text}, the most in league history and still going.` : `${text}. The record is ${record.len} by ${record.owner} in ${record.start.season}.`
+    };
+}
+
+function renderRecordWatch(games, league) {
+    const box = document.getElementById('records-watch'), all = league === 'ALL', cur = Math.max(0, ...games.map(g => g.season));
+    const title = '<h2 class="section-title">Record watch</h2>';
+    if (!games.some(g => g.season < cur)) {
+        box.innerHTML = title + emptyNote('This is the first season, so there are no older records to beat yet.');
+        return;
+    }
+    // The RSO leagues don't change from week to week, so they only show when picked
+    const leagues = all ? [...new Set(games.filter(g => g.season === cur).map(g => g.league))].filter(lg => !isHistoryOnly(lg)).sort() : [league];
+    const items = leagues.flatMap(lg => recordWatchItems(games.filter(g => g.league === lg), cur).map(it => ({ ...it, league: lg })));
+    items.sort((a, b) => (b.status === 'broken') - (a.status === 'broken'));
+    const broken = items.filter(it => it.status === 'broken').length, close = items.length - broken;
+    const summary = broken ? `${plural(broken, 'league record')} broken in ${cur}${close ? `, and ${close} more came close` : ''}.` : `No record broken in ${cur}, ${close ? `but ${close} came close` : 'and none came close'}.`;
+    box.innerHTML = `
+        <div>
+            ${title}
+            <p class="section-sub">${summary} ${all ? 'Each league is measured against its own earlier seasons.' : 'This season is measured against every earlier one.'}</p>
+        </div>
+        ${items.length ? moreList('records-watch-list', items, it => watchHtml(it, all), { first: WATCH_FIRST, noun: 'records', cls: 'grid grid-cols-1 gap-3 lg:grid-cols-3' }) : ''}`;
+}
+
+function watchHtml({ icon: mark, title, league, status, now, old, away }, all) {
+    const record = old && `${entryValue(old)} by ${managerLink(old.name)} in ${escHtml(old.when)}`;
+    return `
+        <div class="card flex items-start gap-3 p-4">
+            <span class="text-xl leading-none" aria-hidden="true">${mark}</span>
+            <div class="min-w-0 flex-1">
+                <div class="flex items-start justify-between gap-3">
+                    <h3 class="card-title">${title}</h3>
+                    <p class="whitespace-nowrap font-display text-xl font-semibold leading-tight text-white">${entryValue(now)}</p>
+                </div>
+                <p class="note">${managerLink(now.name)}${all ? ` in ${escHtml(league)}` : ''}, ${escHtml(now.when)}</p>
+                <p class="note">${status === 'close' ? `${away} the record, ${record}.` : `<span class="font-semibold text-emerald-300">New record.</span> ${old ? `The old one was ${record}.` : 'No streak in the league was ever longer.'}`}</p>
+            </div>
+        </div>`;
+}
+
+// --- The records ---
+
+let recordsDetailStore = []; // every card on the page: { icon, title, blurb, entries }. The chat reads it too
+
+const RECORD_GROUPS = [
+    ['records-games', 'Single games', gameRecords],
+    ['records-seasons', 'Seasons', seasonRecords],
+    ['records-streaks', 'Streaks', streakRecords],
+    ['records-titles', 'Titles', titleRecords],
+    ['records-rivalries', 'Rivalries', rivalryRecords]
+];
+
 function renderRecords() {
-    const filterEl = document.getElementById('records-league-filter');
-    const grid = document.getElementById('records-grid');
-    if (!filterEl || !grid) return;
-    const { games, standings } = collectRecordsData(filterEl.value);
-    renderRecordWatch(games, filterEl.value);
-    const when = g => `${g.season} ${g.week}`;
-    const range = (s, e) => (s.season === e.season && s.week === e.week) ? when(s) : `${when(s)} → ${when(e)}`;
-    const cards = [];
+    const league = document.getElementById('records-league-filter').value, data = { ...collectRecordsData(league), all: league === 'ALL' };
     recordsDetailStore = [];
-
-    // --- Streaks ---
-    const winStreaks = findStreaks(games, 'W');
-    cards.push(recordCard('🔥', 'Longest Winning Streak', 'Most consecutive wins in one league (carries across seasons)',
-        winStreaks.slice(0, 10).map(s => ({ name: s.owner, value: `${s.len} wins`, detail: `${s.league} • ${range(s.start, s.end)}` }))));
-
-    const loseStreaks = findStreaks(games, 'L');
-    cards.push(recordCard('🧊', 'Longest Losing Streak', 'Most consecutive losses in one league',
-        loseStreaks.slice(0, 10).map(s => ({ name: s.owner, value: `${s.len} losses`, detail: `${s.league} • ${range(s.start, s.end)}` }))));
-
-    const playoffStreaks = findPlayoffStreaks(standings);
-    cards.push(recordCard('🎟️', 'Playoff Streak', 'Most consecutive seasons making the playoffs in one league',
-        playoffStreaks.slice(0, 10).map(s => ({ name: s.owner, value: `${s.len} seasons`, detail: `${s.league} • ${s.startSeason}–${s.endSeason}` }))));
-
-    // --- Championships ---
-    const titlesByLeague = {};
-    const titlesBySeason = {};
-    const runnerUps = {};
-    standings.forEach(s => {
-        if (s.placement.includes('League Champion')) {
-            const k1 = s.owner + '||' + s.league;
-            (titlesByLeague[k1] = titlesByLeague[k1] || { owner: s.owner, league: s.league, seasons: [] }).seasons.push(s.season);
-            const k2 = s.owner + '||' + s.season;
-            (titlesBySeason[k2] = titlesBySeason[k2] || { owner: s.owner, season: s.season, leagues: [] }).leagues.push(s.league);
-        }
-        if (s.placement.includes('Runner-Up')) runnerUps[s.owner] = (runnerUps[s.owner] || 0) + 1;
-    });
-
-    cards.push(recordCard('👑', 'Dynasty Award', 'Most championships in a single league',
-        Object.values(titlesByLeague).sort((a, b) => b.seasons.length - a.seasons.length).slice(0, 10)
-            .map(t => ({ name: t.owner, value: `${t.seasons.length} title${t.seasons.length > 1 ? 's' : ''}`, detail: `${t.league} • ${t.seasons.sort().join(', ')}` }))));
-
-    cards.push(recordCard('🏆', 'Greatest Single Season', 'Most championships won in the same season across leagues',
-        Object.values(titlesBySeason).sort((a, b) => b.leagues.length - a.leagues.length).slice(0, 10)
-            .map(t => ({ name: t.owner, value: `${t.leagues.length} title${t.leagues.length > 1 ? 's' : ''}`, detail: `${t.season} • ${t.leagues.join(', ')}` }))));
-
-    const titleTotals = {};
-    standings.forEach(s => { if (s.placement.includes('League Champion')) titleTotals[s.owner] = (titleTotals[s.owner] || 0) + 1; });
-    cards.push(recordCard('🥈', 'Always a Bridesmaid', 'Most runner-up finishes (fewer titles breaks ties)',
-        Object.keys(runnerUps).sort((a, b) => (runnerUps[b] - runnerUps[a]) || ((titleTotals[a] || 0) - (titleTotals[b] || 0))).slice(0, 10)
-            .map(o => ({ name: o, value: `${runnerUps[o]} runner-up${runnerUps[o] > 1 ? 's' : ''}`, detail: `${titleTotals[o] || 0} career title${(titleTotals[o] || 0) === 1 ? '' : 's'}` }))));
-
-    // --- Single-game feats ---
-    const sides = [];
-    games.forEach(g => {
-        sides.push({ owner: g.t1, score: g.s1, opp: g.t2, oppScore: g.s2, g });
-        sides.push({ owner: g.t2, score: g.s2, opp: g.t1, oppScore: g.s1, g });
-    });
-    const sideDetail = x => `vs ${x.opp} (${x.oppScore.toFixed(2)}) • ${x.g.league} • ${when(x.g)}`;
-
-    cards.push(recordCard('💥', 'Highest Single-Game Score', 'The biggest score ever put up in a week',
-        [...sides].sort((a, b) => b.score - a.score).slice(0, 10)
-            .map(x => ({ name: x.owner, value: `${x.score.toFixed(2)} pts`, detail: sideDetail(x) }))));
-
-    cards.push(recordCard('🪦', 'Lowest Playoff Score', 'Fewest points in a playoff game (playoff teams only)',
-        sides.filter(x => x.g.playoffCounts && x.score >= 20).sort((a, b) => a.score - b.score).slice(0, 10)
-            .map(x => ({ name: x.owner, value: `${x.score.toFixed(2)} pts`, detail: sideDetail(x) }))));
-
-    const margins = games.filter(g => g.s1 !== g.s2).map(g => {
-        const w1 = g.s1 > g.s2;
-        return { winner: w1 ? g.t1 : g.t2, loser: w1 ? g.t2 : g.t1, ws: w1 ? g.s1 : g.s2, ls: w1 ? g.s2 : g.s1, margin: Math.abs(g.s1 - g.s2), g };
-    });
-    const marginDetail = m => `${m.ws.toFixed(2)}–${m.ls.toFixed(2)} over ${m.loser} • ${m.g.league} • ${when(m.g)}`;
-
-    cards.push(recordCard('🚜', 'Biggest Blowout', 'Largest margin of victory',
-        [...margins].sort((a, b) => b.margin - a.margin).slice(0, 10)
-            .map(m => ({ name: m.winner, value: `+${m.margin.toFixed(2)}`, detail: marginDetail(m) }))));
-
-    cards.push(recordCard('😰', 'Nail-Biter', 'Closest finish on record',
-        [...margins].sort((a, b) => a.margin - b.margin).slice(0, 10)
-            .map(m => ({ name: m.winner, value: `+${m.margin.toFixed(2)}`, detail: marginDetail(m) }))));
-
-    cards.push(recordCard('💔', 'Heartbreak Award', 'Most points scored in a loss',
-        sides.filter(x => x.score < x.oppScore).sort((a, b) => b.score - a.score).slice(0, 10)
-            .map(x => ({ name: x.owner, value: `${x.score.toFixed(2)} pts (L)`, detail: sideDetail(x) }))));
-
-    // --- Season-long feats ---
-    cards.push(recordCard('📈', 'Best Season Record', 'Highest win % in a season (minimum 10 games)',
-        standings.filter(s => (s.w + s.l + s.t) >= 10)
-            .map(s => ({ ...s, pct: (s.w + 0.5 * s.t) / (s.w + s.l + s.t) }))
-            .sort((a, b) => b.pct - a.pct || b.w - a.w).slice(0, 10)
-            .map(s => ({ name: s.owner, value: `${s.w}-${s.l}${s.t ? '-' + s.t : ''}`, detail: `${s.league} • ${s.season} • ${s.placement || 'No placement'}` }))));
-
-    const seasonPts = {};
-    const seasonGames = {};
-    games.forEach(g => {
-        if (g.weekNum >= playoffStartWeek(g.league, g.season)) return; // regular season only
-        [[g.t1, g.s1], [g.t2, g.s2]].forEach(([o, s]) => {
-            const k = `${o}||${g.league}||${g.season}`;
-            seasonPts[k] = (seasonPts[k] || 0) + s;
-            seasonGames[k] = (seasonGames[k] || 0) + 1;
-        });
-    });
-    cards.push(recordCard('🚀', 'Highest-Scoring Season', 'Most regular-season points in one year (minimum 10 games)',
-        Object.keys(seasonPts).filter(k => seasonGames[k] >= 10).sort((a, b) => seasonPts[b] - seasonPts[a]).slice(0, 10)
-            .map(k => { const [o, lg, sn] = k.split('||'); return { name: o, value: `${seasonPts[k].toFixed(1)} pts`, detail: `${lg} • ${sn}` }; })));
-
-    // --- Rivalries ---
-    const pairs = {};
-    games.forEach(g => {
-        if (g.s1 === g.s2) return;
-        const [a, b] = [g.t1, g.t2].sort();
-        const k = a + '||' + b;
-        if (!pairs[k]) pairs[k] = { a, b, aw: 0, bw: 0 };
-        const winner = g.s1 > g.s2 ? g.t1 : g.t2;
-        if (winner === a) pairs[k].aw++; else pairs[k].bw++;
-    });
-    cards.push(recordCard('😈', 'Biggest Nemesis', 'Most lopsided head-to-head record (minimum 5 games)',
-        Object.values(pairs).filter(p => p.aw + p.bw >= 5)
-            .sort((x, y) => Math.abs(y.aw - y.bw) - Math.abs(x.aw - x.bw)).slice(0, 10)
-            .map(p => {
-                const aLeads = p.aw >= p.bw;
-                return { name: `${aLeads ? p.a : p.b} over ${aLeads ? p.b : p.a}`, value: `${Math.max(p.aw, p.bw)}-${Math.min(p.aw, p.bw)}`, detail: `${p.aw + p.bw} games played` };
-            })));
-
-    cards.push(recordCard('⚔️', 'Greatest Rivalry', 'Most-played head-to-head matchup',
-        Object.values(pairs).sort((x, y) => (y.aw + y.bw) - (x.aw + x.bw)).slice(0, 10)
-            .map(p => ({ name: `${p.a} vs ${p.b}`, value: `${p.aw + p.bw} games`, detail: `Series: ${p.a} ${p.aw}-${p.bw} ${p.b}` }))));
-
-    grid.innerHTML = cards.join('');
-    // The Bench Regret Hall needs every saved lineup, so it follows once the records are on screen
+    renderRecordWatch(data.games, league);
+    document.getElementById('records-grid').innerHTML = !data.games.length ? emptyNote('No finished games yet.') : RECORD_GROUPS.map(([id, title, cards]) => `
+        <section id="${id}" class="space-y-4 rounded-xl">
+            <h2 class="section-title">${title}</h2>
+            ${recordGridHtml(cards(data))}
+        </section>`).join('') + recordRulesHtml(data);
     regretsShown = REGRETS_PAGE_SIZE;
     regretView = 'titles';
-    setTimeout(renderBenchRegret, 30);
+    renderBenchRegret();
+}
+
+// Entries can have more behind them. more(id): the games or seasons a record is made of, id being the name for a moreList.
+// pair: the two managers of a rivalry
+function recordCard(emoji, title, blurb, entries, { empty, extra } = {}) {
+    const idx = recordsDetailStore.push({ icon: emoji, title, blurb, entries }) - 1;
+    return rankCard({ emoji, title, blurb, entries, kind: 'record', idx, empty, extra });
+}
+
+// Three cards in a row on a wide screen and two on a tablet, stretched so that no row has a gap
+const recordGridHtml = cards => `<div class="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-6 xl:[&>*]:col-span-2 ${
+    cards.length % 3 === 2 ? 'xl:[&>*:nth-child(-n+2)]:col-span-3' : ''} ${cards.length % 2 ? 'md:max-xl:[&>*:last-child]:col-span-2' : ''}">${cards.join('')}</div>`;
+
+function openRecordModal(idx) {
+    const { icon: mark, title, blurb, entries } = recordsDetailStore[idx], { more, pair } = entries[0];
+    openPanel({
+        title: `${mark} ${title}`,
+        sub: escHtml(blurb),
+        body: () => !more && !pair ? rankedList(entries) : `<div class="card overflow-hidden">${dataTable({
+            id: 'panel-record', rank: true, rows: entries, detail: more && ((e, i) => e.more(`panel-record-${i}`)), cols: [
+                { label: pair ? 'Managers' : 'Manager', html: e => `${pair ? rivalryLink(...e.pair, escHtml(e.name), { cls: 'name-link' }) : managerLink(e.name)}<span class="note block">${escHtml(e.detail)}</span>` },
+                { label: 'Record', num: true, html: e => `<span class="whitespace-nowrap font-semibold">${escHtml(e.value)}</span>` }
+            ]
+        })}</div>`
+    });
+}
+
+// The games a record is made of: opponent, when, and the score, which opens the game
+function recordGamesHtml(id, owner, games) {
+    const leagues = new Set(games.map(g => g.league)).size;
+    return moreList(id, gameSides(games).filter(x => x.owner === owner), x => `
+        <div class="flex items-start justify-between gap-3 py-2">
+            <div class="min-w-0"><p class="break-words"><span class="text-slate-400">vs</span> ${managerLink(x.opp)}</p><p class="note">${leagues > 1 ? `${escHtml(x.g.league)}, ` : ''}${escHtml(recordWeek(x.g))}</p></div>
+            <span class="whitespace-nowrap tabular-nums">${gameLink(x.g.league, x.g.season, x.g.weekNum, owner, `${x.score.toFixed(2)} – ${x.oppScore.toFixed(2)}`)}</span>
+        </div>`, { first: 10, noun: 'games', cls: 'divided' });
+}
+
+// --- The cards of each group. all: every league is picked, so an entry names its league ---
+
+const topTen = (list, val, entry) => [...list].sort((a, b) => val(b) - val(a)).slice(0, 10).map(entry);
+const gameOrder = (a, b) => a.season - b.season || a.weekNum - b.weekNum;
+
+function gameRecords({ games, all }) {
+    const sides = gameSides(games), wins = sides.filter(x => x.res === 'W'), losses = sides.filter(x => x.res === 'L');
+    const playoffs = sides.filter(x => x.g.playoffCounts && x.score >= ABANDONED_SCORE), margin = x => x.score - x.oppScore;
+    const where = g => `${all ? ` in ${g.league}` : ''}, ${recordWeek(g)}${g.round ? ` (${g.round.toLowerCase()})` : ''}`;
+    const score = x => ({
+        name: x.owner, value: `${x.score.toFixed(2)} pts`, game: recordGame(x),
+        detail: `${{ W: 'Beat', L: 'Lost to', T: 'Tied' }[x.res]} ${x.opp} (${x.oppScore.toFixed(2)})${where(x.g)}`
+    });
+    const win = x => ({
+        name: x.owner, value: `+${margin(x).toFixed(2)}`, game: recordGame(x),
+        detail: `${x.score.toFixed(2)} – ${x.oppScore.toFixed(2)} over ${x.opp}${where(x.g)}`
+    });
+    return [
+        recordCard('💥', 'Highest score', 'Most points in one game.', topTen(sides, x => x.score, score)),
+        recordCard('🚜', 'Biggest blowout', 'Largest margin of victory.', topTen(wins, margin, win)),
+        recordCard('😰', 'Nail-Biter', 'Closest win on record.', topTen(wins, x => -margin(x), win)),
+        recordCard('💔', 'Heartbreak Award', 'Most points in a loss.', topTen(losses, x => x.score, score)),
+        recordCard('🪦', 'Lowest playoff score', 'Fewest points in a playoff game.', topTen(playoffs, x => -x.score, score), { empty: 'No playoff games yet.' })
+    ];
+}
+
+function seasonRecords({ games, standings, all }) {
+    const where = s => `${all ? `${s.league}, ` : ''}${s.season}`, empty = 'No team has played 10 games yet.';
+    const records = standings.filter(s => s.w + s.l + s.t >= 10).sort((a, b) => b.w - a.w); // the same share: more wins first
+    return [
+        recordCard('📈', 'Best record', 'Best winning percentage, 10 games or more.', topTen(records, winShare,
+            s => ({ name: s.owner, value: teamRecord(s), detail: `${where(s)}: ${teamFinish(seasonOf(s.league, s.season), s.owner).text}`, team: s })), { empty }),
+        recordCard('🚀', 'Highest-scoring season', 'Most points in a regular season.', topTen(seasonTotals(games).filter(t => t.n >= 10), t => t.pts,
+            t => ({ name: t.owner, value: `${oneDecimal(t.pts)} pts`, detail: `${where(t)}: ${(t.pts / t.n).toFixed(1)} a game`, team: t })), { empty })
+    ];
+}
+
+function streakRecords({ games, standings, all }) {
+    const where = (s, when) => `${all ? `${s.league}, ` : ''}${when}`;
+    const weeks = (a, b) => a === b ? recordWeek(a) : a.season === b.season ? `${a.season} Weeks ${a.weekNum}–${b.weekNum}` : `${recordWeek(a)} to ${recordWeek(b)}`;
+    const streaks = (kind, count) => topTen(findStreaks(games, kind), s => s.len, s => ({
+        name: s.owner, value: count(s.len), detail: where(s, weeks(s.start, s.end)),
+        more: id => recordGamesHtml(id, s.owner, games.filter(g => g.league === s.league && gameOrder(g, s.start) >= 0 && gameOrder(g, s.end) <= 0).sort(gameOrder))
+    }));
+    const playoffs = topTen(findPlayoffStreaks(standings), s => s.len, s => ({
+        name: s.owner, value: plural(s.len, 'season'), detail: where(s, s.len > 1 ? `${s.startSeason}–${s.endSeason}` : String(s.endSeason)),
+        more: () => `<div class="divided">${Array.from({ length: s.len }, (_, i) => s.startSeason + i).map(season => `
+            <div class="flex items-center justify-between gap-3 py-2">${teamLink(s.league, season, s.owner, { label: season })}${finishTag(seasonOf(s.league, season), s.owner)}</div>`).join('')}</div>`
+    }));
+    return [
+        recordCard('🔥', 'Longest winning streak', 'Most wins in a row in one league.', streaks('W', n => plural(n, 'win'))),
+        recordCard('🧊', 'Longest losing streak', 'Most losses in a row in one league.', streaks('L', n => plural(n, 'loss', 'losses'))),
+        recordCard('🎟️', 'Longest playoff streak', 'Most playoff years in a row in one league.', playoffs, { empty: 'No season is finished yet.' })
+    ];
+}
+
+function titleRecords({ games, standings, all }) {
+    const champs = standings.filter(s => /league champion/i.test(s.placement)), runners = standings.filter(s => /runner-up/i.test(s.placement));
+    const won = owner => champs.filter(s => s.owner === owner).length, titles = n => plural(n, 'title'), empty = 'No title has been decided yet.';
+    // The most rows of one owner that share a key. The finals they are about are behind each entry, newest first
+    const most = (rows, key, value, detail) => {
+        const groups = {};
+        rows.forEach(s => { (groups[`${s.owner}||${key(s)}`] = groups[`${s.owner}||${key(s)}`] || []).push(s); });
+        return topTen(Object.values(groups), list => list.length, list => ({
+            name: list[0].owner, value: value(list.length), detail: detail(list),
+            more: id => recordGamesHtml(id, list[0].owner, games.filter(g => g.round === 'Championship' && list.some(s => s.league === g.league && s.season === g.season)).sort((a, b) => gameOrder(b, a)))
+        }));
+    };
+    return [
+        recordCard('👑', 'Dynasty Award', 'Most titles in a single league.',
+            most(champs, s => s.league, titles, list => `${all ? `${list[0].league}: ` : ''}${list.map(s => s.season).sort().join(', ')}`), { empty }),
+        all && recordCard('🏆', 'Most titles in one season', 'Won in different leagues in the same year.', // in one league there is one title a year
+            most(champs, s => s.season, titles, list => `${list[0].season}: ${list.map(s => s.league).join(', ')}`), { empty }),
+        recordCard('🥈', 'Always a Bridesmaid', 'Most finals lost.',
+            most(runners.sort((a, b) => won(a.owner) - won(b.owner)), () => '', n => plural(n, 'final lost', 'finals lost'), // tied: fewer titles first
+                ([{ owner }]) => won(owner) ? `Also won ${titles(won(owner))}` : all ? 'Never won a title' : 'No title in this league'), { empty })
+    ].filter(Boolean);
+}
+
+function rivalryRecords({ games }) {
+    const pairs = {};
+    gameSides(games).filter(x => x.res === 'W').forEach(({ owner, opp }) => {
+        const [a, b] = [owner, opp].sort(), p = pairs[`${a}||${b}`] = pairs[`${a}||${b}`] || { a, b, wins: { [a]: 0, [b]: 0 }, n: 0 };
+        p.wins[owner]++;
+        p.n++;
+    });
+    const list = Object.values(pairs).map(({ a, b, wins, n }) => {
+        const [lead, trail] = wins[a] >= wins[b] ? [a, b] : [b, a];
+        return { a, b, n, lead, trail, gap: wins[lead] - wins[trail], score: `${wins[lead]}-${wins[trail]}` };
+    });
+    const met = topTen(list, p => p.n, p => ({ name: `${p.a} vs ${p.b}`, value: plural(p.n, 'game'), detail: p.gap ? `${p.lead} leads ${p.score}` : `Tied ${p.score}`, pair: [p.a, p.b] }));
+    const lopsided = topTen(list.filter(p => p.n >= 5), p => p.gap, p => ({ name: `${p.lead} over ${p.trail}`, value: p.score, detail: plural(p.n, 'game'), pair: [p.lead, p.trail] }));
+    const link = ([top]) => top && rivalryLink(...top.pair, 'See their rivalry', { cls: 'link text-sm' });
+    return [
+        recordCard('⚔️', 'Greatest Rivalry', 'The two managers who have met most often.', met, { extra: link(met) }),
+        recordCard('😈', 'Biggest Nemesis', 'Most lopsided series, by gap in wins.', lopsided, { extra: link(lopsided), empty: 'No two managers have met 5 times yet.' })
+    ];
+}
+
+function recordRulesHtml({ games, all }) {
+    const { league } = games[0], newest = Math.max(...games.map(g => g.season));
+    return expander('How records are counted', `
+        <p>Every finished game since ${Math.min(...games.map(g => g.season))} counts, consolation games included. A week that is still being played is added once it's over.</p>
+        ${all ? '<p>Some leagues score higher than others, which is why a few of them fill these lists. Pick a league at the top of the page to see its own records.</p>' : ''}
+        ${!all && hasMedianGame(league, newest) ? `<p>Season records in ${escHtml(league)} include a second result each week, against the league median.</p>` : ''}
+        <p>Streaks stay within one league and carry over from one season to the next. A highest-scoring season takes at least 10 games, and a nemesis at least 5 meetings. When two managers lost as many finals, the one with fewer titles comes first.</p>
+        <p>Scores under ${ABANDONED_SCORE} are left out of the lowest scores, because those teams had stopped setting a lineup.</p>
+        <p>Record watch shows a score within 15 points of the record (10 for the lowest score, 12 for points in a loss), an average within 6 points and a streak within 3 games.${all ? ' The RSO leagues only show up there when you pick one.' : ''}</p>`);
 }

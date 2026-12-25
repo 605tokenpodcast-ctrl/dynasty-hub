@@ -808,18 +808,16 @@ function renderPickupReport(league, season) {
             ]
         })}</div>
         ${expander('What counts as a pickup', `
-            <p>Every waiver claim and every free agent a team added. A player's points count from the week they were picked up, and only in weeks they were in the starting lineup, playoffs included. When a team picks up the same player again in a season, the points from then on count for both pickups.</p>`)}`;
+            <p>Every waiver claim and every free agent a team added. A player's points count from the week they were picked up, and only in weeks they were in the starting lineup, playoffs included. When a team picks up the same player again in a season, the points from then on count for the new pickup.</p>`)}`;
 }
 
 function pickupDetail(r, season) {
-    // A player who was picked up twice shows once, with the first pickup: it already counts every start that came later
-    const seen = new Set(), key = p => `${p.season}||${p.player.name}`;
-    const list = r.list.filter(p => p.pts > 0).sort((a, b) => b.pts - a.pts || a.weekNum - b.weekNum).filter(p => !seen.has(key(p)) && seen.add(key(p)));
+    const list = r.list.filter(p => p.pts > 0).sort((a, b) => b.pts - a.pts);
     return `
         <div class="max-w-xl">
             ${r.spent ? factList([['Waiver budget spent', `$${Math.round(r.spent).toLocaleString()}`], ['Points per dollar', (r.pts / r.spent).toFixed(1)]]) : ''}
             ${list.length ? `<p class="eyebrow mt-3">Best pickups</p>${moreList(`pickups-${r.owner}-${r.league}`, list, p => detailLine(playerLink(p.player.name), pointsText(p.pts),
-                `Picked up in Week ${p.weekNum}${season === 'ALL' ? `, ${p.season}` : ''}${p.bid ? ` for $${Math.round(p.bid)}` : ''}, ${plural(p.starts, 'start')}`), { first: 5, noun: 'players', cls: 'divided' })}`
+                `Picked up in Week ${p.weekNum}${season === 'ALL' ? `, ${p.season}` : ''}${p.bid ? ` for $${Math.round(p.bid)}` : ''}, ${plural(p.starts, 'start')}`), { first: 5, noun: 'pickups', cls: 'divided' })}`
                 : '<p class="note">None of these pickups scored a point as a starter.</p>'}
         </div>`;
 }

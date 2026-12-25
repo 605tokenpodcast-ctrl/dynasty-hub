@@ -1,0 +1,21 @@
+name: Playoff check (temporary, read-only)
+
+# Runs the league bot's own code on the leagues' real playoff brackets. Posts and stores nothing. Removed again before the PR.
+on:
+  push:
+    branches: ['claude/project-thread-1k5sop']
+    paths: ['.github/probe/**', '.github/workflows/probe.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: node .github/probe/probe.mjs

@@ -377,7 +377,7 @@ function fillMatchupWeeks() {
 
 // A manager that a link or a button names, before the page is drawn
 function pickMatchupOwner(owner) {
-    if (pickOption('matchups-owner', owner)) matchupAuto = null;
+    if (pickOption('matchups-owner', owner === NAIL_BITERS_OLD ? NAIL_BITERS : owner)) matchupAuto = null;
 }
 
 function setMatchupView(view) {

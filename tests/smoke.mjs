@@ -218,6 +218,22 @@ try {
     return off;
   });
   if (rivalry.length) failures.push(`rivalry page: ${rivalry.join('; ')}`);
+  // A Matchups link names the Nail-Biters view in plain letters: a chat app reads "__word__" as bold or underlined text,
+  // which breaks the link. A link copied before that still opens Nail-Biters, whatever the page showed last
+  const matchupLink = await page.evaluate(async () => {
+    const off = [], wait = () => new Promise(r => setTimeout(r, 80)), list = document.getElementById('matchups-owner');
+    const named = () => new URLSearchParams(location.search).get('owner');
+    switchTab('matchups'); setMatchupView('close'); await wait();
+    if (!/^[a-z-]+$/.test(named())) off.push(`the Nail-Biters view is owner=${named()} in the address`);
+    const manager = [...list.options].map(o => o.value).find(v => v && v !== NAIL_BITERS);
+    for (const owner of ['__nailbiters__', named()]) {
+      pickOption('matchups-owner', manager); pickMatchups(); await wait();
+      pickFromLink('matchups', new URLSearchParams({ owner })); switchTab('matchups'); await wait();
+      if (list.value !== NAIL_BITERS) off.push(`a link with owner=${owner} opens ${list.value || 'no view'}`);
+    }
+    return off;
+  });
+  if (matchupLink.length) failures.push(`Matchups link: ${matchupLink.join('; ')}`);
   // Bench Regret Hall: every loss listed really had the points on the bench, and the league filter and no-bench note work
   const regret = await page.evaluate(async () => {
     const off = [], wait = () => new Promise(r => setTimeout(r, 200));

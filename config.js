@@ -164,7 +164,10 @@ const FLEA_PROXY = 'https://dawn-pine-2ee2.605tokenpodcast.workers.dev';
 // After deploying workers/live-scores, paste its URL here. Empty = every browser calls Sleeper/Fleaflicker itself.
 const LIVE_SCORES_ENDPOINT = 'https://dynasty-live-scores.605tokenpodcast.workers.dev/';
 
-const NAIL_BITERS = '__nailbiters__';
+// The Matchups view of every close game, as the manager list and a page link name it. Links copied before 2026-12-25
+// say __nailbiters__, which a chat app can take for formatting, so matchups.js still reads that
+const NAIL_BITERS = 'nail-biters';
+const NAIL_BITERS_OLD = '__nailbiters__';
 
 const NAIL_MARGIN = 5;          // a final decided by less than this is a nail-biter
 

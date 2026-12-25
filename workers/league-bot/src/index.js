@@ -160,17 +160,19 @@ async function runJob(job, env, dry, opts = {}) {
 // Central every day from September to January and on Wednesdays the rest of the year, plus Wednesdays at 11:15am.
 // The workflow keeps its own timer, so a morning the bot misses is late, not lost.
 const SYNC_WORKFLOW = 'sync_values.yml';
-const SYNC_KEY = 'sync-status'; // { due, at, ok, note, run }: the last start, for GET /sync-status
+const SYNC_KEY = 'sync-status'; // { due, at, tries, ok, note, run }: the last start, for GET /sync-status
 const SYNC_TRIES = 4;           // a start that fails is tried again in the next three quarter hours
 
-// The update a cron time belongs to, like "2026-12-26 08:00", or '' when none is due
+// The update a cron time belongs to, like "2026-12-26 08:00", or '' on a day without one and before the day's first.
+// An update stays due for the rest of its day: one the bot could not start on time (the bot was down, or got its
+// token that day) starts late, at the bot's next run
 function syncDue(time) {
   const at = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
     timeZone: 'America/Chicago', weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
   }).formatToParts(new Date(time)).map(p => [p.type, p.value]));
   const minute = Number(at.hour) * 60 + Number(at.minute), month = Number(at.month), wednesday = at.weekday === 'Wed';
   const starts = [...(wednesday || month >= 9 || month === 1 ? [8 * 60] : []), ...(wednesday ? [11 * 60 + 15] : [])];
-  const start = starts.find(s => minute >= s && minute < s + SYNC_TRIES * 15);
+  const start = starts.filter(s => minute >= s).pop();
   if (start === undefined) return '';
   return `${at.year}-${at.month}-${at.day} ${String(Math.floor(start / 60)).padStart(2, '0')}:${String(start % 60).padStart(2, '0')}`;
 }
@@ -178,16 +180,18 @@ function syncDue(time) {
 // Starts the update that is due, unless it was started already. Answers with the requests it made (0 or 1), which
 // count toward the run's limit
 async function startSync(time, env) {
-  const due = syncDue(time);
-  if (!due || !env.SYNC_TRIGGER_TOKEN || !env.SYNC_REPO) return 0;
+  // Trimmed: a token pasted into the secret with a space or a line break after it is still the token
+  const due = syncDue(time), token = String(env.SYNC_TRIGGER_TOKEN || '').trim();
+  if (!due || !token || !env.SYNC_REPO) return 0;
   const last = (await env.BOT_KV.get(SYNC_KEY, 'json')) || {};
-  if (last.due === due && last.ok) return 0;
-  const status = { due, at: new Date(time).toISOString(), ok: false, note: '' };
+  const tries = last.due === due ? last.tries || 1 : 0;
+  if (tries && (last.ok || tries >= SYNC_TRIES)) return 0;
+  const status = { due, at: new Date(time).toISOString(), tries: tries + 1, ok: false, note: '' };
   try {
     const res = await fetch(`https://api.github.com/repos/${env.SYNC_REPO}/actions/workflows/${SYNC_WORKFLOW}/dispatches`, {
       method: 'POST',
       // No X-GitHub-Api-Version: GitHub then answers with the oldest version it still supports, so none can run out here
-      headers: { Authorization: `Bearer ${env.SYNC_TRIGGER_TOKEN}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json', 'User-Agent': 'dynasty-hub league bot' },
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json', 'User-Agent': 'dynasty-hub league bot' },
       body: JSON.stringify({ ref: 'main' }),
     });
     const text = await res.text();

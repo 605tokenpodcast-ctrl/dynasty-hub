@@ -1,7 +1,7 @@
 name: Week 15 Gazettes (temporary)
 
-# Prints the seven Week 15 articles of 2026 as they are now, to keep a copy before the league bot replaces them (asked for
-# by the owner on 2026-12-25). Only reads. Runs on this branch only and is removed again afterwards.
+# Has the league bot write the Week 15 articles of 2026 again without consolation games (asked for by the owner on
+# 2026-12-25; a copy of the old ones is kept). Runs on this branch only and is removed again afterwards.
 on:
   push:
     branches: ['claude/project-thread-1k5sop']
@@ -11,21 +11,23 @@ permissions:
   contents: read
 
 jobs:
-  copy:
+  rewrite:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
-      - name: Print the articles
+      - name: Rewrite the articles, one league at a time
+        env:
+          ADMIN_KEY: ${{ secrets.BOT_ADMIN_KEY }}
+          ONLY: '["Roundhouse"]'
         run: |
-          cat > copy.mjs <<'JS'
+          cat > rewrite.mjs <<'JS'
           const BOT = 'https://dynasty-league-bot.605tokenpodcast.workers.dev';
-          const LEAGUES = ["Dante's league", 'Andys league', 'Hail Mary Jane Congregation', "Fish's League", 'Roundhouse', 'All Flex Zone', "Branden's League"];
-          for (const league of LEAGUES) {
-            const r = await fetch(`${BOT}/gazette?${new URLSearchParams({ league, season: 2026 })}`);
+          for (const league of JSON.parse(process.env.ONLY)) {
+            const r = await fetch(`${BOT}/run?${new URLSearchParams({ job: 'gazette', week: 15, rewrite: 1, league })}`, { headers: { 'X-Admin-Key': process.env.ADMIN_KEY } });
             if (!r.ok) throw new Error(`${league}: HTTP ${r.status}`);
-            const list = await r.json(), article = list.find(a => a.week === 15);
-            if (!article) throw new Error(`${league}: no Week 15 article`);
-            console.log(`@@${JSON.stringify({ league, weeks: list.map(a => a.week), ...article })}`);
+            const { notes, requests } = await r.json();
+            const list = await (await fetch(`${BOT}/gazette?${new URLSearchParams({ league, season: 2026 })}`)).json();
+            console.log(`@@${JSON.stringify({ notes, requests, league, weeks: list.map(a => a.week), ...list.find(a => a.week === 15) })}`);
           }
           JS
-          node copy.mjs
+          node rewrite.mjs

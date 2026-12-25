@@ -1,7 +1,8 @@
 // Every page at the width of two phones, a tablet, a laptop and a big screen: nothing is wider than the screen, no table
-// has to be scrolled sideways, no record or name breaks over two lines, no text is too small or too faint to read, and
-// every icon, link and button leads somewhere. Then the same with everything on the page opened: folded sections, table
-// rows, long lists, and the names that open the details panel. Also tries the panel and the tables in ui.js by themselves.
+// has to be scrolled sideways, no record or name breaks over two lines, no list cuts off the choice it shows, no text is
+// too small or too faint to read, and every icon, link and button leads somewhere. Then the same with everything on the
+// page opened: folded sections, table rows, long lists, and the names that open the details panel. Also tries the panel
+// and the tables in ui.js by themselves, and the lists in the chat window.
 // Run with: npm run test:layout, or for a few pages only: node tests/layout.mjs trades h2h
 // (also part of npm run test:page; needs `npx playwright install chromium` once)
 import { chromium } from 'playwright';
@@ -49,6 +50,17 @@ function cramped(box) {
   return bad;
 }
 
+// Runs in the browser: lists that don't have room for the choice they show, so that it ends in "…"
+function cutLists(box) {
+  const pen = document.createElement('canvas').getContext('2d');
+  return [...box.querySelectorAll('select')].filter(s => s.checkVisibility() && s.selectedOptions[0]).flatMap(s => {
+    const style = getComputedStyle(s), text = s.selectedOptions[0].text;
+    pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const room = Math.floor(s.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)), needs = Math.ceil(pen.measureText(text).width);
+    return needs > room ? [`cuts off "${text}" in the list "${s.id}": ${needs}px of text in ${room}px`] : [];
+  });
+}
+
 // Runs in the browser: what's wrong with the page that is open now
 function inspect(tab) {
   const bad = [], box = document.getElementById(`tab-${tab}`), wide = document.documentElement.clientWidth;
@@ -60,7 +72,7 @@ function inspect(tab) {
     const out = [...box.querySelectorAll('*')].filter(el => el.getBoundingClientRect().right > wide + 1 && !clipped(el));
     bad.push(`is ${document.documentElement.scrollWidth}px wide: ${out.slice(0, 3).map(name).join(', ') || 'something outside the page'}`);
   }
-  bad.push(...cramped(box));
+  bad.push(...cramped(box), ...cutLists(box));
 
   // Text: at least 11px, and enough contrast with what's behind it (4.5:1, or 3:1 for large text)
   const rgba = c => { const m = c.match(/[\d.]+/g).map(Number); return [m[0], m[1], m[2], m[3] ?? 1]; };
@@ -186,7 +198,8 @@ try {
     await page.route(/^https?:\/\/(?!localhost)/, r => r.abort()); // no live APIs or workers
     await page.goto(`http://localhost:${server.address().port}/`);
     await page.waitForFunction(() => !document.getElementById('app-container').classList.contains('hidden'), null, { timeout: 60000 });
-    await page.evaluate(`window.cramped = ${cramped}`);
+    await page.evaluate(`window.cramped = ${cramped}; window.cutLists = ${cutLists}`);
+    await page.evaluate(() => document.fonts.ready); // text is measured in the site's own font
     const tabs = (await page.evaluate(() => [...document.querySelectorAll('[id^="tab-"]')].map(e => e.id.slice(4)))).filter(t => only.length ? only.includes(t) : t !== 'leagues');
     count = tabs.length;
     for (const tab of tabs) {
@@ -197,6 +210,9 @@ try {
       new Set(found.concat(await page.evaluate(inspect, tab))).forEach(text => problem(`${tab} ${text}`));
     }
     if (!only.length || only.includes('ui')) (await page.evaluate(tryPieces)).forEach(problem);
+    if (!only.length || only.includes('chat')) { // the chat window isn't part of a page
+      (await page.evaluate(() => { toggleChat(); const found = cutLists(document.getElementById('chat-panel')); toggleChat(); return found; })).forEach(text => problem(`the chat window ${text}`));
+    }
     await context.close();
   }));
   if (!failures.length) console.log(`layout check passed (${count} pages at ${WIDTHS.join(', ')} px)`);

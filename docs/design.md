@@ -114,6 +114,7 @@ Never hide what a page is for behind a tap, and never put something in a `title`
 - Design for 390px wide, check 360px, then use the extra room and check 1280px (a laptop). Nothing scrolls sideways except a `.seg` or `.pill-row`.
 - Things to tap are at least 36px high, 44px for main controls (`.btn` and `.control` already are). Text fields use at least 16px text, or iPhones zoom in.
 - No boxes that scroll inside the page: use `moreList`, `first` or an `expander`.
+- A list shows its choice in full. Two fields share a row of a `.toolbar` from 380px on; below that each gets a row of its own. Something wide in a toolbar that isn't a field takes `field-wide`, not `col-span-2`.
 - "Pick" or "open", not "click", "tap" or "hover".
 
 ## Writing

@@ -15,7 +15,7 @@
     <link rel="preload" href="fonts/barlow-semi-condensed-600.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/barlow-semi-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
     <!-- Built from styles/tailwind.css by `npm run build:css` (the build-css workflow keeps it current) -->
-    <link rel="stylesheet" href="styles.css?v=20261225a">
+    <link rel="stylesheet" href="styles.css?v=20261225d">
     <!-- Markdown for the Gazette and chat replies; async so they never hold up the page (chatFormat has a fallback) -->
     <script async src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
     <script async src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
@@ -171,7 +171,7 @@
                             <p class="page-sub">Live scores and win odds for every game.</p>
                         </div>
                         <div class="toolbar">
-                            <div id="matchups-view" role="group" aria-label="Which games" class="seg col-span-2">
+                            <div id="matchups-view" role="group" aria-label="Which games" class="seg field-wide">
                                 <button type="button" data-value="manager" onclick="setMatchupView('manager')">One manager</button>
                                 <button type="button" data-value="close" onclick="setMatchupView('close')">Nail-Biters</button>
                             </div>
@@ -850,7 +850,7 @@
                 <h2 id="chat-title" tabindex="-1" class="card-title">Trash Talk Bot</h2>
                 <button type="button" onclick="toggleChat()" aria-label="Close the chat" class="btn btn-quiet btn-icon"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
             </div>
-            <div class="grid grid-cols-2 gap-2 pb-2 pr-2">
+            <div class="field-rows pb-2 pr-2">
                 <label class="field"><span>You are</span><select id="chat-who" class="control sm:min-w-0"></select></label>
                 <label class="field"><span>Bot's attitude</span>
                     <select id="chat-mood" class="control sm:min-w-0">
@@ -883,13 +883,13 @@
     </div>
 
     <!-- Plain scripts that share one scope, so the order matters (tests/scripts.mjs checks it) -->
-    <script src="config.js?v=20261225a"></script>
+    <script src="config.js?v=20261225d"></script>
     <script src="utils.js?v=20261225c"></script>
     <script src="values.js?v=20261225a"></script>
     <script src="league-rules.js?v=20261225c"></script>
     <script src="hub-data.js?v=20261225c"></script>
     <script src="awards.js?v=20261225c"></script>
-    <script src="matchups.js?v=20261225c"></script>
+    <script src="matchups.js?v=20261225d"></script>
     <script src="trade-grades.js?v=20261225c"></script>
     <script src="ui.js?v=20261225a"></script>
     <script src="tabs/sacko-wall.js?v=20261225a"></script>

@@ -84,6 +84,16 @@ summary::-webkit-details-marker { display: none; }
     /* --- Filters: a label above each control, two per row on a phone --- */
     .toolbar { @apply grid grid-cols-2 gap-x-2 gap-y-3 sm:flex sm:flex-wrap sm:items-end lg:shrink-0; }
     .toolbar > .field:only-child, .toolbar > .field-wide { @apply col-span-2; }
+    /* The two lists in the chat window. On a narrow phone each label moves beside its list: every line counts there,
+       above the keyboard */
+    .field-rows { @apply grid grid-cols-2 gap-2; }
+    /* A narrow phone has no room for two lists side by side: a manager's name would end in "…". One per row there */
+    @media (max-width: 379px) {
+        .toolbar, .field-rows { @apply grid-cols-1; }
+        .toolbar > .field:only-child, .toolbar > .field-wide { @apply col-span-1; }
+        .field-rows > .field { @apply flex items-center gap-3; }
+        .field-rows > .field > span { @apply mb-0 w-24 shrink-0; }
+    }
     .field { @apply block min-w-0; }
     .field > span { @apply mb-1 block text-xs font-medium text-slate-400; }
     .control { @apply h-11 w-full min-w-0 rounded-lg border border-field bg-well px-3 text-base font-medium text-slate-100 placeholder:font-normal placeholder:text-slate-400 hover:border-slate-500 sm:h-10 sm:min-w-[10rem] sm:text-sm; }

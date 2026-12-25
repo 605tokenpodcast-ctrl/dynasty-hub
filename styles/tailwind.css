@@ -35,6 +35,7 @@ html { scrollbar-gutter: stable; scrollbar-color: #33425f transparent; }
 html:has(dialog[open]) { overflow: hidden; } /* the page behind a panel doesn't scroll */
 button, a, summary, select, label { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 2px solid #6ba6ff; outline-offset: 2px; }
+[tabindex='-1']:focus-visible { outline: none; } /* a title or section that only marks where a keyboard carries on */
 summary { list-style: none; cursor: pointer; }
 summary::-webkit-details-marker { display: none; }
 @media (prefers-reduced-motion: reduce) {
@@ -171,7 +172,7 @@ summary::-webkit-details-marker { display: none; }
     /* --- Tables (dataTable in ui.js builds them) --- */
     .dt { @apply w-full border-collapse text-left text-sm; }
     .dt th { @apply whitespace-nowrap border-b border-line px-2 py-2.5 text-xs font-medium text-slate-400 first:pl-4 last:pr-4 sm:px-3; }
-    .dt th button { @apply inline-flex items-center gap-1 rounded font-medium hover:text-white; }
+    .dt th button { @apply -my-2.5 inline-flex items-center gap-1 rounded py-2.5 font-medium hover:text-white; } /* as high as the heading */
     .dt th[aria-sort] button { @apply text-white; }
     .dt td { @apply border-b border-line/60 px-2 py-2.5 align-middle text-slate-200 first:pl-4 last:pr-4 sm:px-3; }
     .dt tbody tr:last-child > td { @apply border-b-0; }
@@ -201,8 +202,8 @@ summary::-webkit-details-marker { display: none; }
 /* The menu is a column on the left of a wide screen, a drawer on a tablet and a sheet from the bottom on a phone */
 #main-nav { @apply fixed z-50 flex flex-col border-line bg-cardbg; }
 @media (max-width: 1279px) {
-    #main-nav { visibility: hidden; transition: transform 0.2s ease-out, visibility 0.2s; }
-    #main-nav.open { visibility: visible; transform: none; }
+    #main-nav { visibility: hidden; transition: transform 0.2s ease-out, visibility 0s 0.2s; }
+    #main-nav.open { visibility: visible; transform: none; transition: transform 0.2s ease-out; } /* visible at once, so it can take the focus */
 }
 @media (max-width: 639px) {
     #main-nav { @apply inset-x-0 bottom-0 rounded-t-2xl border-t shadow-2xl; max-height: 92vh; max-height: 92dvh; transform: translateY(100%); padding-bottom: env(safe-area-inset-bottom); }
@@ -249,52 +250,7 @@ body.broadcast-mode #page { padding-left: 0; padding-bottom: 0; }
 body.broadcast-mode main {
     max-width: 1600px !important;
     padding-top: 1.5rem !important;
-}
-
-/* Phones: a wide table that dataTable didn't build shows each row as a card (labelPhoneTables in app.js) */
-@media (max-width: 639px) {
-    main table.phone-cards,
-    main table.phone-cards tbody,
-    main table.phone-cards tr,
-    main table.phone-cards td { display: block; width: 100%; }
-    main table.phone-cards thead,
-    main table.phone-cards tr.pc-head { display: none; }
-    main table.phone-cards tr {
-        border: 1px solid #26344d;
-        border-radius: 0.75rem;
-        margin-bottom: 0.75rem;
-        padding: 0.5rem 0.75rem;
-        background: #0d1524;
-    }
-    main table.phone-cards td {
-        display: flex;
-        justify-content: space-between;
-        align-items: baseline;
-        gap: 0.75rem;
-        padding: 0.3rem 0 !important;
-        border: 0 !important;
-        text-align: right;
-        white-space: normal !important;
-        max-width: none !important;
-        overflow-wrap: anywhere;
-        font-size: 0.875rem;
-    }
-    main table.phone-cards td::before {
-        content: attr(data-label);
-        flex-shrink: 0;
-        max-width: 45%;
-        text-align: left;
-        color: #94a3b8;
-        font-size: 0.75rem;
-        font-weight: 500;
-    }
-    main table.phone-cards td[data-label=""]::before { content: none; }
-    main table.phone-cards td.pc-block { display: block; text-align: left; }
-    main table.phone-cards td.pc-block::before { display: block; max-width: none; margin-bottom: 0.25rem; }
-    main table.phone-cards td:empty { display: none; }
-    main table.phone-cards tr.pc-kv { display: flex; justify-content: space-between; gap: 0.75rem; }
-    main table.phone-cards tr.pc-kv td { width: auto; display: block; }
-    main table.phone-cards tr.pc-kv td:first-child { text-align: left; color: #94a3b8; }
+    padding-bottom: 5rem !important; /* clear of the button that ends it */
 }
 
 /* Markdown in the chat's answers */

@@ -120,7 +120,8 @@
     </nav>
 
     <div id="page" class="flex min-h-screen flex-col">
-        <header class="border-b border-line bg-darkbg sm:sticky sm:top-0 sm:z-30">
+        <!-- On a phone it scrolls away: it sticks above the screen, so that turning the phone doesn't jump to the top -->
+        <header class="sticky -top-20 z-30 border-b border-line bg-darkbg sm:top-0">
             <div class="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 sm:h-16 sm:px-6 lg:px-8">
                 <button type="button" id="nav-toggle" onclick="toggleNavMenu()" aria-label="Menu" aria-controls="main-nav" aria-expanded="false" class="btn btn-quiet btn-icon -ml-2 hidden sm:inline-flex xl:hidden"><svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg></button>
                 <a href="?tab=home" data-go="home" class="mr-auto flex min-w-0 items-center gap-2.5 xl:hidden">
@@ -133,7 +134,7 @@
                 <button type="button" onclick="toggleChat()" title="Trash Talk Bot" class="btn btn-quiet hidden px-2.5 sm:inline-flex"><svg class="icon" aria-hidden="true"><use href="#i-chat"></use></svg><span class="sr-only lg:not-sr-only">Trash Talk Bot</span></button>
                 <button type="button" onclick="openShowNotes()" id="show-notes-btn" title="Podcast show notes" class="btn btn-quiet px-2.5"><svg class="icon" aria-hidden="true"><use href="#i-mic"></use></svg><span class="sm:sr-only lg:not-sr-only">Show notes</span></button>
                 <button type="button" onclick="copyDeepLink()" id="copy-link-btn" title="Copy a link to this page" class="btn btn-quiet px-2.5"><svg class="icon" aria-hidden="true"><use href="#i-link"></use></svg><span class="sr-only lg:not-sr-only">Copy link</span></button>
-                <button type="button" onclick="toggleBroadcastMode()" title="Broadcast mode: only the page, for StreamYard" class="btn btn-quiet hidden px-2.5 sm:inline-flex"><svg class="icon" aria-hidden="true"><use href="#i-broadcast"></use></svg><span class="sr-only 2xl:not-sr-only">Broadcast mode</span></button>
+                <button type="button" id="broadcast-btn" onclick="toggleBroadcastMode()" title="Broadcast mode: only the page, for StreamYard" class="btn btn-quiet hidden px-2.5 sm:inline-flex"><svg class="icon" aria-hidden="true"><use href="#i-broadcast"></use></svg><span class="sr-only 2xl:not-sr-only">Broadcast mode</span></button>
             </div>
         </header>
         <p id="offline-note" role="status" class="bg-amber-300 px-4 py-2 text-center text-sm font-medium text-slate-900" hidden></p>
@@ -575,7 +576,7 @@
                                 <p><strong class="text-slate-100">Points or trade value.</strong> After those 3 seasons, points count for at least 60%, and for more as a class gets older and its players lose their trade value. Until then trade value fills in for the seasons still to come, so early grades can move a lot.</p>
                                 <p><strong class="text-slate-100">What was expected.</strong> An early pick should return more than a late one. How much more is worked out from the draft itself, so every pick is measured against its own class.</p>
                                 <p><strong class="text-slate-100">The grade.</strong> A pick is graded on its return minus what was expected. A manager's draft is graded on the return of all their picks together, compared with everything that was expected of them. Over 3 or more drafts luck evens out, so the scale is tighter. These are the lowest marks for each grade:</p>
-                                <div class="well max-w-md overflow-hidden"><table class="dt keep-table">
+                                <div class="well max-w-md overflow-hidden"><table class="dt">
                                     <thead><tr><th>Grade</th><th class="num">One pick</th><th class="num">One draft</th><th class="num">3+ drafts</th></tr></thead>
                                     <tbody>
                                         <tr><td>A+</td><td class="num">+1.50</td><td class="num">+60%</td><td class="num">+30%</td></tr>
@@ -818,7 +819,7 @@
         <div class="flex shrink-0 items-start gap-1 border-b border-line py-3 pl-4 pr-2 sm:pl-5">
             <button type="button" id="panel-back" onclick="panelBack()" aria-label="Back" class="btn btn-quiet btn-icon -ml-3 shrink-0" hidden><svg class="icon" aria-hidden="true"><use href="#i-left"></use></svg></button>
             <div class="min-w-0 flex-1 py-1.5">
-                <h2 id="panel-title" tabindex="-1" class="section-title break-words outline-none"></h2>
+                <h2 id="panel-title" tabindex="-1" class="section-title break-words"></h2>
                 <div id="panel-sub" class="mt-1 text-sm leading-relaxed text-slate-400"></div>
             </div>
             <button type="button" onclick="closePanel()" aria-label="Close" class="btn btn-quiet btn-icon shrink-0"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
@@ -831,7 +832,7 @@
         <div class="shrink-0 space-y-3 border-b border-line py-3 pl-4 pr-2 sm:pl-6">
             <div class="flex items-start gap-2">
                 <div class="min-w-0 flex-1 py-1.5">
-                    <h2 id="notes-title" tabindex="-1" class="section-title outline-none">Podcast show notes</h2>
+                    <h2 id="notes-title" tabindex="-1" class="section-title">Podcast show notes</h2>
                     <p id="notes-sub" class="mt-1 text-sm text-slate-400"></p>
                 </div>
                 <button type="button" onclick="closeShowNotes()" aria-label="Close" class="btn btn-quiet btn-icon shrink-0"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
@@ -848,7 +849,7 @@
     <section id="chat-panel" aria-label="Trash Talk Bot" class="hide-on-broadcast fixed inset-x-0 bottom-0 z-50 hidden h-[92vh] flex-col overflow-hidden rounded-t-2xl border border-line bg-cardbg shadow-2xl sm:inset-x-auto sm:bottom-4 sm:right-4 sm:h-[38rem] sm:max-h-[calc(100vh-6rem)] sm:w-[26rem] sm:rounded-xl">
         <div class="space-y-3 border-b border-line py-2 pl-4 pr-2">
             <div class="flex items-center justify-between">
-                <h2 id="chat-title" tabindex="-1" class="card-title outline-none">Trash Talk Bot</h2>
+                <h2 id="chat-title" tabindex="-1" class="card-title">Trash Talk Bot</h2>
                 <button type="button" onclick="toggleChat()" aria-label="Close the chat" class="btn btn-quiet btn-icon"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
             </div>
             <div class="grid grid-cols-2 gap-2 pb-2 pr-2">

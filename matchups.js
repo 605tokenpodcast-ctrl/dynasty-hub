@@ -636,7 +636,7 @@ function matchupSeasonsHtml({ g, sides }) {
         sides.some(played) && ['Last five', s => played(s) ? played(s).results.slice(-5).map(r => `<span class="font-semibold ${tones[r]}">${r}</span>`).join(' ') : '–']
     ].filter(Boolean);
     return !rows.length ? '' : `
-        <table class="keep-table w-full table-fixed text-left">
+        <table class="w-full table-fixed text-left">
             <thead><tr><td class="w-20 pb-1 pl-0 align-bottom text-slate-400">This season</td>${sides.map(s => `<th scope="col" class="break-words pb-1 pl-0 pr-2 align-bottom font-semibold text-slate-200">${escHtml(s.owner)}</th>`).join('')}</tr></thead>
             <tbody>${rows.map(([label, cell]) => `<tr class="align-top"><th scope="row" class="px-0 py-0.5 font-normal text-slate-400">${label}</th>${sides.map(s => `<td class="break-words py-0.5 pl-0 pr-2 tabular-nums text-slate-300">${cell(s)}</td>`).join('')}</tr>`).join('')}</tbody>
         </table>`;

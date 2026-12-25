@@ -57,11 +57,17 @@ function addChatBubble(role, text) {
 }
 
 let releaseChatBack = null; // Android's back button closes the chat
+let chatOpener = null;      // the button that opened it gets the focus back
 function toggleChat() {
     const panel = document.getElementById('chat-panel'), opening = panel.classList.contains('hidden');
     panel.classList.toggle('hidden', !opening);
     panel.classList.toggle('flex', opening);
-    if (!opening) return releaseChatBack();
+    if (!opening) {
+        releaseChatBack();
+        if (chatOpener) chatOpener.focus({ preventScroll: true });
+        return;
+    }
+    chatOpener = document.activeElement;
     releaseChatBack = closeOnBack(toggleChat);
     if (!chatOpenedOnce) { chatOpenedOnce = true; initChatUi(); }
     fitChatPanel();

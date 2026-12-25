@@ -169,7 +169,7 @@ function powerLeagueHtml({ league, season, now }, alone) {
     const over = regularSeasonDone(seasonOf(league, Number(season)));
     const cols = [
         { label: 'Team', asc: true, value: r => r.owner, html: r => `${managerLink(r.owner)}${powerMove(r.move)}<span class="note block sm:hidden">${fmtRecord(r)}, ${r.ppg.toFixed(1)} points a game</span>` },
-        { label: 'Record', num: true, from: 'sm', fold: false, value: r => r.winPct, html: fmtRecord },
+        { label: 'Record', num: true, from: 'sm', fold: false, value: r => r.winPct, html: r => `<span class="whitespace-nowrap">${fmtRecord(r)}</span>` },
         { label: 'Points per game', num: true, from: 'sm', fold: false, value: r => r.ppg, html: r => r.ppg.toFixed(1) },
         ...(alone ? [
             { label: 'All-play', num: true, from: 'lg', fold: false, value: r => r.allPlay, html: allPlayRecord },

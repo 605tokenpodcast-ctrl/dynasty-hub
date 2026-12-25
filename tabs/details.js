@@ -128,7 +128,7 @@ function openTeam(league, season, owner) {
                 ${statTile('Points per game', played ? (t.pf / played).toFixed(1) : '–', `${pfRank > 1 ? `${ordinalSuffix(pfRank)} most` : 'Most points'} in the league`)}
             </div>
             <div class="flex flex-wrap items-center gap-2">${finishTag(st, owner)}${hasMedianGame(league, season) ? '<span class="note">Records include a second result each week, against the league median.</span>' : ''}</div>
-            ${panelSection('Every game', `<div class="card overflow-hidden"><table class="dt keep-table"><tbody>
+            ${panelSection('Every game', `<div class="card overflow-hidden"><table class="dt"><tbody>
                 ${games.map(({ g, mine, theirs, opp }) => `<tr>
                     <td class="w-14 whitespace-nowrap text-slate-400">Wk ${g.weekNum}</td>
                     <td>${escHtml(opp)}${g.round ? `<span class="note block">${escHtml(g.round)}</span>` : g.weekNum >= playoffStart ? '<span class="note block">Consolation</span>' : ''}</td>

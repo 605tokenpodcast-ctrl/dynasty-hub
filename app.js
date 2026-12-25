@@ -111,57 +111,18 @@ window.addEventListener('DOMContentLoaded', async () => {
             const open = nav.classList.toggle('open', force);
             if (open === was) return;
             document.getElementById('nav-backdrop').hidden = !open;
-            document.documentElement.classList.toggle('overflow-hidden', open); // the page behind it stays put
+            document.getElementById('page').inert = open; // the page behind it can't be reached
+            document.documentElement.classList.toggle('overflow-hidden', open); // or scrolled
             const toggles = ['nav-toggle', 'nav-toggle-phone'].map(id => document.getElementById(id));
             toggles.forEach(btn => btn.setAttribute('aria-expanded', String(open)));
             if (open) {
                 releaseMenuBack = closeOnBack(() => toggleNavMenu(false));
-                (nav.querySelector('.nav-item[aria-current]') || nav.querySelector('.nav-item')).focus({ preventScroll: true });
+                (nav.querySelector('.nav-item[aria-current]') || nav.querySelector('.nav-item')).focus();
             } else {
                 releaseMenuBack();
                 if (nav.contains(document.activeElement)) (toggles.find(btn => btn.offsetParent) || document.body).focus({ preventScroll: true });
             }
         }
-
-        // Phones show wide tables as one card per row: each cell gets its column name as a label.
-        // Runs after any render (see the observer below), skipping rows it has already labeled.
-        function labelPhoneTables() {
-            document.querySelectorAll('main table:not(.keep-table)').forEach(table => {
-                if (!table.classList.contains('phone-cards')) {
-                    // Only tables much wider than the phone; a slightly wide one just scrolls a little.
-                    // Hidden tables are measured when their tab opens (switchTab calls this again).
-                    if (window.innerWidth >= 640 || table.offsetParent === null) return;
-                    if (table.scrollWidth < window.innerWidth * 1.15) return;
-                    table.classList.add('phone-cards');
-                }
-                let heads = table.tHead && table.tHead.rows.length
-                    ? [...table.tHead.rows[table.tHead.rows.length - 1].cells].map(c => c.textContent.trim()) : [];
-                [...table.tBodies].forEach(tb => [...tb.rows].forEach(row => {
-                    const cells = [...row.cells];
-                    // Column-name rows inside the body (League Browser) set the labels for the rows below them
-                    if (row.dataset.pcHead || (cells.length > 1 && cells.every(c => c.tagName === 'TH'))) {
-                        heads = cells.map(c => c.textContent.trim());
-                        row.classList.add('pc-head');
-                        return;
-                    }
-                    if (row.dataset.pc) return;
-                    row.dataset.pc = '1';
-                    if (row.classList.contains('pc-kv')) return;
-                    let col = 0;
-                    cells.forEach(c => {
-                        c.setAttribute('data-label', c.colSpan > 1 ? '' : (heads[col] || ''));
-                        col += c.colSpan;
-                        if (c.querySelector('div, ul, p, br, table')) c.classList.add('pc-block');
-                    });
-                }));
-            });
-        }
-        let phoneTablesQueued = false;
-        new MutationObserver(() => {
-            if (phoneTablesQueued) return;
-            phoneTablesQueued = true;
-            requestAnimationFrame(() => { phoneTablesQueued = false; labelPhoneTables(); });
-        }).observe(document.querySelector('main'), { childList: true, subtree: true });
 
         // --- Moving between pages ---
 
@@ -178,7 +139,6 @@ window.addEventListener('DOMContentLoaded', async () => {
             PAGES.forEach(t => document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabId));
             markMenu(tabId);
             ensureTabRendered(tabId);
-            requestAnimationFrame(labelPhoneTables);
             if (tabId === 'matchups') renderMatchups();
             else stopMatchupRefresh();
             if (tabId === 'h2h') calculateH2H();
@@ -190,6 +150,14 @@ window.addEventListener('DOMContentLoaded', async () => {
             if (tabId === 'awardcenter') renderAwardsCenter();
             if (tabId === 'review') renderSeasonReview();
             redrawStaleCharts();
+            if (!skipUrlUpdate) focusPageTitle();
+        }
+
+        // Keyboards and screen readers carry on from the top of the page that was just opened
+        function focusPageTitle() {
+            const title = document.querySelector(`#tab-${currentActiveTab} h1`);
+            title.tabIndex = -1;
+            title.focus({ preventScroll: true });
         }
 
         // The open page's name in the menu, the bar on a phone and the browser tab
@@ -198,7 +166,9 @@ window.addEventListener('DOMContentLoaded', async () => {
                 if (a.dataset.go === tabId) a.setAttribute('aria-current', 'page');
                 else a.removeAttribute('aria-current');
             });
-            document.title = tabId === 'home' ? 'Dynasty Hub' : `${document.getElementById(`nav-${tabId}`).textContent.trim()} · Dynasty Hub`;
+            const item = document.getElementById(`nav-${tabId}`);
+            item.scrollIntoView({ block: 'nearest' }); // the menu can be taller than the screen
+            document.title = tabId === 'home' ? 'Dynasty Hub' : `${item.textContent.trim()} · Dynasty Hub`;
         }
 
         // Back / forward buttons move between tabs (each tab switch adds a history entry)
@@ -208,12 +178,20 @@ window.addEventListener('DOMContentLoaded', async () => {
             pickFromLink(tab, params);
             closeSearch();
             switchTab(tab, true);
+            focusPageTitle();
         });
 
+        // Escape closes what is on top, and only that. (A <dialog> closes by itself.)
         document.addEventListener('keydown', e => {
-            if (e.key !== 'Escape') return;
-            closeSearch();
-            toggleNavMenu(false);
+            if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('dialog[open]')) return;
+            const shown = id => !document.getElementById(id).classList.contains('hidden');
+            const close = shown('search-modal') ? closeSearch
+                : document.getElementById('main-nav').classList.contains('open') ? () => toggleNavMenu(false)
+                    : shown('chat-panel') ? toggleChat
+                        : document.body.classList.contains('broadcast-mode') ? toggleBroadcastMode : null;
+            if (!close) return;
+            e.preventDefault(); // or the browser would close the next thing too (closeOnBack in ui.js)
+            close();
         });
         document.addEventListener('keydown', onSearchShortcut);
 
@@ -247,8 +225,9 @@ window.addEventListener('DOMContentLoaded', async () => {
         if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { fitSearchPanel(); fitChatPanel(); });
 
         function toggleBroadcastMode() {
-            document.body.classList.toggle('broadcast-mode');
-            document.getElementById('exit-broadcast-btn').classList.toggle('hidden');
+            const on = document.body.classList.toggle('broadcast-mode'), exit = document.getElementById('exit-broadcast-btn');
+            exit.classList.toggle('hidden', !on);
+            (on ? exit : document.getElementById('broadcast-btn')).focus({ preventScroll: true });
             pageWidthChanged(); // the menu's column goes away
         }
 

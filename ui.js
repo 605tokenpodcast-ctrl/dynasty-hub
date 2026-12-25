@@ -190,7 +190,7 @@ const uiTables = {};
 const COL_SHOW = { sm: 'hidden sm:table-cell', md: 'hidden md:table-cell', lg: 'hidden lg:table-cell' };
 const COL_FOLD = { sm: 'sm:hidden', md: 'md:hidden', lg: 'lg:hidden' };
 // Rows that only open to show those columns look like any other row once there's room for all of them
-const ROW_FOLD = { 'sm:hidden': 'sm:cursor-auto sm:hover:bg-transparent', 'md:hidden': 'md:cursor-auto md:hover:bg-transparent', 'lg:hidden': 'lg:cursor-auto lg:hover:bg-transparent' };
+const ROW_FOLD = { 'sm:hidden': 'sm:!cursor-auto sm:hover:!bg-transparent', 'md:hidden': 'md:!cursor-auto md:hover:!bg-transparent', 'lg:hidden': 'lg:!cursor-auto lg:hover:!bg-transparent' };
 
 function dataTable(t) {
     const old = uiTables[t.id], cols = t.cols.map(c => c.label).join('|');
@@ -222,8 +222,8 @@ function tableHtml(t) {
         return `<th scope="col" class="${c.num ? 'num' : ''} ${c.from ? COL_SHOW[c.from] : ''}"${on ? ` aria-sort="${t.down ? 'descending' : 'ascending'}"` : ''}>${text}</th>`;
     }).join('');
     return `
-        <table class="dt keep-table">
-            <thead><tr>${t.rank ? '<th scope="col" class="rank"><span class="sr-only">Rank</span></th>' : ''}${head}${opens ? `<th class="chev ${opens}"><span class="sr-only">Details</span></th>` : ''}</tr></thead>
+        <table class="dt">
+            <thead><tr>${t.rank ? '<th scope="col" class="rank"><span class="sr-only">Rank</span></th>' : ''}${head}${opens ? `<th scope="col" class="chev ${opens}"><span class="sr-only">Details</span></th>` : ''}</tr></thead>
             <tbody>${rows.map(({ row, i }) => `
                 <tr data-row="${i}" class="${opens ? `opens ${ROW_FOLD[opens] || ''}` : ''}">${t.rank ? `<td class="rank">${i + 1}</td>` : ''}${t.cols.map(c => `<td class="${c.num ? 'num' : ''} ${c.from ? COL_SHOW[c.from] : ''}">${c.html(row, i)}</td>`).join('')}${opens ? `<td class="chev ${opens}"><button type="button" aria-expanded="false" aria-label="Details">${icon('down')}</button></td>` : ''}</tr>`).join('')}
             </tbody>
@@ -252,10 +252,14 @@ function toggleTableRow(tr) {
     tr.insertAdjacentHTML('afterend', `<tr class="detail ${t.detail ? '' : tableOpens(t)}"><td colspan="${tr.cells.length}"><div class="w-0 min-w-full">${hidden ? `<dl>${hidden}</dl>` : ''}${t.detail ? t.detail(row, i) : ''}</div></td></tr>`);
 }
 
-function redrawTable(box, change) {
-    const t = uiTables[box.dataset.table];
+// btn: the button in the table that was picked. It is drawn again too, and keeps the focus
+function redrawTable(btn, change) {
+    const box = btn.closest('[data-table]'), t = uiTables[box.dataset.table], { sort } = btn.dataset;
     change(t);
     box.innerHTML = tableHtml(t);
+    const again = box.querySelector(sort === undefined ? '[data-rows]' : `[data-sort="${sort}"]`);
+    again.focus({ preventScroll: true });
+    again.scrollIntoView({ block: 'nearest' }); // "Show fewer" ends up far above the screen
 }
 
 // --- The details panel: a drawer on a computer, a sheet from the bottom on a phone ---
@@ -287,7 +291,9 @@ function drawPanel() {
 
 function panelBack() {
     panelViews.pop();
-    if (panelViews.length) drawPanel(); else closePanel();
+    if (!panelViews.length) return closePanel();
+    drawPanel();
+    document.getElementById('panel-title').focus({ preventScroll: true });
 }
 
 function closePanel() {
@@ -326,12 +332,12 @@ document.addEventListener('click', e => {
     if (d.go !== undefined && (e.ctrlKey || e.metaKey || e.shiftKey || e.button)) return; // a new browser tab
     if (d.open) OPENERS[d.open](d);
     else if (d.go !== undefined) goToPage(d.go, d.to || '');
-    else if (d.sort !== undefined) redrawTable(hit.closest('[data-table]'), t => {
+    else if (d.sort !== undefined) redrawTable(hit, t => {
         const n = Number(d.sort);
         t.down = t.sort === n && (t.tapped || t.sorted === n) ? !t.down : !t.cols[n].asc;
         Object.assign(t, { sort: n, tapped: true });
     });
-    else if (d.rows !== undefined) redrawTable(hit.closest('[data-table]'), t => { t.all = !t.all; });
+    else if (d.rows !== undefined) redrawTable(hit, t => { t.all = !t.all; });
     else if (d.more) toggleMoreList(hit);
     else {
         const row = hit.closest('tr[data-row].opens');

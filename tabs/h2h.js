@@ -151,7 +151,7 @@ function renderRivalStrip(a, b) {
         box.dataset.owner = a;
         box.innerHTML = rivals.length < 2 ? '' : `
             <div class="pill-row" role="group" aria-label="${escHtml(a)}'s most common opponents">${rivals.slice(0, RIVAL_PILLS).map(r => `
-                <button type="button" onclick="pickRival(this.dataset.value)" data-value="${escHtml(r.owner)}" class="pill">${escHtml(r.owner)}<span class="tabular-nums opacity-75">${fmtRecord(r)}</span></button>`).join('')}
+                <button type="button" onclick="pickRival(this.dataset.value)" data-value="${escHtml(r.owner)}" class="pill">${escHtml(r.owner)}<span class="tabular-nums opacity-90">${fmtRecord(r)}</span></button>`).join('')}
                 ${rivals.length > RIVAL_PILLS ? `<button type="button" onclick="openRivals(this.dataset.owner)" data-owner="${escHtml(a)}" class="pill">All ${rivals.length} rivals</button>` : ''}
             </div>`;
     }

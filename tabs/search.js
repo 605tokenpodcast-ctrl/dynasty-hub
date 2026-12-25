@@ -129,12 +129,14 @@ function searchHistoryNames(done) {
 
 // --- Where a result goes ---
 
-// Scrolls to an element, clear of the sticky header, and rings it for a moment so it's easy to spot
+// Scrolls to an element, clear of the header where that stays on screen, and rings it for a moment so it's easy to spot
 function spotlight(el) {
     if (!el) return window.scrollTo(0, 0);
+    if (el.tabIndex < 0) el.tabIndex = -1; // so that it can have the focus
+    el.focus({ preventScroll: true });
     requestAnimationFrame(() => {
-        const header = document.querySelector('header'), stuck = getComputedStyle(header).position === 'sticky' ? header.offsetHeight : 0; // on a phone it scrolls away
-        const top = el.getBoundingClientRect().top + window.scrollY - stuck - 16;
+        const header = document.querySelector('header'), covered = Math.max(0, header.offsetHeight + parseFloat(getComputedStyle(header).top));
+        const top = el.getBoundingClientRect().top + window.scrollY - covered - 16;
         window.scrollTo(0, Math.max(0, top));
         el.classList.add('ring-2', 'ring-accent', 'ring-offset-4', 'ring-offset-darkbg');
         setTimeout(() => el.classList.remove('ring-2', 'ring-accent', 'ring-offset-4', 'ring-offset-darkbg'), 2200);
@@ -367,6 +369,7 @@ function openSearch() {
     const modal = document.getElementById('search-modal'), input = document.getElementById('search-input');
     if (!modal.classList.contains('hidden')) return;
     closePanel();
+    closeShowNotes();
     toggleNavMenu(false);
     searchOpener = document.activeElement;
     input.value = '';

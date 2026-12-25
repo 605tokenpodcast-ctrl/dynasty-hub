@@ -446,7 +446,7 @@ function swapDetail(r) {
 function swapGridHtml(rows, league, season) {
     return `
         <div class="card hidden overflow-hidden md:block">
-            <table class="keep-table w-full table-fixed border-collapse text-center text-[0.8125rem] tabular-nums">
+            <table class="w-full table-fixed border-collapse text-center text-[0.8125rem] tabular-nums">
                 <thead><tr><th scope="col" class="w-40 px-4 pb-3 text-left align-bottom text-xs font-medium text-slate-400">Team, and its record with the schedule of</th>${rows.map(r => `
                     <th scope="col" class="h-32 pb-3 align-bottom text-xs font-medium text-slate-300"><span class="inline-block rotate-180 [writing-mode:vertical-rl]">${escHtml(r.owner)}</span></th>`).join('')}</tr></thead>
                 <tbody>${rows.map(r => `<tr class="border-t border-line"><th scope="row" class="px-4 text-left text-sm">${teamLink(league, season, r.owner)}</th>${rows.map(b => {
@@ -747,7 +747,7 @@ function renderBestBall(league, season) {
         ${toolHead(head)}
         <div class="card overflow-hidden">${all ? dataTable({
             id: 'best-ball', rows: tables, detail: x => `<div class="well -mx-4 overflow-hidden rounded-none border-x-0 sm:mx-0 sm:rounded-lg sm:border-x">${bestBallRows(x, s)}</div>`, cols: [
-                { label: 'League', html: x => `<h4 class="font-semibold text-white">${escHtml(x.league)}</h4>${line(x, 'up', 'Gains most')}${line(x, 'down', 'Loses most')}` },
+                { label: 'League', html: x => `<span class="font-semibold text-white">${escHtml(x.league)}</span>${line(x, 'up', 'Gains most')}${line(x, 'down', 'Loses most')}` },
                 { label: 'Would gain the most', from: 'md', fold: false, html: x => who(x, 'up') },
                 { label: 'Would lose the most', from: 'md', fold: false, html: x => who(x, 'down') }
             ]

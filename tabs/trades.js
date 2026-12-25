@@ -62,7 +62,7 @@ function gradeBadge(letter) {
 // name: (item, giver, getter) => its name. cols: [{ label, side: sd => total, item: x => number }]
 function gradeTableHtml(sides, name, cols) {
     const cells = (key, x, cls) => cols.map(c => `<td class="num ${cls}">${c[key](x)}</td>`).join('');
-    return `<div class="well overflow-hidden"><table class="dt keep-table">
+    return `<div class="well overflow-hidden"><table class="dt">
         <thead><tr><th scope="col"><span class="sr-only">What each side got</span></th>${cols.map(c => `<th scope="col" class="num align-bottom">${c.label}</th>`).join('')}</tr></thead>
         <tbody>${sides.map((sd, i) => `
             <tr class="bg-raised/40">
@@ -132,7 +132,7 @@ function tradeGradesHelp() {
         </ul>
         <p>If only picks were traded, it covers the first ${TRADE_GRADE_YEARS} seasons of the rookies they became. In a redraft league it covers that season, without trade value. Until the time is up, the grade says "so far".</p>
         ${text('The margin and the letters.', '"Won by 36%" means the two sides split it 68 to 32. Small trades are pulled toward even.')}
-        <div class="well overflow-hidden"><table class="dt keep-table">
+        <div class="well overflow-hidden"><table class="dt">
             <thead><tr><th scope="col">Margin</th><th scope="col">Ahead</th><th scope="col">Behind</th></tr></thead>
             <tbody>${steps.map(([from, up, down]) => `<tr><td>${from ? `${pct(from)} or more` : `Less than ${pct(steps[steps.length - 2][0])}: even`}</td><td>${gradeBadge(up)}</td><td>${gradeBadge(down)}</td></tr>`).join('')}</tbody>
         </table></div>

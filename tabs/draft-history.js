@@ -291,7 +291,7 @@ function draftPickHtml(p, d) {
     ].filter(Boolean);
     return `
         <div class="grid grid-cols-1 items-start gap-x-6 gap-y-3 lg:grid-cols-2">
-            <div class="well overflow-hidden"><table class="dt keep-table">
+            <div class="well overflow-hidden"><table class="dt">
                 ${p.graded ? `<thead><tr><th></th><th class="num">This pick</th><th class="num"><span class="inline-block max-w-[6rem] whitespace-normal">Average pick, rounds 1 to ${rounds}</span></th></tr></thead>` : ''}
                 <tbody>${rows.map(([label, mine, average]) => `<tr><td class="text-slate-400">${label}</td><td class="num font-semibold text-white">${mine}</td>${p.graded ? `<td class="num">${average}</td>` : ''}</tr>`).join('')}</tbody>
             </table></div>

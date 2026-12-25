@@ -153,7 +153,7 @@ function homeLeagueHtml(st) {
         const p = winOdds(league, String(st.season), g.o1, g.o2).p, [a, b, pa] = seed(g.o1) < seed(g.o2) ? [g.o1, g.o2, p] : [g.o2, g.o1, 1 - p];
         return `<div class="space-y-1 py-2.5 first:pt-0 last:pb-0">${team(a, pct(pa), pa >= 0.5)}${team(b, pct(1 - pa), pa < 0.5)}</div>`;
     };
-    const body = st.complete ? `<div class="space-y-1">${[['🏆', st.champ], ['🥈', st.runner], ['🥉', st.third]].filter(x => x[1]).map(([mark, o]) => `<p class="flex items-center gap-2 text-sm"><span aria-hidden="true">${mark}</span><span class="min-w-0 truncate font-semibold text-white">${escHtml(o)}</span></p>`).join('')}</div>`
+    const body = st.complete ? `<div class="space-y-1">${[['🏆', st.champ], ['🥈', st.runner], ['🥉', st.third]].filter(x => x[1]).map(([mark, o]) => `<p class="flex items-center gap-2 text-sm"><span>${mark}</span><span class="min-w-0 truncate font-semibold text-white">${escHtml(o)}</span></p>`).join('')}</div>`
         : playoffs && games.length ? `<div class="divide-y divide-line">${games.map(game).join('')}</div>`
             : `<div class="space-y-1.5">${(playoffs ? st.bracket.field.filter(o => st.bracket.alive.includes(o)) : st.ranked.slice(0, 4).map(t => t.owner)).map(o => team(o, '')).join('')}</div>`;
     const round = playoffRoundName(st.bracket.alive.length), label = st.complete ? `${st.season} final` : playoffs ? { Championship: 'Final', Semifinal: 'Semifinals', Quarterfinal: 'Quarterfinals' }[round] || 'Playoffs' : 'Standings';

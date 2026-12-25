@@ -52,7 +52,7 @@ function renderSeasonReview() {
 function renderReviewParts() {
     const parts = REVIEW_PARTS.filter(([id]) => document.querySelector(`#review-${id}:not([hidden])`)), box = document.getElementById('review-parts');
     box.hidden = parts.length < 3;
-    box.innerHTML = parts.map(([id, label]) => `<button type="button" onclick="document.getElementById('review-${id}').scrollIntoView()" class="pill">${label}</button>`).join('');
+    box.innerHTML = parts.map(([id, label]) => `<button type="button" onclick="spotlight(document.getElementById('review-${id}'))" class="pill">${label}</button>`).join('');
 }
 
 const reviewRound = name => REVIEW_ROUNDS[name] || name;

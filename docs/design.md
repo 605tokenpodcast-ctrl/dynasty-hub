@@ -36,7 +36,7 @@ and write class names out in full: Tailwind only finds whole names (`'text-' + c
 | Use | Class |
 | --- | --- |
 | Page, card, inside a card, hovered | `bg-darkbg`, `bg-cardbg`, `bg-well`, `bg-raised` |
-| Borders and dividers | `border-line` |
+| Borders and dividers, borders of fields | `border-line`, `border-field` (`.control` and `.seg` have it) |
 | Main text, normal text, quiet text | `text-white`, `text-slate-200` or `-300`, `text-slate-400` |
 | Links and what's selected | `text-accent` |
 | Behind white text | `bg-accent-strong` (never `bg-accent`: too light) |
@@ -56,6 +56,8 @@ and write class names out in full: Tailwind only finds whole names (`'text-' + c
 | A player, a league's season, two managers | `playerLink`, `seasonLink`, `rivalryLink`: the page about them |
 | A name that may or may not be a manager | `nameHtml(name)`, and `entryName(entry)` in awards and records, where it can be a player too |
 | Several names in a sentence | `nameList(names)`: "Kronik, JayLeno and lilfishy" |
+| What belongs to someone | `possessive(name)`: "Kronik's", "jarvisevans'" |
+| Who got what in a trade | `tradeLinesHtml(sides)` in a line each, `tradeCardHtml` for the whole trade with both grades |
 | A sentence with records or scores in it | `detailHtml(text)`: escapes it, and never breaks a line inside "12-2" |
 | A link to another page or a section on it | `pageLink('records', 'All records', { to: 'bench-regret' })` |
 | A few big numbers | `statTile(label, value, note)` in a grid |
@@ -84,6 +86,9 @@ they are given; anything called `html`, `body`, `value`, `note` or `label` is ma
 a phone. `detail` adds more to an opened row: that is the place for a breakdown. Put `value` on every column worth sorting,
 and `first` on anything longer than about 12 rows. Put the table in a `.card overflow-hidden` without padding.
 
+A table or list in the details panel needs an `id` of its own, with the league in it for example. Otherwise Back shows the
+rows of whatever used the same `id` last.
+
 ### Drilling down
 
 1. The page shows the answer: the ranking, the winner, the number.
@@ -92,6 +97,12 @@ and `first` on anything longer than about 12 rows. Put the table in a `.card ove
 4. A link leads to the page that has it all, with its filters already set (`goToLeague`, `goToRivalry`, `goToMatchups`, ...).
 
 Never hide what a page is for behind a tap, and never put something in a `title` tooltip only: phones don't have those.
+
+### Keyboards and screen readers
+
+- What opens gets the focus, and what opened it gets it back: `openPanel`, the search, the menu and the chat do this by themselves. Escape closes the top one only.
+- A new page puts the focus on its title (`focusPageTitle`). A redrawn table keeps it on the heading or button that was used (`redrawTable`).
+- An icon alone needs an `aria-label` on its button. An emoji that only decorates gets `aria-hidden="true"`.
 
 ## Phones first
 
@@ -107,7 +118,7 @@ Never hide what a page is for behind a tap, and never put something in a `title`
 - Buttons say what happens: "Show all 34 managers", "Copy recap". Links say where they lead.
 - `plural(n, 'title')` for every count: "1 title", "2 titles". "No titles", not "0 titles", where it's a sentence.
 - "points", or "pts" in tight spots. "trade value" for player and pick values, never KTC or KeepTradeCut. "Week 5" in text, "Wk 5" in tables.
-- Dates: `shortDate(d)`, "Nov 20, 2026". Scores and records: "142.4 – 122.0", "12-2". Percentages without decimals unless they matter. "–" where there is no value.
+- Dates: `shortDate(d)`, "Nov 20, 2026". Scores and records: "142.4 – 122.0", "12-2". Below zero with a real minus: "−4%" (`plusMinus` does it). Percentages without decimals unless they matter. Elo ratings without a comma: "1691". "–" where there is no value.
 - No em dashes, no exclamation marks, no "simply" or "just". Managers are "they".
 - Emoji belong to awards, badges and trophies. Not in page titles, section headings, buttons or menus.
 - An empty state says what's missing and when it comes: "No games yet. Week 1 starts September 10."
@@ -124,11 +135,12 @@ Never hide what a page is for behind a tap, and never put something in a `title`
 ## Adding something
 
 - A page: a `tab-<id>` box in `index.html`, a link with `id="nav-<id>"` in the menu, a file in `tabs/`, a line in `TAB_RENDERERS` (`app.js`) and words in `SEARCH_TAB_WORDS` (`tabs/search.js`).
-- A filter that belongs in the page's link: a line in `LINK_FIELDS` (`app.js`). The page calls `updateUrlParams()` when it changes.
+- A filter that belongs in the page's link: a line in `LINK_FIELDS` (`app.js`). Changing the field updates the address by itself. Something that isn't a field calls `updateUrlParams()`.
 - A section people may look for by name: a line in `SEARCH_SECTIONS` (`tabs/search.js`).
 - A data file: also in `DATA_FILES` (`pwa.js`), or it won't be there offline.
 - An icon: copy its shapes from [Lucide](https://lucide.dev) into a new `<symbol id="i-name" viewBox="0 0 24 24">` in the sprite.
+- A rule in `styles/tailwind.css`: never `.hidden`, `.flex` or another class that an `@apply` uses in its selector, or it's copied to all of them. Write `[class~='hidden']`.
 - A changed script or style: a new `?v=` in `index.html`.
 
-Then `npm run build:css`, `npm run test:layout` (or `node tests/layout.mjs <page>`) and `npm run test:page`, and look at it at
-390, 820 and 1440px.
+Then `npm run build:css`, `npm run test:layout` (or `node tests/layout.mjs <page>`), `npm run test:keyboard` and
+`npm run test:page`, and look at it at 390, 820 and 1440px.

@@ -20,7 +20,7 @@ function teamFinish(st, owner) {
     if (st.complete ? !t.madePlayoffs : !b.field.includes(owner)) return { text: 'Missed the playoffs', tag: '' };
     const lost = b.rounds.find(r => r.out.includes(owner));
     if (!lost) return st.complete ? { text: 'Made the playoffs', tag: '' } : { text: 'Still alive', tag: 'tag-good' };
-    return { text: st.third && lost.name === 'Semifinal' ? '4th place' : `Lost in ${lost.name.toLowerCase()}`, tag: '' };
+    return { text: st.third && lost.name === 'Semifinal' ? '4th place' : `Lost in the ${roundWords(lost.name)}`, tag: '' };
 }
 const finishTag = (st, owner) => { const f = teamFinish(st, owner); return `<span class="tag ${f.tag}">${f.text}</span>`; };
 
@@ -100,7 +100,7 @@ function openLeague(league) {
                     <span class="min-w-0 flex-1 break-words">${managerLink(x.champ)}</span>
                     <span class="note text-right">${x.runner ? `over ${escHtml(x.runner)}` : ''}</span>
                 </div>`, { first: 6, noun: 'seasons', cls: 'well divided' }) : '', 'Pick a year for the full season review.')}
-            ${belt ? panelSection('Title Belt', `<p class="text-sm text-slate-300">${managerLink(belt.holder.owner)} has held it since ${escHtml(beltWhen(belt.holder.start))}, with ${plural(belt.holder.defenses, 'defense')}.</p>`) : ''}
+            ${belt ? panelSection('Title Belt', `<p class="text-sm text-slate-300">${managerLink(belt.holder.owner)} has held it since ${escHtml(beltWhen(belt.holder.start))}, with ${beltDefenses(belt.holder.defenses)}.</p>`) : ''}
             ${panelLinks({ league }, [
                 !history && ['Power Rankings', 'goToLeague(this.dataset.league, \'power\')'], !history && ['Playoff Odds', 'goToLeague(this.dataset.league, \'playoffs\')'],
                 ['Season Review', 'openSeasonReview(this.dataset.league)'], !history && ['Drafts', 'goToLeague(this.dataset.league, \'drafts\')'],

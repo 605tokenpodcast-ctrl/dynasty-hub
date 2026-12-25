@@ -610,7 +610,7 @@ function matchupStory(a, b, g, games) {
     if (s.run.n >= 3 && s.run.res !== 'T') return `${won} has won ${s.run.n} straight against ${lost}.`;
     if (s.n >= 6 && Math.max(s.w, s.l) / s.n >= 0.75) return `${seriesLead(a, b, s)} all time.`;
     if (last.res === 'T') return 'Their last meeting was a tie.';
-    if (margin >= 3 && margin < 40 && s.n >= 6 && Math.abs(s.w - s.l) <= 1) return `Dead even: ${fmtRecord(s)} in ${s.n} games.`;
+    if (margin >= 3 && margin < 40 && s.n >= 6 && Math.abs(s.w - s.l) <= 1) return s.w === s.l ? `Dead even: ${fmtRecord(s)} in ${s.n} games.` : `A close series: ${seriesLead(a, b, s)}.`;
     return `${won} won their last meeting by ${margin < 3 ? `only ${margin.toFixed(2)}` : margin.toFixed(1)}.`;
 }
 

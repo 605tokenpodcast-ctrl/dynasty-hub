@@ -82,7 +82,7 @@ function drawTradePairs() {
     const owner = document.getElementById('trade-pairs-manager').value, me = traders.find(t => t.owner === owner);
     const mine = p => p.rec && (p.a === owner ? p.rec : { ...p.rec, w: p.rec.l, l: p.rec.w });
     const name = p => me ? escHtml(p.a === owner ? p.b : p.a) : `${escHtml(p.a)} and ${escHtml(p.b)}`;
-    document.getElementById('trade-pairs-title').textContent = me ? `${owner}'s partners` : 'Every pair';
+    document.getElementById('trade-pairs-title').textContent = me ? `${possessive(owner)} partners` : 'Every pair';
     document.getElementById('trade-pairs-note').textContent = me ? `${owner} has made ${plural(me.trades.length, 'trade')} with ${plural(me.pairs.length, 'manager')}${me.rec ? `: ${tradeRecordText(me.rec)}` : ''}. Pick a partner to see the trades.` : 'Pick a pair to see their trades. Records are trades won, lost and even.';
     document.getElementById('trade-pairs').innerHTML = dataTable({
         id: 'trade-pairs', rows: me ? me.pairs : tradePairs, first: 20, noun: me ? 'partners' : 'pairs', sorted: 1,

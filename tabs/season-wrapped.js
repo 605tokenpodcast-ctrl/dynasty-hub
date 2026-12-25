@@ -179,7 +179,7 @@ const wrappedListHtml = list => `<ul class="divided">${list.map(({ mark, label, 
     <li class="flex items-start gap-3 py-3 last:pb-0">
         <span class="text-xl leading-7" aria-hidden="true">${mark}</span>
         <div class="min-w-0 flex-1">
-            <p class="flex flex-wrap items-baseline justify-between gap-x-3"><span class="text-sm text-slate-300">${label}</span><span class="font-display text-lg text-white">${letter ? gradeBadge(letter) : ''}${open ? open(escHtml(value)) : escHtml(value)}</span></p>
+            <p class="flex flex-wrap items-baseline justify-between gap-x-3"><span class="text-sm text-slate-300">${label}</span><span class="font-display text-lg text-white">${letter ? `${gradeBadge(letter)} ` : ''}${open ? open(escHtml(value)) : escHtml(value)}</span></p>
             <p class="note first-letter:uppercase">${escHtml(detail)}</p>
         </div>
     </li>`).join('')}</ul>`;

@@ -32,7 +32,7 @@ function renderPlayerExposure() {
         ...(one ? [] : [{ label: 'Teams', num: true, value: p => p.held.length, html: p => all ? p.held.length : `${p.held.length} of ${leagues}` }]),
         { label: 'Trade value', num: true, from: all || one ? '' : 'sm', value: p => p.value, html: p => p.value ? p.value.toLocaleString() : '–' }
     ];
-    document.getElementById('exposure-content').innerHTML = !players.length ? emptyNote(`No player or manager matches "${typed}"${all ? '' : ` on ${owner}'s teams`}.`) : `
+    document.getElementById('exposure-content').innerHTML = !players.length ? emptyNote(`No player or manager matches "${typed}"${all ? '' : ` on ${possessive(owner)} teams`}.`) : `
         <p class="note">${summary} Open a player to see who ${all ? '' : 'else '}has them.</p>
         <div class="card overflow-hidden">${dataTable({ id: 'exposure', rows: players, cols, sorted: 3, first: 20, noun: 'players', detail: p => exposureHtml(p, owner) })}</div>
         <p class="note max-w-2xl">Trade values here are for a 12-team dynasty league. Leagues played on Reality Sports Online have no rosters on this site.</p>`;

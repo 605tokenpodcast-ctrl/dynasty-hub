@@ -197,7 +197,7 @@ const draftOptions = list => list.map(x => `<option value="${escHtml(x)}">${escH
 const draftName = d => escHtml(`${d.season} ${d.redraft ? '' : `${d.kind.toLowerCase()} `}draft`);
 const draftOf = p => buildDraftGrades().find(d => d.league === p.league && d.season === p.season && d.kind === p.kind);
 const draftGradeTag = grade => `<span class="tag w-9 justify-center px-0 ${/[AB]/.test(grade) ? 'tag-good' : /[DF]/.test(grade) ? 'tag-bad' : ''}">${grade}</span>`;
-const vsExpected = ratio => { const n = Math.round(ratio * 100) - 100; return `${n > 0 ? '+' : ''}${n}%`; };
+const vsExpected = ratio => `${plusMinus(Math.round(ratio * 100) - 100)}%`;
 const pickAndPlayer = p => `${escHtml(p.name)}, ${p.season} ${draftPickLabel(p)}`;
 
 // How settled the grades of a draft are: a label, and a sentence when there is more to say
@@ -297,7 +297,7 @@ function draftPickHtml(p, d) {
             </table></div>
             <div class="space-y-2 text-sm text-slate-300">
                 <p>${draftGradeReason(p, d)}</p>
-                <p>Picked by ${managerLink(p.owner)}${p.via ? ` with ${escHtml(p.via)}'s pick. ${pickTradeHtml(d.league, d.season, p.round, p.via, p.owner)}` : ''}</p>
+                <p>Picked by ${managerLink(p.owner)}${p.via ? ` with ${escHtml(possessive(p.via))} pick. ${pickTradeHtml(d.league, d.season, p.round, p.via, p.owner)}` : ''}</p>
                 <p>${playerLink(p.name, { label: `Every team ${escHtml(p.name)} has been on`, cls: 'link text-left' })}</p>
             </div>
         </div>`;
@@ -309,7 +309,7 @@ function draftGradeReason(p, d) {
     const capped = Math.max(d.meanPts && p.pts / d.meanPts, d.meanVal && p.value / d.meanVal) > DRAFT_SCORE_CAP;
     return [
         `The return is ${off === '0.00' ? 'exactly what was expected' : `${off} ${p.diff > 0 ? 'more' : 'less'} than expected`}, which makes it ${/^[AF]/.test(p.grade) ? 'an' : 'a'} ${p.grade}.`,
-        !d.redraft && `Points count for ${w}% of it${d.provisional ? ' so far' : ''}, trade value for ${100 - w}%.`,
+        !d.redraft && (w === 100 ? 'By now, only the points count.' : `Points count for ${w}% of it${d.provisional ? ' so far' : ''}, trade value for ${100 - w}%.`),
         capped && `A player can count for at most ${DRAFT_SCORE_CAP} average picks.`
     ].filter(Boolean).join(' ');
 }
@@ -376,7 +376,7 @@ function renderDraftSkill() {
             ${dataTable({
                 id: title, rows, first: 5, noun: 'picks', detail: p => draftPickHtml(p, draftOf(p)), cols: [
                     { label: 'Pick', html: p => `<span class="font-semibold text-white">${escHtml(p.name)}</span> <span class="text-xs text-slate-400">${escHtml(p.pos)}</span><span class="note block">${p.season} ${draftPickLabel(p)} by ${escHtml(p.owner)}, ${escHtml(p.league)}</span>` },
-                    { label: 'vs expected', num: true, html: p => `${p.diff > 0 ? '+' : ''}${p.diff.toFixed(2)}` }
+                    { label: 'vs expected', num: true, html: p => plusMinus(p.diff, 2) }
                 ]
             })}
         </div>`).join('') + '<p class="note lg:col-span-2">1.00 is what an average pick of the first 4 rounds returns. Only drafts with final grades count here.</p>';

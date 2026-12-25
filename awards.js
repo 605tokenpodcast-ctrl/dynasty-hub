@@ -225,7 +225,7 @@ function weeklyAwards(league, season, week) {
         const avg = averagesBefore(lg, season, week);
         sides.filter(x => x.score > x.oppScore && avg[x.owner] !== undefined && avg[x.opp] !== undefined && avg[x.opp] > avg[x.owner]).forEach(x => {
             const gap = avg[x.opp] - avg[x.owner];
-            const detail = `Averaging ${avg[x.owner].toFixed(1)} to ${x.opp}${/s$/i.test(x.opp) ? '\'' : '\'s'} ${avg[x.opp].toFixed(1)}, and still won ${awardMargin(x.score, x.oppScore)}${at}`;
+            const detail = `Averaging ${avg[x.owner].toFixed(1)} to ${possessive(x.opp)} ${avg[x.opp].toFixed(1)}, and still won ${awardMargin(x.score, x.oppScore)}${at}`;
             A.upset.push({ ...entry(x.owner, `${gap.toFixed(1)}-pt gap`, detail, gap), name: `${x.owner} over ${x.opp}` });
         });
         const lineups = hub.lineups.filter(l => l.league === lg && l.season === season && l.weekNum === week);

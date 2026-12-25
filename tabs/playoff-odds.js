@@ -11,7 +11,7 @@ function initPlayoffsTab() {
     pickOption('playoffs-league', before);
     document.getElementById('playoffs-help').innerHTML = expander('How the odds work', `
         <p>Every game that is left is played ${PLAYOFF_SIMS.toLocaleString()} times. Each time, a team scores around its average this season, with the ups and downs it has shown so far. Early on every average is pulled toward the league's, so one big week doesn't decide everything. Teams with the same record are ranked by points.</p>
-        <p><strong class="text-white">Clinched</strong> and <strong class="text-white">out</strong> mean that practically every one of them ended that way. That isn't a mathematical guarantee.</p>
+        <p><strong class="text-white">Clinched</strong> and <strong class="text-white">out</strong> mean that almost all of the ${PLAYOFF_SIMS.toLocaleString()} ended that way. That isn't a mathematical guarantee.</p>
         <p>The title race plays the rest of the season ${RACE_SIMS.toLocaleString()} times for each week, from the scores up to then and the real schedule and bracket after it. Everyone starts equal. None of the odds know about injuries, trades or lineups.</p>`);
 }
 

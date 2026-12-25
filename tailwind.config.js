@@ -13,6 +13,7 @@ module.exports = {
         well: '#0d1524',    // boxes and controls inside a card
         raised: '#1c2840',  // hovered, selected or on top of a card
         line: '#26344d',    // borders and dividers
+        field: '#3d4f70',   // borders of what takes input: a bit brighter, so it stands out from a box
         accent: { DEFAULT: '#6ba6ff', strong: '#2563eb' } // DEFAULT: links and marks. strong: behind white text
       },
       fontFamily: {

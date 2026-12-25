@@ -50,6 +50,10 @@ function formatTradeBreakdown(text, letters = []) {
         </div>`).join('')}</div>`;
 }
 
+// The same in one line per side, for a short list of trades. sides: of a trade from buildHubData
+const tradeLinesHtml = sides => sides.map((sd, i) => `<p class="break-words">${managerLink(sd.owner)} <span class="text-slate-400">got</span> <span class="text-slate-300">${
+    sd.items.map((x, n) => tradeItemHtml(x.label, tradeGiver(sides, i), sd.owner, n < sd.items.length - 1 ? ',' : '')).join(' ') || 'nothing'}</span></p>`).join('');
+
 // --- Both grades, explained ---
 
 // Green for the side that is ahead, red for one that is far behind

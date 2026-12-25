@@ -384,7 +384,7 @@ function renderScheduleSwap(league, season) {
     };
     if (!rows.length) { box.innerHTML = `${toolHead(head)}${emptyNote(`No finished weeks in the ${s} season yet.`)}`; return; }
     const [far] = rows.flatMap(row => row.all.map(x => ({ ...x, row, gap: Math.abs(winShare(x.record) - winShare(row.real)) }))).sort((a, b) => b.gap - a.gap);
-    if (far.gap) head.answer = `With ${escHtml(far.with)}'s, ${teamLink(lg, s, far.row.owner)} would have gone ${recordHtml(far.record)} instead of ${recordHtml(far.row.real)}.`;
+    if (far.gap) head.answer = `With ${escHtml(possessive(far.with))} schedule, ${teamLink(lg, s, far.row.owner)} would have gone ${recordHtml(far.record)} instead of ${recordHtml(far.row.real)}.`;
     const worst = r => r.all[r.all.length - 1].record;
     box.innerHTML = `
         ${toolHead(head)}
@@ -451,7 +451,7 @@ function swapGridHtml(rows, league, season) {
                     <th scope="col" class="h-32 pb-3 align-bottom text-xs font-medium text-slate-300"><span class="inline-block rotate-180 [writing-mode:vertical-rl]">${escHtml(r.owner)}</span></th>`).join('')}</tr></thead>
                 <tbody>${rows.map(r => `<tr class="border-t border-line"><th scope="row" class="px-4 text-left text-sm">${teamLink(league, season, r.owner)}</th>${rows.map(b => {
                     const { record } = r.all.find(x => x.with === b.owner), own = b === r;
-                    return `<td title="${escHtml(r.owner)} with ${escHtml(own ? 'their own' : `${b.owner}'s`)} schedule: ${fmtRecord(record)}" class="h-10 border-l border-line ${own ? 'font-bold text-white outline outline-2 -outline-offset-2 outline-slate-200' : 'text-slate-200'}" style="background:rgba(57,135,229,${(winShare(record) * 0.55).toFixed(2)})">${fmtRecord(record)}</td>`;
+                    return `<td title="${escHtml(r.owner)} with ${escHtml(own ? 'their own' : possessive(b.owner))} schedule: ${fmtRecord(record)}" class="h-10 border-l border-line ${own ? 'font-bold text-white outline outline-2 -outline-offset-2 outline-slate-200' : 'text-slate-200'}" style="background:rgba(57,135,229,${(winShare(record) * 0.55).toFixed(2)})">${fmtRecord(record)}</td>`;
                 }).join('')}</tr>`).join('')}</tbody>
             </table>
             <p class="note border-t border-line px-4 py-3">The bluer, the more wins. The outlined record is the real one.</p>
@@ -639,7 +639,7 @@ function renderLineupIQ(league, season) {
         return;
     }
     const best = rows[0], left = [...rows].sort((a, b) => b.left - a.left)[0], name = r => `${toolTeam(r, season)}${several ? inLeague(league, r) : ''}`;
-    head.answer = `${name(best)}, with ${pct1(best.iq)} of the points there were to get. ${name(left)} left the most on the bench: ${pointsText(left.left)}.`;
+    head.answer = `${name(best)}, with ${pct1(best.iq)} of the points there were to get. ${name(left)} left the most on the bench: ${pointsText(left.left)} points.`;
     box.innerHTML = `
         ${toolHead(head)}
         <div class="card overflow-hidden">${dataTable({ ...table, id: 'lineup-iq', sorted: 1, detail: r => lineupIqDetail(r, league, season), cols: [

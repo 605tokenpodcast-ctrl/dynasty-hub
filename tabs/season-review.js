@@ -140,7 +140,7 @@ function reviewPlayoffsHtml(st) {
             </div>
             <div class="card card-pad grid grid-cols-1 gap-x-4 gap-y-5 lg:gap-x-6 ${{ 2: 'md:grid-cols-2', 3: 'md:grid-cols-3', 4: 'md:grid-cols-4' }[rounds.length] || ''}">${rounds.map((r, i) => `
                 <div class="space-y-2">
-                    <h3 class="flex items-baseline justify-between gap-3"><span class="card-title">${reviewRound(r.name)}</span><span class="note">${r.open ? 'Win odds, ' : ''}Week ${r.week}</span></h3>
+                    <h3 class="flex items-baseline justify-between gap-3"><span class="card-title">${reviewRound(r.name)}</span> <span class="note">${r.open ? 'Win odds, ' : ''}Week ${r.week}</span></h3>
                     <div class="grid grid-cols-1 gap-2 ${rounds.length === 1 ? 'md:grid-cols-2' : ''}">${r.games.map(g => game(g, r.open)).join('')}</div>
                     ${!i && byes.length ? `<p class="note">${nameList(byes.map(escHtml))} had the first week off.</p>` : ''}
                     ${b.third && r.name === 'Championship' ? `<p class="note pt-1">3rd-place game</p>${game(b.third)}` : ''}
@@ -262,7 +262,7 @@ function reviewWeekHtml({ league, season }, week) {
                 <span class="shrink-0 whitespace-nowrap tabular-nums">${gameLink(league, season, week, x, reviewScore(g))}</span>
             </li>`;
         }).join('')}</ul>
-        ${upset ? `<p class="mt-3 text-slate-300">😱 Biggest upset: ${escHtml(upset.name)} (${escHtml(upset.value)})</p>` : ''}
+        ${upset ? `<p class="mt-3 text-slate-300">😱 Biggest upset: ${escHtml(upset.name)}, who averaged ${upset.sort.toFixed(1)} more points</p>` : ''}
         <p class="mt-3"><button type="button" onclick="goToReviewAwards(this.dataset.league, ${season}, ${week})" data-league="${escHtml(league)}" class="link-row">All Week ${week} awards${icon('arrow-right')}</button></p>`;
 }
 
@@ -287,7 +287,7 @@ function reviewTradesHtml(st) {
     const trade = t => `
         <div class="space-y-1.5 px-4 py-4 text-sm sm:px-5">
             <p class="flex items-baseline justify-between gap-3"><span class="font-semibold text-white">${t.headline ? escHtml(gradeSentence(t.headline)) : 'Not graded'}</span>${tradeLink(t.idx, 'Details', { cls: 'link text-[0.8125rem]' })}</p>
-            ${t.sides.map(sd => `<p class="break-words">${managerLink(sd.owner)} <span class="text-slate-400">gets</span> <span class="text-slate-200">${sd.items.map(x => escHtml(shortTradeItem(x.label))).join(', ') || 'nothing'}</span></p>`).join('')}
+            ${tradeLinesHtml(t.sides)}
             <p class="note">${shortDate(t.date)}</p>
         </div>`;
     return `

@@ -284,7 +284,7 @@ function searchFor(text) {
     // Two managers typed together open their rivalry; "kronik vs" on its own lists who that manager plays the most
     const one = query => (best(everyone, m => { const r = searchRank(m.key, query); return r <= 2 ? r : -1; }, (a, b) => b.now.size - a.now.size || b.titles - a.titles, 1)[0] || {}).x;
     const half = text.match(/^(.*\S)\s+(?:vs?\.?|versus)\s*$/i), first = half && one(searchKey(half[1]));
-    if (first) return [{ name: `${first.owner}'s rivals`, items: rivalList(first.owner).slice(0, 8).map(r => rivalryResult(first.owner, r.owner)) }];
+    if (first) return [{ name: `${possessive(first.owner)} rivals`, items: rivalList(first.owner).slice(0, 8).map(r => rivalryResult(first.owner, r.owner)) }];
     const pair = searchPairs(text).map(([a, b]) => [one(a), one(b)]).find(([a, b]) => a && b && a.owner !== b.owner);
     if (pair) groups.unshift({ name: 'Rivalry', items: [rivalryResult(pair[0].owner, pair[1].owner)] });
     return groups;

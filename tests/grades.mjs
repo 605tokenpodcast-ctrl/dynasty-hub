@@ -72,14 +72,14 @@ const sidesEven = '[{ owner: "A", margin: 0.03, letter: "B" }, { owner: "B", mar
 const sidesFleece = '[{ owner: "A", margin: 0.76, letter: "A+" }, { owner: "B", margin: -0.76, letter: "F" }]';
 check('verdict win', run(`gradeVerdictText(${sides18})`), '✅ A won by 18%');
 check('verdict even', run(`gradeVerdictText(${sidesEven})`), '⚖️ Even (±3%)');
-check('verdict fleece', run(`gradeVerdictText(${sidesFleece})`), '🦈 A fleeced (won by 76%)');
+check('verdict fleece', run(`gradeVerdictText(${sidesFleece})`), '🦈 A won by 76%, a fleecing');
 
 check('headline prefers a started outcome', run(`tradeHeadlineGrade({ deal: { status: "graded", sides: ${sidesEven} }, outcome: { status: "progress", empty: false, sides: ${sides18} } })`).kind, 'outcome');
 check('headline falls back to the deal', run(`tradeHeadlineGrade({ deal: { status: "graded", sides: ${sides18} }, outcome: { status: "na", reason: "some lineups from those years are missing", sides: [] } })`).kind, 'deal');
 check('headline empty when neither has letters', run(`tradeHeadlineGrade({ deal: { status: "na", reason: "trade values only go back to April 2019" }, outcome: { status: "na", reason: "only one side of it is known", sides: [] } })`), null);
 
 const textWin = run(`tradeGradeText({ deal: { status: "graded", sides: ${sides18} }, outcome: { status: "graded", sides: ${sidesFleece} } })`);
-check('grade text both graded', textWin, 'Deal: ✅ A won by 18% (A: B+, B: B-) · Outcome: 🦈 A fleeced (won by 76%) (A: A+, B: F)');
+check('grade text both graded', textWin, 'Deal: ✅ A won by 18% (A: B+, B: B-) · Outcome: 🦈 A won by 76%, a fleecing (A: A+, B: F)');
 const textNa = run('tradeGradeText({ deal: { status: "na", reason: "trade values only go back to April 2019" }, outcome: { status: "nodata", reason: "some lineups from those years are missing", sides: [] } })');
 check('grade text n/a', textNa, 'Deal: n/a (trade values only go back to April 2019) · Outcome: n/a (some lineups from those years are missing)');
 check('grade text pending', run(`tradeGradeText({ deal: { status: "graded", sides: ${sides18} }, outcome: { status: "pending" } })`),
@@ -109,9 +109,10 @@ check('highlights even is not a worst', run('pickTradeHighlights([{ id: "a", mar
 check('highlights clear loss is worst', run('pickTradeHighlights([{ id: "a", margin: 0.18 }, { id: "b", margin: -0.1 }]).worst.id'), 'b');
 check('highlights keeps the bigger win as best', run('pickTradeHighlights([{ id: "a", margin: 0.12 }, { id: "b", margin: 0.4 }]).best.id'), 'b');
 
-// Unused vs removed pick labels in short trade text
-check('short unused pick', run('shortTradeItem("2021 Round 5th Pick (originally from A (a)) -> pick unused")'), '2021 Rd 5 pick -> pick unused');
-check('short removed pick drops the reason', run('shortTradeItem("2025 Round 4th Pick -> pick removed (league moved to 3 rounds)")'), '2025 Rd 4 pick -> pick removed');
+// Picks in short trade text: used, unused and removed
+check('short used pick', run('shortTradeItem("2026 Round 1st Pick (originally from B (b)) -> Resulted in drafting: X Y (WR)")'), '2026 Rd 1 pick (used on X Y, WR)');
+check('short unused pick', run('shortTradeItem("2021 Round 5th Pick (originally from A (a)) -> pick unused")'), '2021 Rd 5 pick (never used)');
+check('short removed pick drops the reason', run('shortTradeItem("2025 Round 4th Pick -> pick removed (league moved to 3 rounds)")'), '2025 Rd 4 pick (removed)');
 
 if (failures.length) {
   console.error('trade grade math FAILED:\n - ' + failures.join('\n - '));

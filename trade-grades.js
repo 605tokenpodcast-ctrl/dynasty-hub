@@ -56,12 +56,12 @@ function marginText(m) {
 
 const bestSide = sides => [...sides].sort((a, b) => b.margin - a.margin)[0];
 
-// "🦈 X fleeced (won by 76%)", "✅ X won by 18%", "⚖️ Even (±3%)" as plain text: fleeced = an A+, even = a B for both
+// "🦈 X won by 76%, a fleecing", "✅ X won by 18%", "⚖️ Even (±3%)" as plain text: fleeced = an A+, even = a B for both
 function gradeVerdictText(sides) {
     const best = bestSide(sides);
     const pct = Math.round(best.margin * 100);
     const letter = marginLetter(best.margin);
-    return letter === 'B' ? `⚖️ Even${pct ? ` (±${pct}%)` : ''}` : letter === GRADE_LETTER_STEPS[0][1] ? `🦈 ${best.owner} fleeced (won by ${pct}%)` : `✅ ${best.owner} won by ${pct}%`;
+    return letter === 'B' ? `⚖️ Even${pct ? ` (±${pct}%)` : ''}` : letter === GRADE_LETTER_STEPS[0][1] ? `🦈 ${best.owner} won by ${pct}%, a fleecing` : `✅ ${best.owner} won by ${pct}%`;
 }
 
 // Both grades of one trade, worked out once: { deal, outcome }. t: a trade from buildHubData or everyTrade

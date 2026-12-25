@@ -272,14 +272,14 @@ function chatEscape(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-// "2027 Round 3rd Pick (originally from Team (user)) -> Resulted in drafting: X (WR)" -> "2027 Rd 3 pick -> drafted X (WR)"
+// "2027 Round 3rd Pick (originally from Team (user)) -> Resulted in drafting: X (WR)" -> "2027 Rd 3 pick (used on X, WR)"
 function shortTradeItem(label) {
     return String(label || '')
         .replace(/\s*\(originally from (?:[^()]|\([^()]*\))*\)/, '')
         .replace(/ Round (\d+)\w* Pick/i, ' Rd $1 pick')
-        .replace(/\s*-> Resulted in drafting:\s*/, ' -> drafted ')
-        .replace(/\s*-> pick removed\s*(?:\([^)]*\))?/i, ' -> pick removed')
-        .replace(/\s*-> pick unused\s*/i, ' -> pick unused');
+        .replace(/\s*-> Resulted in drafting:\s*(.+?)(?: \(([^()]*)\))?$/, (_, name, pos) => ` (used on ${name}${pos ? `, ${pos}` : ''})`)
+        .replace(/\s*-> pick removed\s*(?:\([^)]*\))?/i, ' (removed)')
+        .replace(/\s*-> pick unused\s*/i, ' (never used)');
 }
 
 // "2027 Mid Round 1" -> { yr: 2027, rd: 1 }
@@ -682,5 +682,7 @@ function ordinalSuffix(n) {
 // Small formatting/sort helpers (moved from app.js)
 const pct1 = x => `${(x * 100).toFixed(1)}%`;
 const seasonSort = (a, b) => b - a;
+// "Kronik's", "jarvisevans'"
+const possessive = name => `${name}${/s$/i.test(name) ? "'" : "'s"}`;
 // 1 trade, 2 trades. many: for words that don't just take an s ("finishes")
 const plural = (n, word, many = `${word}s`) => `${n.toLocaleString()} ${n === 1 ? word : many}`;

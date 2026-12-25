@@ -202,7 +202,7 @@ function renderHomeTrades() {
         return `
         <div class="space-y-1.5 py-3 text-sm first:pt-0">
             <p class="flex flex-wrap items-baseline justify-between gap-x-3"><span class="note">${escHtml(t.league)}, ${shortDate(t.date)}</span>${tradeLink(all.indexOf(t), 'Details', { cls: 'link text-[0.8125rem]' })}</p>
-            ${t.sides.map(sd => `<p>${managerLink(sd.owner)} <span class="text-slate-400">gets</span> <span class="text-slate-200">${sd.items.map(x => escHtml(shortTradeItem(x.label))).join(', ') || 'nothing'}</span></p>`).join('')}
+            ${tradeLinesHtml(t.sides)}
             ${h ? `<p class="note">${escHtml(gradeSentence(h))}</p>` : ''}
         </div>`;
     }).join('') || '<p class="note">No trades yet.</p>';

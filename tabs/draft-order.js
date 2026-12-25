@@ -259,7 +259,7 @@ function draftOrderRowHtml(d, t, i, round) {
             <p class="break-words">${managerLink(holder)}</p>
             ${range ? `<p class="whitespace-nowrap text-sm font-semibold leading-6 tabular-nums text-slate-200 md:order-last">${range}</p>` : ''}
             <div class="note col-span-2 col-start-2 md:col-auto md:flex md:flex-wrap md:justify-between md:gap-x-4 md:pt-0.5">
-                <p>${traded ? `${escHtml(t.owner)}'s pick${unsure ? ' (probably)' : ''}` : 'Own pick'}: ${record}, ${Math.round(t.pf).toLocaleString()} points${t.note ? `, ${t.note}` : ''}</p>
+                <p>${traded ? `${escHtml(possessive(t.owner))} pick${unsure ? ' (probably)' : ''}` : 'Own pick'}: ${record}, ${Math.round(t.pf).toLocaleString()} points${t.note ? `, ${t.note}` : ''}</p>
                 ${trade ? `<p>${trade}</p>` : ''}
                 ${range ? `<p class="basis-full">${draftOddsText(t, i >= d.teams.length - 3)}</p>` : ''}
             </div>

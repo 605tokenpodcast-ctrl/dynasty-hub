@@ -143,7 +143,7 @@ const journeyTrade = (x, label) => tradeLink(buildHubData().trades.findIndex(t =
 
 // How a player got to a team, in markup
 function journeyHow(x) {
-    if (x.kind === 'draft') return `${x.season} ${x.type === 'redraft' ? '' : `${escHtml(x.type)} `}draft, round ${escHtml(x.round)}, pick ${escHtml(x.pick)}${x.from ? ` (${escHtml(x.from)}'s pick)` : ''}`;
+    if (x.kind === 'draft') return `${x.season} ${x.type === 'redraft' ? '' : `${escHtml(x.type)} `}draft, round ${escHtml(x.round)}, pick ${escHtml(x.pick)}${x.from ? ` (${escHtml(possessive(x.from))} pick)` : ''}`;
     if (x.kind === 'trade') return `${journeyTrade(x, `Traded by ${escHtml(x.others)}`)}, ${escHtml(x.when)}`;
     return `${x.waiver ? 'Claimed off waivers' : 'Signed as a free agent'}${x.bid ? ` for $${x.bid}` : ''}, ${escHtml(x.when)}`;
 }

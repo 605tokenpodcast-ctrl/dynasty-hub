@@ -150,7 +150,7 @@ function renderRivalStrip(a, b) {
         const rivals = a ? rivalList(a) : [];
         box.dataset.owner = a;
         box.innerHTML = rivals.length < 2 ? '' : `
-            <div class="pill-row" role="group" aria-label="${escHtml(a)}'s most common opponents">${rivals.slice(0, RIVAL_PILLS).map(r => `
+            <div class="pill-row" role="group" aria-label="${escHtml(possessive(a))} most common opponents">${rivals.slice(0, RIVAL_PILLS).map(r => `
                 <button type="button" onclick="pickRival(this.dataset.value)" data-value="${escHtml(r.owner)}" class="pill">${escHtml(r.owner)}<span class="tabular-nums opacity-90">${fmtRecord(r)}</span></button>`).join('')}
                 ${rivals.length > RIVAL_PILLS ? `<button type="button" onclick="openRivals(this.dataset.owner)" data-owner="${escHtml(a)}" class="pill">All ${rivals.length} rivals</button>` : ''}
             </div>`;
@@ -163,7 +163,7 @@ function renderRivalStrip(a, b) {
 function openRivals(owner) {
     const rivals = rivalList(owner);
     openPanel({
-        title: `${owner}'s rivals`,
+        title: `${possessive(owner)} rivals`,
         sub: `${plural(rivals.length, 'manager')}, the most games first. Pick one to see everything between them.`,
         body: `<div class="card overflow-hidden">${dataTable({
             id: 'rivals', rows: rivals, sorted: 1, cols: [
@@ -203,7 +203,7 @@ function rivalrySummary(a, b, games, s) {
 // body: opens under the row
 function rivalryRow(label, left, right, { better = 0, note = '', body = '' } = {}) {
     const side = (c, n) => `<span class="min-w-0 ${n === 2 ? 'text-right' : ''}">
-        <span class="flex items-center gap-1 tabular-nums ${n === 2 ? 'flex-row-reverse' : ''} ${better === n ? 'font-semibold text-emerald-300' : 'text-slate-100'}">${c.value}${better === n ? `${icon('check', 'h-3.5 w-3.5')}<span class="sr-only">better</span>` : ''}</span>
+        <span class="flex items-center gap-1 whitespace-nowrap tabular-nums ${n === 2 ? 'flex-row-reverse' : ''} ${better === n ? 'font-semibold text-emerald-300' : 'text-slate-100'}">${c.value}${better === n ? `${icon('check', 'h-3.5 w-3.5')}<span class="sr-only">better</span>` : ''}</span>
         ${c.note ? `<span class="block text-xs text-slate-400">${c.note}</span>` : ''}</span>`;
     const cells = `${side(left, 1)}
         <span class="text-center text-[0.8125rem] leading-tight text-slate-400"><span class="inline-flex items-center gap-1">${label}${body ? icon('down', 'h-3.5 w-3.5 transition-transform group-open:rotate-180') : ''}</span>${note ? `<span class="block text-xs">${note}</span>` : ''}</span>
@@ -288,14 +288,14 @@ function rivalryStoryTiles(a, b, games, s) {
     const won = g => g.res === 'T' ? '' : `${g.res === 'W' ? a : b} won `;
     const last = games[games.length - 1];
     if (s.n === 1) return game('Their game', last, won(last));
-    const big = (name, g) => g ? game(`${name}'s biggest win`, g) : statTile(escHtml(`${name}'s biggest win`), '–', 'No wins yet');
+    const big = (name, g) => g ? game(`${possessive(name)} biggest win`, g) : statTile(escHtml(`${possessive(name)} biggest win`), '–', 'No wins yet');
     const [mine, theirs] = ['W', 'L'].map(res => rivalryStreak(games, res)), best = theirs.length > mine.length ? theirs : mine, other = best === mine ? theirs : mine;
     const [name, rival] = best === mine ? [a, b] : [b, a];
     const from = best[0], to = best[best.length - 1];
     return game('Last game', last, won(last)) + big(a, s.bigW) + big(b, s.bigL)
         + (s.close && s.n > 2 ? game('Closest game', s.close, won(s.close)) : '')
         + (best.length > 1 && s.n > 2 ? statTile('Longest winning streak', `<button type="button" onclick="openRivalryStreak('${best === mine ? 'W' : 'L'}')" class="name-link">${best.length} in a row</button>`,
-            escHtml(`${name}, ${from.season} Week ${from.weekNum} to ${to.season} Week ${to.weekNum}. ${other.length === best.length ? `${rival} has done it too` : `${rival}'s longest: ${other.length || 'none'}`}`)) : '');
+            escHtml(`${name}, ${from.season} Week ${from.weekNum} to ${to.season} Week ${to.weekNum}. ${other.length === best.length ? `${rival} has done it too` : `${possessive(rival)} longest: ${other.length || 'none'}`}`)) : '');
 }
 
 // The longest run of wins by one side: its games, oldest first
@@ -548,8 +548,8 @@ const CAREER_ROWS = [
         ['Highest score', c => c.high, { show: c => c.highGame ? gameLink(c.highGame.league, c.highGame.season, c.highGame.weekNum, c.owner, careerNumber(c.high, 2), { cls: RIVALRY_LINK }) : '–' }]
     ]],
     ['Ratings and activity', [
-        ['Elo rating', c => c.elo, { show: c => careerNumber(c.elo) }],
-        ['Best Elo rating', c => c.peak, { show: c => careerNumber(c.peak) }],
+        ['Elo rating', c => c.elo, { show: c => c.elo.toFixed() }],
+        ['Best Elo rating', c => c.peak, { show: c => c.peak.toFixed() }],
         ['Title Belt defenses', c => c.defenses, { note: c => plural(c.belts, 'reign') }],
         ['Badges', c => c.badges],
         ['Trades made', c => c.trades],

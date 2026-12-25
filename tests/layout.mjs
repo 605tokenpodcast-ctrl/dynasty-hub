@@ -1,7 +1,7 @@
-// Every page at the width of two phones, a tablet and a computer: nothing is wider than the screen, no table has to be
-// scrolled sideways, no text is too small or too faint to read, and every icon, link and button leads somewhere. Then the same with everything on the page opened:
-// folded sections, table rows, long lists, and the names that open the details panel. Also tries the panel and the
-// tables in ui.js by themselves.
+// Every page at the width of two phones, a tablet, a laptop and a big screen: nothing is wider than the screen, no table
+// has to be scrolled sideways, no record or name breaks over two lines, no text is too small or too faint to read, and
+// every icon, link and button leads somewhere. Then the same with everything on the page opened: folded sections, table
+// rows, long lists, and the names that open the details panel. Also tries the panel and the tables in ui.js by themselves.
 // Run with: npm run test:layout, or for a few pages only: node tests/layout.mjs trades h2h
 // (also part of npm run test:page; needs `npx playwright install chromium` once)
 import { chromium } from 'playwright';
@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.json': 'application/json', '.js': 'text/javascript', '.woff2': 'font/woff2' };
-const WIDTHS = [360, 390, 820, 1440];
+const WIDTHS = [360, 390, 820, 1280, 1440];
 const only = process.argv.slice(2), failures = [];
 
 const server = createServer((req, res) => {
@@ -21,6 +21,25 @@ const server = createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream' });
   res.end(readFileSync(file));
 }).listen(0);
+
+// Runs in the browser: what doesn't fit in its box on a page or in the details panel
+function cramped(box) {
+  const bad = [], range = document.createRange(), walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+  const lines = () => new Set([...range.getClientRects()].filter(r => r.width > 1).map(r => Math.round(r.top / 4))).size;
+  box.querySelectorAll('[data-table]').forEach(t => {
+    if (t.checkVisibility() && t.scrollWidth > t.clientWidth + 1) bad.push(`has a table that is ${t.scrollWidth}px wide in a ${t.clientWidth}px box: ${t.dataset.table}`);
+  });
+  while (walker.nextNode()) {
+    const node = walker.currentNode, el = node.parentElement;
+    const parts = el.matches('.name-link') ? /^\s*(\S+)\s*$/g : /(?<![\w.,-])\d{1,3}-\d{1,3}(-\d{1,2})?(?![\w.-])/g; // a name of one word, or a record
+    for (const m of node.data.matchAll(parts)) {
+      range.setStart(node, m.index);
+      range.setEnd(node, m.index + m[0].length);
+      if (el.checkVisibility() && lines() > 1) bad.push(`breaks "${m[0].trim()}" over two lines`);
+    }
+  }
+  return bad;
+}
 
 // Runs in the browser: what's wrong with the page that is open now
 function inspect(tab) {
@@ -33,9 +52,7 @@ function inspect(tab) {
     const out = [...box.querySelectorAll('*')].filter(el => el.getBoundingClientRect().right > wide + 1 && !clipped(el));
     bad.push(`is ${document.documentElement.scrollWidth}px wide: ${out.slice(0, 3).map(name).join(', ') || 'something outside the page'}`);
   }
-  box.querySelectorAll('[data-table]').forEach(t => {
-    if (t.checkVisibility() && t.scrollWidth > t.clientWidth + 1) bad.push(`has a table that is ${t.scrollWidth}px wide in a ${t.clientWidth}px box: ${t.dataset.table}`);
-  });
+  bad.push(...cramped(box));
 
   // Text: at least 11px, and enough contrast with what's behind it (4.5:1, or 3:1 for large text)
   const rgba = c => { const m = c.match(/[\d.]+/g).map(Number); return [m[0], m[1], m[2], m[3] ?? 1]; };
@@ -107,6 +124,7 @@ async function openEverything(tab) {
       const text = panel.open ? document.getElementById('panel-body').innerText : '';
       if (text.trim().length < 20) bad.push(`${what} opens nothing`);
       else if (broken(text)) bad.push(`${what} opens details with "${broken(text)}"`);
+      cramped(panel).forEach(problem => bad.push(`${what} opens details that ${problem.replace(/^has/, 'have').replace(/^breaks/, 'break')}`));
       closePanel();
     }
   }
@@ -160,6 +178,7 @@ try {
     await page.route(/^https?:\/\/(?!localhost)/, r => r.abort()); // no live APIs or workers
     await page.goto(`http://localhost:${server.address().port}/`);
     await page.waitForFunction(() => !document.getElementById('app-container').classList.contains('hidden'), null, { timeout: 60000 });
+    await page.evaluate(`window.cramped = ${cramped}`);
     const tabs = (await page.evaluate(() => [...document.querySelectorAll('[id^="tab-"]')].map(e => e.id.slice(4)))).filter(t => only.length ? only.includes(t) : t !== 'leagues');
     count = tabs.length;
     for (const tab of tabs) {

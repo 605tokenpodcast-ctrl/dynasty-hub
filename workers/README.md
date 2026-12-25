@@ -66,7 +66,7 @@ The bot needs a GitHub token for that, which only the owner of the repository ca
 4. Open [New secret](https://github.com/605tokenpodcast-ctrl/dynasty-hub/settings/secrets/actions/new) (the repo's **Settings → Secrets and variables → Actions → New repository secret**). Name: `SYNC_TRIGGER_TOKEN`. Secret: paste the token. Press **Add secret**.
 5. Run [Deploy Cloudflare Workers](https://github.com/605tokenpodcast-ctrl/dynasty-hub/actions/workflows/deploy-workers.yml) with **Run workflow**. That hands the token to the bot.
 
-From the next morning the bot starts the update at 8:00am Central every day from September to January and on Wednesdays the rest of the year, plus Wednesdays at 11:15am: the same times as in `.github/workflows/sync_values.yml`. A start that fails is tried again at 8:15, 8:30 and 8:45.
+The bot then starts the update at 8:00am Central every day from September to January and on Wednesdays the rest of the year, plus Wednesdays at 11:15am: the same times as in `.github/workflows/sync_values.yml`. A start that fails is tried again in the next three quarter hours. An update the bot could not start on time starts late that day, at the bot's next run: that covers a morning the bot was down, and the day it gets its token, when the first start comes within a quarter of an hour of the deploy.
 
 - **Check it:** `https://dynasty-league-bot.<you>.workers.dev/sync-status` shows whether the bot has a token and how its last start went. On the repo's **Actions** page, a run the bot started is listed as started by hand, not as "Scheduled".
 - **What the token can do:** start, stop and re-run workflows in this one repository. It can't change a file.

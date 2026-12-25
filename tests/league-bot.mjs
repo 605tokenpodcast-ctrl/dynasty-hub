@@ -254,37 +254,44 @@ const syncStatus = async (env = { SYNC_TRIGGER_TOKEN: 't' }) => {
   try { return JSON.parse(text); } catch { return { answer: text }; }
 };
 kv = new Map();
+// The day the bot gets its token, or a morning it was down: an update it could not start on time starts late
+check('an update the bot could not start on time starts late that day', await tick('2026-12-25T18:45:00Z'), [START]);
+check('once', await tick('2026-12-25T19:00:00Z'), []);
 check('8:00am Central on a Saturday in December', await tick('2026-12-26T14:00:00Z'), [START]);
-check('the status page says so', await syncStatus(), { token: true, last: { due: '2026-12-26 08:00', at: '2026-12-26T14:00:00.000Z', ok: true, note: 'started', run: 'https://github.com/o/r/actions/runs/1' } });
-check('once a morning', await tick('2026-12-26T14:15:00Z'), []);
+check('the status page says so', await syncStatus(), { token: true, last: { due: '2026-12-26 08:00', at: '2026-12-26T14:00:00.000Z', tries: 1, ok: true, note: 'started', run: 'https://github.com/o/r/actions/runs/1' } });
+check('once a morning, and not again later that day', [await tick('2026-12-26T14:15:00Z'), await tick('2026-12-26T21:00:00Z')], [[], []]);
 check('not at 7:00am, which is 8:00am in summer time', await tick('2026-12-27T13:00:00Z'), []);
 check('8:00am in summer time', await tick('2026-09-15T13:00:00Z'), [START]);
 check('January is still the season', await tick('2027-01-31T14:00:00Z'), [START]);
-check('from February to August not on a Tuesday', await tick('2027-07-13T13:00:00Z'), []);
+check('from February to August not on a Tuesday, at 8:00am or later', [await tick('2027-07-13T13:00:00Z'), await tick('2027-07-13T20:00:00Z')], [[], []]);
 check('but on a Wednesday', await tick('2027-07-14T13:00:00Z'), [START]);
 check('and again at 11:15am on a Wednesday', await tick('2027-07-14T16:15:00Z'), [START]);
 check('in winter too', await tick('2026-12-23T17:15:00Z'), [START]);
-check('not at 11:15am on a Thursday', await tick('2026-12-24T17:15:00Z'), []);
+check('not at 11:15am on a Thursday', [await tick('2026-12-24T14:00:00Z'), await tick('2026-12-24T17:15:00Z')], [[START], []]);
 check('without a token GitHub is not asked', [await tick('2026-12-28T14:00:00Z', { SYNC_TRIGGER_TOKEN: '' }), (await syncStatus({})).token], [[], false]);
 github.answer = 204; // what GitHub answered before it sent the run back
-check('an answer without a run counts as started', [await tick('2026-12-28T14:15:00Z'), (await syncStatus()).last], [[START], { due: '2026-12-28 08:00', at: '2026-12-28T14:15:00.000Z', ok: true, note: 'started' }]);
+check('an answer without a run counts as started', [await tick('2026-12-28T14:15:00Z'), (await syncStatus()).last], [[START], { due: '2026-12-28 08:00', at: '2026-12-28T14:15:00.000Z', tries: 1, ok: true, note: 'started' }]);
+github.answer = 200;
+check('a token saved with a space or a line break around it works', await tick('2026-12-30T14:00:00Z', { SYNC_TRIGGER_TOKEN: ' t\n' }), [START]);
 // GitHub refuses (the token was deleted) or is down: the bot's own job still runs, and the start is tried again
 github.answer = 401;
 check('a refused start is tried again a quarter of an hour later', [await tick('2026-12-29T14:00:00Z'), asked, await tick('2026-12-29T14:15:00Z')], [[START], ['/v1/state/nfl'], [START]]);
-check('and shows on the status page', (await syncStatus()).last, { due: '2026-12-29 08:00', at: '2026-12-29T14:15:00.000Z', ok: false, note: 'GitHub answered 401: Bad credentials' });
+check('and shows on the status page', (await syncStatus()).last, { due: '2026-12-29 08:00', at: '2026-12-29T14:15:00.000Z', tries: 2, ok: false, note: 'GitHub answered 401: Bad credentials' });
 github.answer = 200;
 check('until it works', [await tick('2026-12-29T14:30:00Z'), await tick('2026-12-29T14:45:00Z')], [[START], []]);
 github.answer = 500;
-const tries = [];
-for (const time of ['14:00', '14:15', '14:30', '14:45', '15:00']) tries.push((await tick(`2026-12-31T${time}:00Z`)).length);
-check('four tries, then the morning is left to GitHub\'s own timer', tries, [1, 1, 1, 1, 0]);
+const tries = [], late = [];
+for (const time of ['14:00', '14:15', '14:30', '14:45', '15:00', '22:00']) tries.push((await tick(`2026-12-31T${time}:00Z`)).length);
+check('four tries, then the day is left to GitHub\'s own timer', tries, [1, 1, 1, 1, 0, 0]);
+for (const time of ['18:45', '19:00', '19:15', '19:30', '19:45']) late.push((await tick(`2027-01-01T${time}:00Z`)).length);
+check('a late start gets its four tries too', late, [1, 1, 1, 1, 0]);
 github.answer = 0; // GitHub can't be reached at all
 check('no connection is a failed start like any other', [await tick('2027-01-02T14:00:00Z'), asked, (await syncStatus()).last.note], [[START], ['/v1/state/nfl'], 'couldn\'t reach GitHub: connection lost']);
 globalThis.fetch = upstream;
 kv = new Map();
 
 check('the bot\'s log', logged, ['gazette Counts: Error: week 15: no playoff games found', ...['2026-12-29', '2026-12-29'].map(day => `data sync ${day} 08:00: GitHub answered 401: Bad credentials`),
-  ...Array(4).fill('data sync 2026-12-31 08:00: GitHub answered 500: Bad credentials'), 'data sync 2027-01-02 08:00: couldn\'t reach GitHub: connection lost']);
+  ...['2026-12-31', '2027-01-01'].flatMap(day => Array(4).fill(`data sync ${day} 08:00: GitHub answered 500: Bad credentials`)), 'data sync 2027-01-02 08:00: couldn\'t reach GitHub: connection lost']);
 console.log = log;
 if (failures.length) {
   console.error(`FAILED (${failures.length}):\n- ${failures.join('\n- ')}`);

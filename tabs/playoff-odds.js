@@ -145,7 +145,7 @@ function titleOddsHtml(st, odds) {
         <li class="flex items-center gap-4 px-4 py-3 sm:px-5">
             <div class="min-w-0 flex-1">
                 <p class="break-words">${managerLink(o)}</p>
-                <p class="note">${ordinalSuffix(field.indexOf(o) + 1)} seed, ${fmtRecord(st.teams[o])}</p>
+                <p class="note">${ordinalSuffix(field.indexOf(o) + 1)} seed, ${recordHtml(st.teams[o])}</p>
             </div>
             <div class="w-20 shrink-0 text-right">
                 <p class="mb-1.5 font-display text-2xl font-bold leading-none tabular-nums text-white">${odds ? pct(odds(o)) : '–'}</p>${meter(odds ? odds(o) : 0)}
@@ -161,7 +161,7 @@ function titleGame(st) {
 
 function champSeasonHtml(st) {
     const { field, rounds, alive } = st.bracket, { season, champ = alive[0] } = st, final = titleGame(st);
-    const seed = field.includes(champ) ? `The ${ordinalSuffix(field.indexOf(champ) + 1)} seed at ${fmtRecord(st.teams[champ])}, they` : 'They';
+    const seed = field.includes(champ) ? `The ${ordinalSuffix(field.indexOf(champ) + 1)} seed at ${recordHtml(st.teams[champ])}, they` : 'They';
     return `
         <div>
             <h2 class="section-title">${escHtml(champ)} won the ${season} title</h2>

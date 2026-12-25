@@ -75,7 +75,7 @@ function reviewStoryHtml(st) {
     const kickoff = new Date(nflDate(season, 'kickoff').ts).toLocaleDateString('en-US', { timeZone: 'America/Chicago', month: 'long', day: 'numeric' });
     const [title, text] = !week ? ['No games yet', `Week 1 starts ${kickoff}.`]
         : inPlayoffs(st) ? [`${plural(alive.length, 'team')} can still win it`, `${nameList(alive.map(o => teamLink(league, season, o)))} are still alive.${next ? ` The ${round} ${round.endsWith('s') ? 'are' : 'is'} in Week ${next.week}.` : ''}`]
-            : [`${teamLink(league, season, st.ranked[0].owner, { cls: 'text-left hover:text-accent' })} leads the league`, `They are ${teamRecord(st.ranked[0])}. The playoffs start in Week ${start}, with ${spots} teams.`];
+            : [`${teamLink(league, season, st.ranked[0].owner, { cls: 'text-left hover:text-accent' })} leads the league`, `They are ${recordHtml(st.ranked[0])}. The playoffs start in Week ${start}, with ${spots} teams.`];
     return `
         <section class="card p-5 sm:p-6">
             <p class="text-sm font-semibold text-accent">${season} season${week ? `, after Week ${week}` : ''}</p>
@@ -91,7 +91,7 @@ function reviewChampionHtml(st, champ) {
     const titles = Object.values(buildHubData().seasons).filter(x => x.league === league && x.champ === champ && x.season < season).length + 1;
     const story = [
         final && `Beat ${escHtml(final.t1 === champ ? final.t2 : final.t1)} ${gameLink(league, season, final.weekNum, champ, reviewScore(final))} in the final.`,
-        `Went ${teamRecord(t)} in the regular season, ${ordinalSuffix(t.seed)} of ${st.ranked.length}.`,
+        `Went ${recordHtml(t)} in the regular season, ${ordinalSuffix(t.seed)} of ${st.ranked.length}.`,
         `Their ${titles === 1 ? 'first' : ordinalSuffix(titles)} title in this league.`
     ].filter(Boolean).join(' ');
     const others = [['🥈', 'Runner-up', st.runner], ['🥉', '3rd place', st.third], ['💩', 'Sacko, last in the regular season', st.sacko]].filter(x => x[2]);
@@ -166,7 +166,7 @@ function reviewStandingsHtml(st) {
             <div class="${REVIEW_TABLE}">${dataTable({
                 id: 'review-standings', rank: true, rows: st.ranked, cols: [
                     { label: 'Team', html: t => `${teamLink(league, season, t.owner)}${over ? `<span class="note block sm:hidden">${teamFinish(st, t.owner).text}</span>` : ''}` },
-                    { label: 'Record', num: true, value: winShare, html: t => `<span class="whitespace-nowrap">${teamRecord(t)}</span>` },
+                    { label: 'Record', num: true, value: winShare, html: recordHtml },
                     { label: 'Points', num: true, value: t => t.pf, html: t => points(t.pf) },
                     { label: 'Against', full: 'Points against', num: true, from: 'md', value: t => t.pa, html: t => points(t.pa) },
                     ...(over ? [{ label: 'Finish', from: 'sm', fold: false, html: t => finishTag(st, t.owner) }] : [])

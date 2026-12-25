@@ -169,7 +169,7 @@ function powerLeagueHtml({ league, season, now }, alone) {
     const st = seasonOf(league, Number(season)), over = !!st && regularSeasonDone(st);
     const cols = [
         { label: 'Team', asc: true, value: r => r.owner, html: r => `${managerLink(r.owner)}${powerMove(r.move)}<span class="note block sm:hidden">${fmtRecord(r)}, ${r.ppg.toFixed(1)} points a game</span>` },
-        { label: 'Record', num: true, from: 'sm', fold: false, value: r => r.winPct, html: r => `<span class="whitespace-nowrap">${fmtRecord(r)}</span>` },
+        { label: 'Record', num: true, from: 'sm', fold: false, value: r => r.winPct, html: recordHtml },
         { label: 'Points per game', num: true, from: 'sm', fold: false, value: r => r.ppg, html: r => r.ppg.toFixed(1) },
         ...(alone ? [
             { label: 'All-play', num: true, from: 'lg', fold: false, value: r => r.allPlay, html: allPlayRecord },
@@ -218,7 +218,7 @@ function powerScoreHtml(r, now, league, season) {
         <ul class="divided max-w-2xl">${parts.map(([key, label, number, means]) => `
             <li class="flex items-start justify-between gap-4 py-2.5">
                 <div class="min-w-0">
-                    <p class="text-slate-300">${label}: <strong class="tabular-nums text-white">${number}</strong></p>
+                    <p class="text-slate-300">${label}: <strong class="whitespace-nowrap tabular-nums text-white">${number}</strong></p>
                     <p class="note">${place(key)}. ${means}</p>
                 </div>
                 <div class="w-20 shrink-0 text-right tabular-nums">

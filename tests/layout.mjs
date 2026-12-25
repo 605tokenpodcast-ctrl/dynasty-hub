@@ -26,16 +26,24 @@ const server = createServer((req, res) => {
 function cramped(box) {
   const bad = [], range = document.createRange(), walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
   const lines = () => new Set([...range.getClientRects()].filter(r => r.width > 1).map(r => Math.round(r.top / 4))).size;
+  const paragraph = el => getComputedStyle(el).display === 'inline' ? paragraph(el.parentElement) : el;
   box.querySelectorAll('[data-table]').forEach(t => {
     if (t.checkVisibility() && t.scrollWidth > t.clientWidth + 1) bad.push(`has a table that is ${t.scrollWidth}px wide in a ${t.clientWidth}px box: ${t.dataset.table}`);
   });
   while (walker.nextNode()) {
-    const node = walker.currentNode, el = node.parentElement;
-    const parts = el.matches('.name-link') ? /^\s*(\S+)\s*$/g : /(?<![\w.,-])\d{1,3}-\d{1,3}(-\d{1,2})?(?![\w.-])/g; // a name of one word, or a record
-    for (const m of node.data.matchAll(parts)) {
+    const node = walker.currentNode, el = node.parentElement, isName = el.matches('.name-link');
+    // A name of one word, or a record
+    for (const m of node.data.matchAll(isName ? /^\s*(\S+)\s*$/g : /(?<![\w.,-])\d{1,3}-\d{1,3}(-\d{1,2})?(?![\w-]|\.\d)/g)) {
+      if (!el.checkVisibility()) break;
       range.setStart(node, m.index);
       range.setEnd(node, m.index + m[0].length);
-      if (el.checkVisibility() && lines() > 1) bad.push(`breaks "${m[0].trim()}" over two lines`);
+      if (lines() > 1) bad.push(`breaks "${m[0].trim()}" over two lines`);
+      if (isName || getComputedStyle(el).whiteSpace.includes('nowrap')) continue;
+      // A line doesn't end at the same spot in every browser, so a record with text before it can break there
+      range.setStart(paragraph(el), 0);
+      range.setEnd(node, m.index);
+      const before = range.toString().trim();
+      if (before) bad.push(`has "${m[0]}" after "${before.slice(-30)}" without detailHtml or recordHtml, so it can break over two lines`);
     }
   }
   return bad;

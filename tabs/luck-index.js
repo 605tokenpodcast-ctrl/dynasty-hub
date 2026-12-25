@@ -38,7 +38,7 @@ function renderLuckIndex() {
             })}</div>
         </section>
         ${expander('How luck is worked out', `
-            <p>All-play compares a team's score with every other score in its league that week. The team with the best score of 12 goes 11-0 for the week, the second best goes 10-1, and so on.</p>
+            <p>${detailHtml("All-play compares a team's score with every other score in its league that week. The team with the best score of 12 goes 11-0 for the week, the second best goes 10-1, and so on.")}</p>
             <p>A manager who beats 60% of all scores should win 60% of their games. Luck is the difference: with 10 wins in 14 games instead of the 8.4 those scores deserve, it is +1.6 wins. From ${LUCK_LINE} wins either way, a manager counts as lucky or unlucky.</p>
             <p>The lucky wins and unlucky losses of a manager are the games that would have gone the other way against most of the league that week.</p>
             <p>Only finished regular season games count, and a tie is half a win. In a league that adds a second result each week against the median score, this page leaves that result out, because it doesn't depend on the opponent.</p>`)}`;

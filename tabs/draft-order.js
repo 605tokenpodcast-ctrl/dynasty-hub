@@ -296,7 +296,7 @@ function tankWatchHtml(d) {
                     <div class="flex items-start justify-between gap-3">
                         <div class="min-w-0">
                             <p class="break-words">${managerLink(t.owner)}</p>
-                            <p class="note break-words">${team === t.owner ? '' : `${escHtml(team)}, `}${t.rec}, ${ahead ? `${plural(ahead, 'win')} better than the worst record` : 'the worst record'}</p>
+                            <p class="note break-words">${team === t.owner ? '' : `${escHtml(team)}, `}${detailHtml(t.rec)}, ${ahead ? `${plural(ahead, 'win')} better than the worst record` : 'the worst record'}</p>
                         </div>
                         <p class="shrink-0 text-right"><span class="block font-display text-xl font-semibold leading-tight text-white">${pct(t.first)}</span><span class="note">first pick</span></p>
                     </div>

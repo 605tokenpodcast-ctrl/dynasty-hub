@@ -457,7 +457,7 @@ function managerGamesText(views) {
     const w = finals.filter(ahead).length, t = finals.filter(m => !m.gap).length;
     return [
         `${gamesText(views)}.`,
-        finals.length ? `Went ${fmtRecord({ w, l: finals.length - w - t, t })}${finals.length < views.length ? ' so far' : ''}.` : '',
+        finals.length ? `Went ${recordHtml({ w, l: finals.length - w - t, t })}${finals.length < views.length ? ' so far' : ''}.` : '',
         lateText(views),
         live.length ? `Ahead in ${live.filter(ahead).length} of ${live.length}.` : '',
         open.length > 1 ? `The odds add up to ${open.reduce((sum, m) => sum + m.odds.p, 0).toFixed(1)} wins.` : ''
@@ -592,7 +592,7 @@ function matchupHistoryHtml(m) {
     const { g, sides: [a, b] } = m, games = pairGames(a.owner, b.owner);
     return `
         <details class="fold border-t border-line px-4 py-1">
-            <summary class="w-full justify-between"><span class="py-1.5 font-normal text-slate-300">${escHtml(matchupStory(a.owner, b.owner, g, games))}</span></summary>
+            <summary class="w-full justify-between"><span class="py-1.5 font-normal text-slate-300">${detailHtml(matchupStory(a.owner, b.owner, g, games))}</span></summary>
             <div class="space-y-4 pb-3 pt-2 text-[0.8125rem] leading-relaxed"><div data-live class="empty:hidden">${matchupStartersHtml(m)}</div>${matchupSeasonsHtml(m)}${matchupSeriesHtml(a.owner, b.owner, g, games)}</div>
         </details>`;
 }
@@ -652,9 +652,9 @@ function matchupSeasonsHtml({ g, sides }) {
 function matchupSeriesHtml(a, b, g, games) {
     const s = seriesSummary(games), here = games.filter(x => x.league === g.league), last = games[games.length - 1], lastHere = here[here.length - 1], playoffs = games.filter(x => x.playoff), deals = tradesBetween(a, b);
     const meeting = x => `${x.res === 'T' ? 'A tie' : `${escHtml(x.res === 'W' ? a : b)} won`}, ${gameLink(x.league, x.season, x.weekNum, a, `${Math.max(x.mine, x.theirs).toFixed(1)} – ${Math.min(x.mine, x.theirs).toFixed(1)}`, { cls: 'name-link whitespace-nowrap' })} in Week ${x.weekNum} of ${x.season}`;
-    const po = seriesSummary(playoffs), series = (x, word) => `${escHtml(seriesLead(a, b, x))}${x.n > 1 ? ` in ${x.n} ${word}` : ''}`, rows = [
+    const po = seriesSummary(playoffs), series = (x, word) => `${detailHtml(seriesLead(a, b, x))}${x.n > 1 ? ` in ${x.n} ${word}` : ''}`, rows = [
         ['All time', last ? series(s, 'games') : 'Never played each other'],
-        here.length < games.length && ['This league', here.length ? escHtml(seriesLead(a, b, seriesSummary(here))) : 'Never met here'],
+        here.length < games.length && ['This league', here.length ? detailHtml(seriesLead(a, b, seriesSummary(here))) : 'Never met here'],
         last && ['Last game', `${meeting(last)}${last === lastHere ? '' : `, ${escHtml(last.league)}`}`],
         lastHere && last !== lastHere && ['Last here', meeting(lastHere)],
         s.run.n > 1 && s.run.res !== 'T' && ['Streak', `${escHtml(s.run.res === 'W' ? a : b)} has won ${s.run.n} straight`],

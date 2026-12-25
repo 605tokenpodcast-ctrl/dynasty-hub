@@ -125,7 +125,7 @@ function coachHtml(season, mode) {
         <div class="space-y-1 py-4 first:pt-0 last:pb-0">
             <h3 class="card-title"><span class="mr-1.5" aria-hidden="true">${M.icon}</span>${M.title}</h3>
             <p class="flex items-baseline justify-between gap-4">${managerLink(top.owner)}<span class="font-display text-2xl font-semibold tabular-nums text-white">${top.score.toFixed(1)}</span></p>
-            <p class="note">${escHtml(overallCoachDetail(top, mode))}</p>
+            <p class="note">${detailHtml(overallCoachDetail(top, mode))}</p>
             ${others.length ? `<p class="note">${others.slice(0, 2).map((r, i) => `${ordinalSuffix(i + 2)}: ${managerLink(r.owner)}, ${r.score.toFixed(1)}`).join('. ')}.</p>` : ''}
             ${S.complete ? '' : `<p class="note !text-amber-300">So far. Still waiting for the results of ${nameList(S.waiting.map(escHtml))}.</p>`}
         </div>`;

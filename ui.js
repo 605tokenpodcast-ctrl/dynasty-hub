@@ -125,8 +125,9 @@ function rankCard({ emoji, title, blurb, entries, kind, idx, empty = 'Not enough
 
 const entryName = e => e.player ? playerLink(e.name) : nameHtml(e.name);
 
-// A detail as markup, with no line break inside a record like 40-16
+// A record like 40-16 never breaks over two lines: a sentence with records in it as markup, and one record inside other markup
 const detailHtml = text => escHtml(text).replace(/\d+-\d+(-\d+)?/g, '<span class="whitespace-nowrap">$&</span>');
+const recordHtml = r => `<span class="whitespace-nowrap">${fmtRecord(r)}</span>`;
 
 function entryValue({ value, game, team }) {
     const cls = 'relative z-10 underline decoration-slate-500/60 decoration-dotted decoration-1 underline-offset-4 hover:text-accent';

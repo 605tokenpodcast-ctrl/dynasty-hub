@@ -40,21 +40,21 @@ function renderOwners() {
 }
 
 function ownerRowHtml(m) {
-    const tagline = (managerMeta[m.owner] || {}).tagline, { now } = m, record = fmtRecord(m);
+    const tagline = (managerMeta[m.owner] || {}).tagline, { now } = m;
     const best = (computeManagerBadges()[m.owner] || []).filter(b => b.kind === 'gold' && b.name !== 'Champion'); // titles have a column
-    const number = (label, text, cls = '') => `<span class="text-right tabular-nums md:row-span-3 ${cls}"><span class="sr-only">${label}: </span>${text}</span>`;
+    const number = (label, text, cls = '') => `<span class="whitespace-nowrap text-right tabular-nums md:row-span-3 ${cls}"><span class="sr-only">${label}: </span>${text}</span>`;
     return `
         <details data-owner="${escHtml(m.owner)}"${now.length ? '' : ' data-inactive'} class="group" ontoggle="fillOwner(this)">
             <summary class="${OWNER_COLS} py-3 text-sm text-slate-200 hover:bg-raised/40 group-open:bg-raised/40">
                 <h2 class="min-w-0 break-words">${managerLink(m.owner)}</h2>
                 ${number('Titles', m.champ.length, m.champ.length ? 'font-semibold text-white' : 'text-slate-400')}
-                ${number('Record', record, 'hidden md:block')}
+                ${number('Record', fmtRecord(m), 'hidden md:block')}
                 ${number('Win %', m.w + m.l + m.t ? pct1(m.pct) : '–')}
                 ${number('Value', m.value ? `${Math.round(m.value / 1000)}k` : '–')}
                 ${icon('down', 'text-slate-400 group-open:rotate-180 md:row-span-3')}
                 <span class="note col-span-full md:col-span-1">
                     ${tagline ? `<span class="block text-slate-300">${escHtml(tagline)}</span>` : ''}
-                    <span class="md:hidden">${record} · </span>${!now.length ? `Last played in ${m.last}` : now.length > 2 ? `${now.length} leagues now` : escHtml(now.join(', '))}
+                    <span class="md:hidden">${recordHtml(m)} · </span>${!now.length ? `Last played in ${m.last}` : now.length > 2 ? `${now.length} leagues now` : escHtml(now.join(', '))}
                 </span>
                 <span class="${best.length ? 'mt-1.5 flex' : 'hidden lg:block'} col-span-full flex-wrap gap-1.5 md:col-span-1 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mt-0">${best.map(b => `<span class="tag tag-gold">${b.icon} ${escHtml(b.name)} ${escHtml(b.label)}</span>`).join('')}</span>
             </summary>

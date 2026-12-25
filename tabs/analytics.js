@@ -104,7 +104,6 @@ const toolTeam = (team, season) => season === 'ALL' ? managerLink(team.owner) : 
 const nameCell = (link, note) => `<span class="grid grid-cols-1 justify-items-start [&>button]:overflow-hidden [&>button]:text-ellipsis [&>button]:pb-0.5">${link}${note ? `<span class="note">${note}</span>` : ''}</span>`;
 
 const strongHtml = html => `<strong class="font-semibold text-white">${html}</strong>`;
-const recordHtml = r => `<span class="whitespace-nowrap">${fmtRecord(r)}</span>`;
 const pointsText = v => Number(v.toFixed(1)).toLocaleString(undefined, { minimumFractionDigits: 1 }); // rounds like toFixed does on the other pages
 
 // For opened rows: facts with their label on the left, lists, and small numbers side by side with a label above each

@@ -170,7 +170,7 @@ function openGame(league, season, week, owner) {
                 </div>`).join('')}</div>
             ${a.lineup || b.lineup ? panelSection('Lineups', `<div class="grid grid-cols-2 gap-4">${sides.map(s => `<div class="min-w-0"><p class="eyebrow break-words">${escHtml(s.owner)}</p>${column(s)}</div>`).join('')}</div>`, 'Pick a player to see every team they have been on.')
                 : `<p class="note">${isHistoryOnly(league) ? 'This league\'s history has scores and standings only, so there are no lineups to show.' : 'No lineups were saved for this game.'}</p>`}
-            <p class="text-sm text-slate-300">${series.n > 1 ? `${escHtml(seriesLead(a.owner, b.owner, series))} in ${series.n} games all time.` : 'The only time they have played.'}</p>
+            <p class="text-sm text-slate-300">${series.n > 1 ? `${detailHtml(seriesLead(a.owner, b.owner, series))} in ${series.n} games all time.` : 'The only time they have played.'}</p>
             ${panelLinks({ a: a.owner, b: b.owner }, [['Their full rivalry', 'goToRivalry(this.dataset.a, this.dataset.b)']])}`
     });
 }

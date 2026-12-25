@@ -108,7 +108,7 @@ function renderHomeTeams() {
             id: 'home-teams', rows, cols: [
                 { label: 'League', html: r => `${teamLink(r.st.league, r.st.season, me, { label: escHtml(r.st.league) })}
                     <span class="note block sm:hidden">${teamRecord(r.t)}, ${place(r)}${r.next ? `<br>vs ${escHtml(r.next.opp)}, ${pct(r.next.odds)} to win` : ''}</span>` },
-                { label: 'Record', num: true, from: 'sm', fold: false, value: r => winShare(r.t), html: r => `<span class="whitespace-nowrap">${teamRecord(r.t)}</span>` },
+                { label: 'Record', num: true, from: 'sm', fold: false, value: r => winShare(r.t), html: r => recordHtml(r.t) },
                 { label: 'Place', num: true, asc: true, from: 'sm', fold: false, value: r => r.t.seed, html: place },
                 { label: 'Status', html: r => finishTag(r.st, me) },
                 { label: 'This week', from: 'sm', fold: false, html: r => r.next ? `vs ${escHtml(r.next.opp)}` : '–' },

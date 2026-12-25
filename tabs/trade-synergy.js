@@ -68,13 +68,11 @@ function drawTradeLeaders() {
         ${steal ? statTile('Biggest steal', managerLink(steal.win.owner), tradeVerdictLink(steal, `By ${pct(steal.win.margin)} over ${escHtml(steal.h.g.sides.find(s => s !== steal.win).owner)}`)) : wait('Biggest steal')}`;
 }
 
-const tradeRecordHtml = rec => `<span class="whitespace-nowrap">${fmtRecord(rec)}</span>`;
-
 // "JayLeno 12-7-3" for the one who is ahead, "Even 3-3", "–" when none of their trades is graded
 function pairLeadHtml({ a, b, rec }) {
     if (!rec) return '…';
     const { w, l, t } = rec;
-    return !(w + l + t) ? '–' : `${w === l ? 'Even' : escHtml(w > l ? a : b)} <span class="block text-slate-400 sm:inline">${tradeRecordHtml({ w: Math.max(w, l), l: Math.min(w, l), t })}</span>`;
+    return !(w + l + t) ? '–' : `${w === l ? 'Even' : escHtml(w > l ? a : b)} <span class="block text-slate-400 sm:inline">${recordHtml({ w: Math.max(w, l), l: Math.min(w, l), t })}</span>`;
 }
 
 // Every pair, or one manager's trade partners
@@ -91,7 +89,7 @@ function drawTradePairs() {
             { label: 'Trades', num: true, from: 'sm', fold: false, value: p => p.trades.length, html: p => p.trades.length },
             { label: 'Since', num: true, from: 'sm', fold: false, value: pairSince, html: pairSince },
             { label: 'Latest', num: true, from: 'md', fold: false, value: p => p.trades[0].ts, html: p => shortDate(p.trades[0].row[1]) },
-            me ? { label: 'Record', num: true, value: p => p.rec && mine(p).w - mine(p).l, html: p => p.rec ? tradeRecordHtml(mine(p)) : '…' }
+            me ? { label: 'Record', num: true, value: p => p.rec && mine(p).w - mine(p).l, html: p => p.rec ? recordHtml(mine(p)) : '…' }
                 : { label: 'Ahead', value: p => p.rec && Math.abs(p.rec.w - p.rec.l), html: pairLeadHtml }
         ]
     });
@@ -107,7 +105,7 @@ function drawTradeRecords() {
             { label: 'Manager', html: t => `${managerLink(t.owner)}<span class="note block sm:hidden">${plural(t.trades.length, 'trade')}</span>` },
             { label: 'Trades', num: true, from: 'sm', fold: false, value: t => t.trades.length, html: t => t.trades.length },
             { label: 'Partners', num: true, from: 'sm', value: t => t.pairs.length, html: t => t.pairs.length },
-            { label: 'Record', num: true, value: t => t.rec && t.rec.w - t.rec.l, html: t => t.rec ? tradeRecordHtml(t.rec) : '…' },
+            { label: 'Record', num: true, value: t => t.rec && t.rec.w - t.rec.l, html: t => t.rec ? recordHtml(t.rec) : '…' },
             { label: 'Win %', num: true, from: 'sm', value: t => t.rec && winShare(t.rec), html: t => t.rec ? pct(winShare(t.rec)) : '…' }
         ]
     });

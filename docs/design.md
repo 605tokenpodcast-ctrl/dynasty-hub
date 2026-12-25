@@ -59,7 +59,7 @@ and write class names out in full: Tailwind only finds whole names (`'text-' + c
 | Several names in a sentence | `nameList(names)`: "Kronik, JayLeno and lilfishy" |
 | What belongs to someone | `possessive(name)`: "Kronik's", "jarvisevans'" |
 | Who got what in a trade | `tradeLinesHtml(sides)` in a line each, `tradeCardHtml` for the whole trade with both grades |
-| A sentence with records or scores in it | `detailHtml(text)`: escapes it, and never breaks a line inside "12-2" |
+| A record inside a sentence | `detailHtml(text)` escapes the sentence and never breaks a line inside "12-2". Between other markup: `recordHtml(r)` |
 | A link to another page or a section on it | `pageLink('records', 'All records', { to: 'bench-regret' })` |
 | A few big numbers | `statTile(label, value, note)` in a grid |
 | Who leads in something | `rankCard`: the leader on a phone, the next two as well on wider screens, everyone in the panel (`rankedList`) |

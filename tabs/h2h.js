@@ -446,7 +446,7 @@ function rivalryPlayoffsHtml(a, b, games) {
         <section class="min-w-0 space-y-4">
             <div>
                 <h2 class="section-title">Playoff meetings</h2>
-                <p class="section-sub">${escHtml(text)}</p>
+                <p class="section-sub">${detailHtml(text)}</p>
             </div>
             <div id="rivalry-playoffs" class="card overflow-hidden">${rivalryGamesTable('rivalry-playoffs', a, b, met, { first: 4 })}</div>
         </section>`;
@@ -465,7 +465,7 @@ function rivalryLeaguesHtml(a, b, games) {
             </div>
             <div id="rivalry-leagues" class="card overflow-hidden">${dataTable({
                 id: 'rivalry-leagues', rows, sorted: 1, first: 5, noun: 'leagues', cols: [
-                    { label: 'League', asc: true, value: r => r.league, html: r => `${leagueLink(r.league)}<span class="note block">${escHtml(seriesLead(a, b, r))}</span>` },
+                    { label: 'League', asc: true, value: r => r.league, html: r => `${leagueLink(r.league)}<span class="note block">${detailHtml(seriesLead(a, b, r))}</span>` },
                     { label: 'Games', num: true, value: r => r.n, html: r => `${r.n}${rivalryBar(r, 'mt-1 ml-auto h-1.5 w-20 sm:w-32')}` }
                 ],
                 detail: (r, i) => `<div class="-mx-4">${rivalryGamesTable(`rivalry-league-${i}`, a, b, r.list, { oneLeague: true })}</div>`

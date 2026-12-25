@@ -166,7 +166,7 @@ function powerStacks(cards) {
 
 // One league's rankings. alone: the only league on screen, so there is room for all of its teams and more columns
 function powerLeagueHtml({ league, season, now }, alone) {
-    const over = regularSeasonDone(seasonOf(league, Number(season)));
+    const st = seasonOf(league, Number(season)), over = !!st && regularSeasonDone(st);
     const cols = [
         { label: 'Team', asc: true, value: r => r.owner, html: r => `${managerLink(r.owner)}${powerMove(r.move)}<span class="note block sm:hidden">${fmtRecord(r)}, ${r.ppg.toFixed(1)} points a game</span>` },
         { label: 'Record', num: true, from: 'sm', fold: false, value: r => r.winPct, html: r => `<span class="whitespace-nowrap">${fmtRecord(r)}</span>` },

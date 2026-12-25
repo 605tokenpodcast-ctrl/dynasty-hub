@@ -94,7 +94,9 @@ async function openEverything(tab) {
   await wait();
   if (broken(box.innerText)) bad.push(`shows "${broken(box.innerText)}" once everything is open`);
   for (const kind of new Set(visible('[data-open]').map(b => b.dataset.open))) {
-    for (const b of visible(`[data-open="${kind}"]`).slice(0, 2)) {
+    for (const i of [0, 1]) {
+      const b = visible(`[data-open="${kind}"]`)[i]; // looked up now: a page that fills in a moment later replaces its buttons
+      if (!b) break;
       const what = `"${b.innerText.trim().slice(0, 40)}" (${kind})`;
       b.click(); await wait();
       if (pages[kind]) {

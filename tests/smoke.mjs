@@ -159,7 +159,7 @@ try {
     switchTab('h2h'); await wait();
     const career = document.querySelectorAll('#h2h-career-box [data-compare]').length;
     switchTab('analytics'); await wait();
-    const bestBall = document.querySelectorAll('#best-ball h4').length;
+    const bestBall = document.querySelectorAll('#best-ball tr[data-row]').length;
     const table = bestBallTable(Object.keys(globalMasterData).find(k => Array.isArray(globalMasterData[k]) && !hasNoBench(k) && !isAwardExcluded(k)),
       document.getElementById('analytics-season').value) || [];
     // Every game has one winner in both versions, so wins and losses balance across the league

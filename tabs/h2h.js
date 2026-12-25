@@ -262,8 +262,9 @@ function rivalryNext(a, b) {
     if (open.length) {
         const week = Math.min(...open.map(g => g.week));
         const stage = g => {
-            if (week < playoffStartWeek(g.league, g.season)) return '';
-            const alive = seasonOf(g.league, g.season).bracket.alive;
+            const st = seasonOf(g.league, g.season);
+            if (!st || week < playoffStartWeek(g.league, g.season)) return '';
+            const { alive } = st.bracket;
             return alive.includes(a) && alive.includes(b) ? `, ${playoffRoundName(alive.length).toLowerCase()}` : ', consolation game';
         };
         return {

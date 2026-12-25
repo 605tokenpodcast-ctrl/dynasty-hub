@@ -549,7 +549,7 @@ function matchupCardHtml(m) {
 
 // In the playoffs a tie goes to the better seed
 function tieText({ g, sides }) {
-    const round = seasonOf(g.league, g.season).bracket.rounds.find(r => r.week === g.week && sides.some(s => r.out.includes(s.owner)));
+    const st = seasonOf(g.league, g.season), round = st && st.bracket.rounds.find(r => r.week === g.week && sides.some(s => r.out.includes(s.owner)));
     return round ? `A tie. ${sides.find(s => !round.out.includes(s.owner)).owner} moved on` : 'A tie';
 }
 
@@ -637,7 +637,7 @@ function matchupSeasonsHtml({ g, sides }) {
     const played = s => table[s.owner], tones = { W: 'text-emerald-300', L: 'text-rose-300', T: 'text-slate-300' };
     const rows = [
         sides.some(s => team(s) !== s.owner) && ['Team', s => escHtml(team(s))],
-        sides.some(played) && ['Record', s => played(s) ? `${fmtRecord(st.teams[s.owner])}, ${ordinalSuffix(st.teams[s.owner].seed)} of ${st.ranked.length}` : '–'],
+        st && sides.some(played) && ['Record', s => played(s) ? `${fmtRecord(st.teams[s.owner])}, ${ordinalSuffix(st.teams[s.owner].seed)} of ${st.ranked.length}` : '–'],
         sides.some(played) && ['Average', s => played(s) ? (played(s).pf / played(s).scores.length).toFixed(1) : '–'],
         sides.some(played) && ['Last five', s => played(s) ? played(s).results.slice(-5).map(r => `<span class="font-semibold ${tones[r]}">${r}</span>`).join(' ') : '–']
     ].filter(Boolean);

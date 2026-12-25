@@ -1,5 +1,6 @@
 // Game math (no browser needed): seriesSummary (rivalry pages, search, Matchups records) and bestBenchSwap (Bench
-// Regret Hall) in utils.js. tests/smoke.mjs checks the pages themselves against the saved games and lineups.
+// Regret Hall) in utils.js, and computePickups (Waiver Wizard, Waiver wire, Season Wrapped) in hub-data.js.
+// tests/smoke.mjs checks the pages themselves against the saved games and lineups.
 // Run with: npm run test:games   (also part of npm run test:page)
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -8,8 +9,8 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ctx = vm.createContext({});
-for (const f of ['config.js', 'utils.js']) vm.runInContext(readFileSync(join(ROOT, f), 'utf8'), ctx, { filename: f });
-const { seriesSummary, bestBenchSwap } = ctx;
+for (const f of ['config.js', 'utils.js', 'hub-data.js']) vm.runInContext(readFileSync(join(ROOT, f), 'utf8'), ctx, { filename: f });
+const { seriesSummary, bestBenchSwap, computePickups } = ctx;
 const failures = [];
 const check = (name, got, want) => {
   if (JSON.stringify(got) !== JSON.stringify(want)) failures.push(`${name}: got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`);
@@ -40,6 +41,19 @@ check('the biggest gain wins', swap(starters, [p('Bench RB', 'RB', 15), p('Bench
 check('a big score at another position is not a swap', swap(starters, [p('Bench TE', 'TE', 50)]), null);
 check('a bench that did worse', swap(starters, [p('Bench WR', 'WR', 9), p('Bench QB', 'QB', 2)]), null);
 check('unknown positions are left alone', swap([p('A', 'FLEX', 1)], [p('B', 'FLEX', 30)]), null);
+
+// --- Points from waiver pickups ---
+const lineup = (owner, weekNum, name, pts) => ({ league: 'L', season: 2026, owner, week: `Week ${weekNum}`, weekNum, starters: [{ name, pts }] });
+const pickup = (owner, weekNum, date, ...names) => ({ league: 'L', season: 2026, owner, weekNum, date, type: 'Waiver', bid: 10, added: names.map(name => ({ name })) });
+const lineups = () => ['A', 'B'].flatMap(o => [lineup(o, 1, 'Back Up', 10), lineup(o, 2, 'Back Up', 20), lineup(o, 3, 'Back Up', 40), lineup(o, 4, 'Back Up', 30)]);
+const points = (...moves) => computePickups({ moves, lineups: lineups() }).map(x => [x.owner, x.weekNum, x.pts, x.starts, x.best && x.best.weekNum]);
+const early = pickup('A', 2, '9/16/2026', 'Back Up'), late = pickup('A', 4, '9/30/2026', 'Back Up');
+check('a pickup counts from its own week', points(early), [['A', 2, 90, 3, 3]]);
+check('picked up again: every start counts once', points(early, late), [['A', 2, 60, 2, 3], ['A', 4, 30, 1, 4]]);
+check('the newest pickup first in the list', points(late, early), [['A', 4, 30, 1, 4], ['A', 2, 60, 2, 3]]);
+check('twice in one week: only the later one', points(pickup('A', 2, '9/18/2026', 'Back Up'), early), [['A', 2, 90, 3, 3], ['A', 2, 0, 0, null]]);
+check('another team starts its own count', points(early, pickup('B', 3, '9/23/2026', 'Back Up')), [['A', 2, 90, 3, 3], ['B', 3, 70, 2, 3]]);
+check('two players for one bid', computePickups({ moves: [pickup('A', 1, '9/9/2026', 'Back Up', 'Nobody')], lineups: lineups() }).map(x => [x.player.name, x.pts, x.bid]), [['Back Up', 100, 5], ['Nobody', 0, 5]]);
 
 if (failures.length) { console.error('game math FAILED:\n - ' + failures.join('\n - ')); process.exit(1); }
 console.log('game math passed');

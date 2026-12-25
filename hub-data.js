@@ -203,29 +203,28 @@ function seasonOf(league, season) {
 
 // computeElo: moved to utils.js
 
-// Every pickup (waiver or free agent), with the starting points that player scored for the team afterwards
+// Every pickup (waiver or free agent), with the starting points that player scored for the team afterwards. When a team
+// picks up the same player again, the points from then on belong to the new pickup, so every start counts once
 function computePickups(hub) {
-    const lineupsByTeam = {};
+    const lineupsByTeam = {}, nextWeek = {}; // nextWeek: team and player -> the week of the pickup after this one
     hub.lineups.forEach(l => {
         (lineupsByTeam[`${l.league}||${l.season}||${l.owner}`] = lineupsByTeam[`${l.league}||${l.season}||${l.owner}`] || []).push(l);
         l.starterByName = new Map(l.starters.map(s => [normalizePlayerName(s.name), s])); // names normalized once
     });
-    const out = [];
-    hub.moves.forEach(m => {
-        if (!/waiver|free agent/i.test(m.type)) return;
-        const teamLineups = lineupsByTeam[`${m.league}||${m.season}||${m.owner}`] || [];
-        m.added.forEach(p => {
-            const norm = normalizePlayerName(p.name);
-            let pts = 0, starts = 0, best = null;
-            teamLineups.forEach(l => {
-                if (l.weekNum < m.weekNum) return;
-                const st = l.starterByName.get(norm);
-                if (!st) return;
-                pts += st.pts; starts++;
-                if (!best || st.pts > best.pts) best = { pts: st.pts, week: l.week, weekNum: l.weekNum };
-            });
-            out.push({ ...m, player: p, pts, starts, best, bid: m.added.length > 1 ? m.bid / m.added.length : m.bid });
+    const pickups = hub.moves.filter(m => /waiver|free agent/i.test(m.type)).flatMap(m =>
+        m.added.map(player => ({ ...m, player, pts: 0, starts: 0, best: null, bid: m.bid / m.added.length })));
+    const newestFirst = [...pickups].sort((a, b) => b.weekNum - a.weekNum || Date.parse(b.date) - Date.parse(a.date));
+    newestFirst.forEach(p => {
+        const team = `${p.league}||${p.season}||${p.owner}`, name = normalizePlayerName(p.player.name), key = `${team}||${name}`;
+        const end = nextWeek[key] ?? Infinity;
+        (lineupsByTeam[team] || []).filter(l => l.weekNum >= p.weekNum && l.weekNum < end).forEach(l => {
+            const st = l.starterByName.get(name);
+            if (!st) return;
+            p.pts += st.pts;
+            p.starts++;
+            if (!p.best || st.pts > p.best.pts) p.best = { pts: st.pts, week: l.week, weekNum: l.weekNum };
         });
+        nextWeek[key] = p.weekNum;
     });
-    return out;
+    return pickups;
 }

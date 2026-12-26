@@ -232,7 +232,7 @@ function journeyPlayerHtml(e) {
             <div>
                 <h3 class="card-title">Now with</h3>
                 <div class="mt-3 grid grid-cols-2 gap-2 md:grid-cols-4">${leagues.filter(l => l.now).map(l => `
-                    <div class="well min-w-0 px-3 py-2 text-sm"><p class="break-words">${managerLink(l.now.owner)}</p><p class="note">${escHtml(l.league)}${playerValueByName(e.name, l.league) ? `<br>worth ${playerValueByName(e.name, l.league).toLocaleString()}` : ''}</p></div>`).join('')}</div>
+                    <div class="well min-w-0 px-3 py-2 text-sm"><p class="name-line break-words">${managerLink(l.now.owner)}</p><p class="note">${escHtml(l.league)}${playerValueByName(e.name, l.league) ? `<br>worth ${playerValueByName(e.name, l.league).toLocaleString()}` : ''}</p></div>`).join('')}</div>
             </div>` : ''}
             ${free.length ? `<p class="note">${e.rostered.length ? `Not on a team in ${escHtml(new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(free))}.` : 'Not on a team in any league now.'}</p>` : ''}
         </section>
@@ -282,7 +282,7 @@ function journeyManagersHtml(e) {
                 id: 'journey-managers', rows, sorted: 1, first: 8, noun: 'managers', cols: [
                     { label: 'Manager', asc: true, value: o => o.owner, html: o => managerLink(o.owner) },
                     { label: 'Points', num: true, value: o => o.pts, html: o => journeyPoints(o.pts) },
-                    { label: 'Starts', num: true, value: o => o.starts, html: o => o.starts },
+                    { label: 'Starts', num: true, from: 'sm', value: o => o.starts, html: o => o.starts },
                     { label: 'A start', full: 'Points a start', num: true, value: o => o.pts / o.starts, html: o => journeyPoints(o.pts / o.starts) }
                 ],
                 detail: o => `<ul class="space-y-1">${o.seasons.sort((a, b) => b.season - a.season || a.league.localeCompare(b.league)).map(s => `

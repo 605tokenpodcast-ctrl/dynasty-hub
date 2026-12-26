@@ -71,7 +71,10 @@ function notesSectionHtml(idx, title, lines) {
         <section class="well space-y-2 p-3 sm:p-4">
             <div class="flex items-center justify-between gap-2">
                 <h3 class="card-title">${escHtml(title)}</h3>
-                <button type="button" onclick="copyShowNotes(this, ${idx})" class="btn btn-quiet btn-sm -mr-2 shrink-0">${icon('copy')}<span>Copy</span></button>
+                <div class="-mr-2 flex shrink-0">
+                    <button type="button" onclick="copyShowNotes(this, ${idx})" class="btn btn-quiet btn-sm">${icon('copy')}<span>Copy</span></button>
+                    ${shareButton(`shareShowNotes(${idx})`, { label: '', cls: 'btn btn-quiet btn-sm' })}
+                </div>
             </div>
             <ul id="notes-list-${idx}" class="space-y-2 leading-relaxed text-slate-300">${lines.map(l => `<li>${detailHtml(l)}</li>`).join('')}</ul>
         </section>`;

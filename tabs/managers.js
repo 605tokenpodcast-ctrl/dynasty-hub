@@ -46,7 +46,7 @@ function ownerRowHtml(m) {
     return `
         <details data-owner="${escHtml(m.owner)}"${now.length ? '' : ' data-inactive'} class="group" ontoggle="fillOwner(this)">
             <summary class="${OWNER_COLS} py-3 text-sm text-slate-200 hover:bg-raised/40 group-open:bg-raised/40">
-                <h2 class="min-w-0 break-words">${managerLink(m.owner)}</h2>
+                <h2 class="name-line min-w-0 break-words">${managerLink(m.owner)}</h2>
                 ${number('Titles', m.champ.length, m.champ.length ? 'font-semibold text-white' : 'text-slate-400')}
                 ${number('Record', fmtRecord(m), 'hidden md:block')}
                 ${number('Win %', m.w + m.l + m.t ? pct1(m.pct) : '–')}

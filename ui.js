@@ -11,7 +11,32 @@ const icon = (name, cls = '') => `<svg class="icon ${cls}" aria-hidden="true"><u
 // Every one of these is a real button or link, so it works with a keyboard and inside a clickable row or card too.
 
 const openButton = (kind, data, html, cls) => `<button type="button" data-open="${kind}"${Object.entries(data)
-    .map(([k, v]) => ` data-${k}="${escHtml(v)}"`).join('')} class="${cls}">${html}</button>`;
+    .map(([k, v]) => ` data-${k}="${escHtml(v)}"`).join('')} class="${cls}">${NAME_KINDS.includes(kind) ? withYouSign(html) : html}</button>`;
+
+// --- Your own name ---
+// The name picked on Home or in the chat. Every button that says it gets a small sign, which a screen reader reads as
+// "you", and so does the row of a table that is about them (.you in styles/tailwind.css)
+const NAME_KINDS = ['manager', 'team', 'rivalry', 'pair']; // what a button with a manager's name on it can open
+const YOU_SIGN = '<span class="you"><svg class="icon" role="img" aria-label="(you)"><use href="#i-user"></use></svg></span>';
+let pickedName = null; // read from this device once
+const myName = () => pickedName ??= chatStore('chatWho') || '';
+
+// label: escaped text, one name or two ("Kronik vs JayLeno", "Kronik and JayLeno")
+function withYouSign(label) {
+    const mine = myName() && escHtml(myName());
+    if (!mine || !label.includes(mine)) return label;
+    return label === mine ? label + YOU_SIGN : label.split(/( vs | and )/).map(part => part === mine ? part + YOU_SIGN : part).join('');
+}
+
+// Another name, or '' for none. What is already drawn changes with it
+function setMyName(owner) {
+    pickedName = owner;
+    chatStore('chatWho', owner);
+    document.querySelectorAll(NAME_KINDS.map(kind => `[data-open="${kind}"]`).join()).forEach(btn => {
+        btn.querySelectorAll('.you').forEach(sign => sign.remove());
+        if (!btn.childElementCount && btn.textContent.includes(owner)) btn.innerHTML = withYouSign(escHtml(btn.textContent));
+    });
+}
 
 // These open the details panel (tabs/details.js), the last three a page. label: escaped text or markup to show instead of the name
 const managerLink = (owner, { label = escHtml(owner), cls = 'name-link' } = {}) => openButton('manager', { owner }, label, cls);
@@ -77,6 +102,22 @@ async function copyText(btn, text, done = 'Copied') {
         delete btn.dataset.copied;
     }, 2000);
 }
+
+// --- Share, next to every Copy button ---
+// Opens the phone's own share menu with the same text or link that Copy copies. Most computers don't have one, and then
+// there is no button. Closing the menu again is fine; if it can't open, the text is there to copy by hand
+async function shareText(text) {
+    try {
+        await navigator.share(/^https?:\/\/\S+$/.test(text) ? { url: text } : { text });
+    } catch (e) {
+        if (!['AbortError', 'InvalidStateError'].includes(e.name)) window.prompt('Copy this:', text); // InvalidState: it's already open
+    }
+}
+
+// onclick: a call of shareText, or of a function that ends in one. data: markup of a data- attribute it reads.
+// label: '' for the icon alone, where there is little room. The one in the header and the one in the show notes are in index.html
+const shareButton = (onclick, { label = 'Share', data = '', cls = 'btn btn-sm' } = {}) => !navigator.share ? ''
+    : `<button type="button" onclick="${onclick}" ${data} class="share ${cls}"${label ? '' : ' aria-label="Share"'}>${icon('share')}${label ? `<span>${label}</span>` : ''}</button>`;
 
 // Android's back button closes whatever is open instead of leaving the page, where the browser supports it.
 // Returns a function to call once it's closed some other way. (A <dialog> does this by itself.)

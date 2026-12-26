@@ -126,10 +126,11 @@ function playoffRoundName(alive) {
 }
 
 // Retraces a playoff bracket from its games ({ weekNum, t1, s1, t2, s2 }, playoff weeks only). field: owners in
-// seed order. A game between two teams still alive knocks the loser out (a tie goes to the better seed).
+// seed order. A game between two teams still alive knocks the loser out. A tie goes to the team the league sent on
+// (ties: [{ week, owner }], see playoffTies), else to the better seed.
 // Everything else is a consolation game, except the semifinal losers' 3rd place game where it counts (thirdPlaceGame).
 // Returns { rounds: [{ week, name, games, out }], alive: owners who can still win it, third: the game or null }.
-function retraceBracket(field, games, thirdPlaceGame) {
+function retraceBracket(field, games, thirdPlaceGame, ties = []) {
     let alive = [...field], semiLosers = [], third = null;
     const rounds = [];
     [...new Set(games.map(g => g.weekNum))].sort((a, b) => a - b).forEach(week => {
@@ -139,7 +140,11 @@ function retraceBracket(field, games, thirdPlaceGame) {
         }
         const real = wk.filter(g => alive.includes(g.t1) && alive.includes(g.t2));
         if (!real.length) return;
-        const out = real.map(g => g.s1 === g.s2 ? (field.indexOf(g.t1) < field.indexOf(g.t2) ? g.t2 : g.t1) : g.s1 > g.s2 ? g.t2 : g.t1);
+        const tieLoser = ({ t1, t2 }) => {
+            const ruling = ties.find(t => t.week === week && [t1, t2].includes(t.owner));
+            return (ruling ? ruling.owner === t1 : field.indexOf(t1) < field.indexOf(t2)) ? t2 : t1;
+        };
+        const out = real.map(g => g.s1 === g.s2 ? tieLoser(g) : g.s1 > g.s2 ? g.t2 : g.t1);
         const name = playoffRoundName(alive.length);
         if (name === 'Semifinal') semiLosers = out;
         rounds.push({ week, name, games: real, out });

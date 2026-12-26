@@ -95,7 +95,7 @@ function collectRecordsData(leagueFilter) {
             s.madePlayoffs = field.includes(s.owner) || madePlayoffs(s.placement);
             s.complete = complete;
         });
-        const bracket = retraceBracket(field, post, leagueRules(league).third_place_game !== false);
+        const bracket = retraceBracket(field, post, leagueRules(league).third_place_game !== false, playoffTies(league, season));
         bracket.rounds.forEach(r => r.games.forEach(g => { g.playoffCounts = true; g.round = r.name; }));
         if (bracket.third) { bracket.third.playoffCounts = true; bracket.third.round = '3rd place'; }
         brackets[k] = { field, ...bracket };

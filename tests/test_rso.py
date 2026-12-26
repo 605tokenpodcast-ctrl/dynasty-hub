@@ -130,6 +130,17 @@ class Checks(unittest.TestCase):
         self.assertStops('playoff', FINISHED.replace(';2>5 95-85', ''))
         self.assertStops('tie', FINISHED.replace('111-111.5', '111-111'))
 
+    def test_a_playoff_tie_needs_the_leagues_ruling(self):
+        # RSO doesn't send the better seed on, so nobody can tell from the scores
+        tie = FINISHED.replace('3|3>8 100-120', '3|3>8 120-120')
+        ruled = lambda week, name: {**LEAGUE, 'playoff_ties': [{'season': 2025, 'week': week, 'moved_on': name}]}  # noqa: E731
+        self.assertStops('playoff_ties', tie)
+        self.assertStops('playoff_ties', tie, league=ruled(4, 'hens_owner'))   # another week's
+        self.assertStops('playoff_ties', tie, league=ruled(3, 'dogs_owner'))   # a team that wasn't in the tie
+        self.assertEqual(section(build(tie, league=ruled(3, 'hens_owner')), 'STANDINGS'), section(build(FINISHED), 'STANDINGS'))
+        final = {r[1]: r[4] for r in section(build(FINISHED.replace('111-111.5', '111-111'), league=ruled(5, 'bears_owner')), 'STANDINGS')}
+        self.assertEqual((final['Bears (bears_owner)'], final['Hens (hens_owner)']), ('🏆 League Champion', '🥈 Runner-Up'))
+
     def test_manager_name_the_site_would_change(self):
         # An alias would turn this name into someone else on the site
         self.assertStops('andylang1031', FINISHED, owners={**OWNERS, 'Ants': 'andylang1031'})

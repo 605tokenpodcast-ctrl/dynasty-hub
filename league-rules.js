@@ -1,5 +1,5 @@
 // league-rules.js: per-league rules and season helpers: leagues.json loading (loadLeagueConfig), score
-// corrections, 3rd places that don't count, league profiles, season lists, open weeks, playoff start week /
+// corrections, 3rd places that don't count, playoff ties, league profiles, season lists, open weeks, playoff start week /
 // playoff teams, and the exclude_from_records flag. Owns leagueRulesByName and its caches (initApp in app.js
 // resets the caches).
 // Classic script, loaded after utils.js and before hub-data.js, awards.js, tabs/*.js and app.js (see index.html).
@@ -46,6 +46,13 @@ function dropUncountedPlaces() {
         const other = rows.some(r => /made playoffs/i.test(r[4])) ? 'Made Playoffs' : 'Regular Season'; // the league's own words
         rows.forEach(r => { if (/3rd place|4th place/i.test(r[4])) r[4] = other; });
     });
+}
+
+// Who moved on after a tied playoff game, where the league didn't go by the better seed: leagues.json lists them per
+// league as playoff_ties [{ season, week, moved_on, note }]
+function playoffTies(league, season) {
+    return (leagueRules(league).playoff_ties || []).filter(t => Number(t.season) === Number(season))
+        .map(t => ({ week: Number(t.week), owner: getMasterOwner(t.moved_on) }));
 }
 
 // Which playoff games count, for the texts that explain a page

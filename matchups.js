@@ -550,7 +550,7 @@ function matchupCardHtml(m) {
         </article>`;
 }
 
-// In the playoffs a tie goes to the better seed
+// In the playoffs a tie still sends one team on, usually the better seed (retraceBracket)
 function tieText({ g, sides }) {
     const st = seasonOf(g.league, g.season), round = st && st.bracket.rounds.find(r => r.week === g.week && sides.some(s => r.out.includes(s.owner)));
     return round ? `A tie. ${sides.find(s => !round.out.includes(s.owner)).owner} moved on` : 'A tie';

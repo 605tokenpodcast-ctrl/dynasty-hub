@@ -341,7 +341,7 @@ function showMatchupNote(text) {
 
 // --- The page ---
 const MATCHUPS_FIRST = 12; // Nail-Biters: this many games of a regular season week, with a button for the rest
-const MATCHUPS_GRID = 'grid grid-cols-1 gap-4 has-[details[open]]:items-start md:grid-cols-2 min-[1366px]:grid-cols-3'; // 3 from where the longest names fit
+const MATCHUPS_GRID = 'grid grid-cols-1 gap-4 has-[details[open]]:items-start md:grid-cols-2 min-[1366px]:grid-cols-3 stacked:md:grid-cols-2'; // 3 from where the longest names fit
 const CONSOLATION = 'Consolation game';
 const MATCHUP_ROUNDS = ['Championship', 'Semifinal', 'Quarterfinal', 'First round', '3rd place game', '', CONSOLATION]; // what matters most first
 let matchupAuto = '';    // the manager (or Nail-Biters) the page picked by itself, until someone picks another
@@ -536,7 +536,7 @@ function matchupCardHtml(m) {
     return `
         <article class="card relative ${m.final ? 'card-link' : ''}" data-game="${escHtml(`${g.league}|${g.week}|${a.owner}`)}">
             <h3 class="relative z-10 px-4 pt-3.5 text-sm">${leagueLink(g.league, { cls: 'name-link font-medium text-slate-300' })}</h3>
-            <div class="grid grid-cols-[minmax(0,1fr)_auto_3.75rem] items-center gap-x-4 gap-y-3 px-4 pb-4">
+            <div class="grid grid-cols-[minmax(0,1fr)_auto_3.75rem] items-center gap-x-4 gap-y-3 px-4 pb-4 stacked:gap-x-2 tight:grid-cols-[minmax(0,1fr)_auto_3.5rem] tight:gap-x-1.5">
                 <p data-live class="note flex flex-wrap items-center gap-x-2">${tag}${m.round}</p>
                 <span class="eyebrow text-right">Points</span>
                 <span data-live class="eyebrow text-right">${label}</span>

@@ -55,7 +55,7 @@ function openManager(owner) {
             </div>
             ${panelSection(`${last} season`, `<div class="well divided">${now.map(st => {
                 const t = st.teams[owner];
-                return `<div class="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
+                return `<div class="flex items-center justify-between gap-x-3 gap-y-1 px-3 py-2.5 text-sm tight:flex-wrap">
                     <div class="min-w-0"><p class="break-words">${teamLink(st.league, st.season, owner, { label: escHtml(st.league) })}</p>
                         <p class="note">${teamRecord(t)}, ${ordinalSuffix(t.seed)} of ${st.ranked.length}</p></div>
                     ${finishTag(st, owner)}
@@ -89,15 +89,15 @@ function openLeague(league) {
             ${panelSection(`${st.season} standings`, `<div class="card overflow-hidden">${dataTable({
                 id: `panel-standings-${league}`, rank: true, rows: st.ranked, cols: [
                     { label: 'Team', html: t => `${teamLink(league, st.season, t.owner)}<span class="note block">${teamFinish(st, t.owner).text}</span>` },
-                    { label: 'Record', num: true, html: teamRecord },
-                    { label: 'Points', num: true, html: t => Math.round(t.pf).toLocaleString() }
+                    { label: 'Record', num: true, html: t => `<span class="whitespace-nowrap">${teamRecord(t)}</span>` },
+                    { label: 'Points', num: true, from: 'xs', html: t => Math.round(t.pf).toLocaleString() }
                 ]
             })}</div>`, 'Pick a team to see its season week by week.')}
             ${panelSection('Champions', champs.length ? moreList(`panel-champs-${league}`, champs, x => `
-                <div class="flex items-center gap-3 px-3 py-2.5 text-sm">
+                <div class="flex items-center gap-x-3 px-3 py-2.5 text-sm tight:flex-wrap">
                     ${seasonLink(league, x.season, { cls: 'name-link w-11 shrink-0 tabular-nums' })}
                     <span class="min-w-0 flex-1 break-words">${managerLink(x.champ)}</span>
-                    <span class="note text-right">${x.runner ? `over ${escHtml(x.runner)}` : ''}</span>
+                    <span class="note text-right tight:w-full tight:pl-14 tight:text-left">${x.runner ? `over ${escHtml(x.runner)}` : ''}</span>
                 </div>`, { first: 6, noun: 'seasons', cls: 'well divided' }) : '', 'Pick a year for the full season review.')}
             ${belt ? panelSection('Title Belt', `<p class="text-sm text-slate-300">${managerLink(belt.holder.owner)} has held it since ${escHtml(beltWhen(belt.holder.start))}, with ${beltDefenses(belt.holder.defenses)}.</p>`) : ''}
             ${panelLinks({ league }, [

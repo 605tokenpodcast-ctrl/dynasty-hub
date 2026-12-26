@@ -161,7 +161,7 @@ function renderWeeklyPower() {
 // A card for each league, on a wide screen in two stacks: a row that opens in one leaves no hole in the other
 function powerStacks(cards) {
     const half = Math.ceil(cards.length / 2), stacks = [cards.slice(0, half), cards.slice(half)].filter(s => s.length);
-    return `<div class="grid gap-4 ${stacks.length > 1 ? 'xl:grid-cols-2' : ''}">${stacks.map(s => `<div class="min-w-0 space-y-4">${s.join('')}</div>`).join('')}</div>`;
+    return `<div class="grid gap-4 ${stacks.length > 1 ? 'xl:grid-cols-2 stacked:grid-cols-1' : ''}">${stacks.map(s => `<div class="min-w-0 space-y-4">${s.join('')}</div>`).join('')}</div>`;
 }
 
 // One league's rankings. alone: the only league on screen, so there is room for all of its teams and more columns

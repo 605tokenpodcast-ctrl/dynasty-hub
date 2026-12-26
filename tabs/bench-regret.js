@@ -70,8 +70,8 @@ function renderBenchRegret() {
             ${tile('One change away', all.filter(x => x.oneSwap).length, all.length, 'one better starter would have won it')}
         </div>
         ${all.length ? `
-        <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
-            <div class="card lg:col-span-2">
+        <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-3 stacked:grid-cols-1">
+            <div class="card lg:col-span-2 stacked:col-span-1">
                 ${titles.length ? `<div class="border-b border-line p-4"><div id="regret-view" class="seg">
                     <button type="button" data-value="titles" onclick="setRegretView('titles')">Title games (${titles.length})</button>
                     <button type="button" data-value="all" onclick="setRegretView('all')">All playoffs (${all.length})</button>

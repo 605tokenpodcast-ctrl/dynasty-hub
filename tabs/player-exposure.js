@@ -30,7 +30,7 @@ function renderPlayerExposure() {
         { label: 'Position', asc: true, from: 'sm', fold: false, value: p => p.pos, html: p => escHtml(p.pos) },
         { label: 'NFL team', asc: true, from: 'sm', fold: false, value: p => p.nfl, html: p => escHtml(p.nfl) },
         ...(one ? [] : [{ label: 'Teams', num: true, value: p => p.held.length, html: p => all ? p.held.length : `${p.held.length} of ${leagues}` }]),
-        { label: 'Trade value', num: true, from: all || one ? '' : 'sm', value: p => p.value, html: p => p.value ? p.value.toLocaleString() : '–' }
+        { label: 'Trade value', num: true, from: all || one ? 'xs' : 'sm', value: p => p.value, html: p => p.value ? p.value.toLocaleString() : '–' }
     ];
     document.getElementById('exposure-content').innerHTML = !players.length ? emptyNote(`No player or manager matches "${typed}"${all ? '' : ` on ${possessive(owner)} teams`}.`) : `
         <p class="note">${summary} Open a player to see who ${all ? '' : 'else '}has them.</p>

@@ -15,9 +15,9 @@ const OWNER_SORTS = {
     value: (a, b) => b.value - a.value
 };
 
-// The heading and the rows have the same columns. A phone shows the record in the line below the name, and only a wide screen
-// has a column for the badges
-const OWNER_COLS = 'grid grid-cols-[minmax(0,1fr)_2.25rem_3rem_2.75rem_1.25rem] items-center gap-x-2 px-4 md:grid-cols-[minmax(0,1fr)_4rem_6rem_4rem_4rem_1.25rem] md:gap-x-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_4rem_6rem_4rem_4rem_1.25rem]';
+// The heading and the rows have the same columns. A phone shows the record in the line below the name, a very narrow
+// one the share of wins too, and only a wide screen has a column for the badges
+const OWNER_COLS = 'grid grid-cols-[minmax(0,1fr)_2.25rem_3rem_2.75rem_1.25rem] tight:grid-cols-[minmax(0,1fr)_2.25rem_2.75rem_1.25rem] items-center gap-x-2 px-4 md:grid-cols-[minmax(0,1fr)_4rem_6rem_4rem_4rem_1.25rem] md:gap-x-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_4rem_6rem_4rem_4rem_1.25rem]';
 
 function renderOwners() {
     const finishes = managerFinishes();
@@ -49,12 +49,12 @@ function ownerRowHtml(m) {
                 <h2 class="name-line min-w-0 break-words">${managerLink(m.owner)}</h2>
                 ${number('Titles', m.champ.length, m.champ.length ? 'font-semibold text-white' : 'text-slate-400')}
                 ${number('Record', fmtRecord(m), 'hidden md:block')}
-                ${number('Win %', m.w + m.l + m.t ? pct1(m.pct) : '–')}
+                ${number('Win %', m.w + m.l + m.t ? pct1(m.pct) : '–', 'tight:hidden')}
                 ${number('Value', m.value ? `${Math.round(m.value / 1000)}k` : '–')}
                 ${icon('down', 'text-slate-400 group-open:rotate-180 md:row-span-3')}
                 <span class="note col-span-full md:col-span-1">
                     ${tagline ? `<span class="block text-slate-300">${escHtml(tagline)}</span>` : ''}
-                    <span class="md:hidden">${recordHtml(m)} · </span>${!now.length ? `Last played in ${m.last}` : now.length > 2 ? `${now.length} leagues now` : escHtml(now.join(', '))}
+                    <span class="md:hidden">${recordHtml(m)}${m.w + m.l + m.t ? `<span class="hidden tight:inline"> (${pct1(m.pct)})</span>` : ''} · </span>${!now.length ? `Last played in ${m.last}` : now.length > 2 ? `${now.length} leagues now` : escHtml(now.join(', '))}
                 </span>
                 <span class="${best.length ? 'mt-1.5 flex' : 'hidden lg:block'} col-span-full flex-wrap gap-1.5 md:col-span-1 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mt-0">${best.map(b => `<span class="tag tag-gold">${b.icon} ${escHtml(b.name)} ${escHtml(b.label)}</span>`).join('')}</span>
             </summary>
@@ -95,7 +95,7 @@ function sortOwners(by = '') {
     };
     document.getElementById('owners-head').innerHTML = `
         <div class="${OWNER_COLS} text-xs text-slate-400">
-            ${head('name', 'Manager', 'justify-self-start')}<span class="hidden lg:block"></span>${head('titles', 'Titles')}<span class="hidden text-right font-medium md:block">Record</span>${head('pct', 'Win %')}${head('value', 'Value')}
+            ${head('name', 'Manager', 'justify-self-start')}<span class="hidden lg:block"></span>${head('titles', 'Titles')}<span class="hidden text-right font-medium md:block">Record</span>${head('pct', 'Win %', 'justify-self-end tight:hidden')}${head('value', 'Value')}
         </div>`;
     const grid = document.getElementById('owners-grid'), row = {};
     [...grid.children].forEach(el => { row[el.dataset.owner] = el; });

@@ -208,8 +208,8 @@ function toggleMoreList(btn) {
 }
 
 // --- Tables ---
-// A table that fits every screen: columns with `from` only show from that screen width up (sm 640, md 768, lg 1024),
-// and tapping a row shows the ones that were left out, plus whatever `detail` adds.
+// A table that fits every screen: columns with `from` only show from that screen width up (xs 360, sm 640, md 768,
+// lg 1024), and tapping a row shows the ones that were left out, plus whatever `detail` adds. With large text xs is 414.
 //   dataTable({
 //     id: 'luck',                    // unique on the site
 //     rows: [...],                   // in the order to show them
@@ -229,10 +229,10 @@ function toggleMoreList(btn) {
 //     sorted: 2                      // the column (by position) the rows are already sorted by
 //   })
 const uiTables = {};
-const COL_SHOW = { sm: 'hidden sm:table-cell', md: 'hidden md:table-cell', lg: 'hidden lg:table-cell' };
-const COL_FOLD = { sm: 'sm:hidden', md: 'md:hidden', lg: 'lg:hidden' };
+const COL_SHOW = { xs: 'hidden xs:table-cell', sm: 'hidden sm:table-cell', md: 'hidden md:table-cell', lg: 'hidden lg:table-cell' };
+const COL_FOLD = { xs: 'xs:hidden', sm: 'sm:hidden', md: 'md:hidden', lg: 'lg:hidden' };
 // Rows that only open to show those columns look like any other row once there's room for all of them
-const ROW_FOLD = { 'sm:hidden': 'sm:!cursor-auto sm:hover:!bg-transparent', 'md:hidden': 'md:!cursor-auto md:hover:!bg-transparent', 'lg:hidden': 'lg:!cursor-auto lg:hover:!bg-transparent' };
+const ROW_FOLD = { 'xs:hidden': 'xs:!cursor-auto xs:hover:!bg-transparent', 'sm:hidden': 'sm:!cursor-auto sm:hover:!bg-transparent', 'md:hidden': 'md:!cursor-auto md:hover:!bg-transparent', 'lg:hidden': 'lg:!cursor-auto lg:hover:!bg-transparent' };
 
 function dataTable(t) {
     const old = uiTables[t.id], cols = t.cols.map(c => c.label).join('|');
@@ -276,7 +276,7 @@ function tableHtml(t) {
 // '' when rows don't open, otherwise the class that hides the arrow on screens where no column is left out
 function tableOpens(t) {
     if (t.detail) return 'table-cell';
-    const from = ['lg', 'md', 'sm'].find(b => t.cols.some(c => c.from === b && c.fold !== false));
+    const from = ['lg', 'md', 'sm', 'xs'].find(b => t.cols.some(c => c.from === b && c.fold !== false));
     return from ? COL_FOLD[from] : '';
 }
 

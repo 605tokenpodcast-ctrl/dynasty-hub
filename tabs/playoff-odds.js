@@ -129,12 +129,12 @@ function playoffsLeftHtml(st) {
             <h2 class="section-title">${alive.length} teams left</h2>
             <p class="section-sub">${game ? `Next: the ${roundWords(playoffRoundName(alive.length))} in Week ${game.week}.` : 'The next games aren\'t set yet.'}</p>
         </div>
-        <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
+        <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-3 stacked:grid-cols-1">
             <div class="card">
                 <h3 class="card-title px-4 pt-4 sm:px-5">Title odds</h3>
                 <ul id="title-odds" class="divided mt-1">${titleOddsHtml(st)}</ul>
             </div>
-            <div class="card card-pad lg:col-span-2">${bracketHtml(st)}</div>
+            <div class="card card-pad lg:col-span-2 stacked:col-span-1">${bracketHtml(st)}</div>
         </div>`;
 }
 

@@ -170,7 +170,7 @@ function journeyStayHtml(s) {
     const how = s.how ? journeyHow(s.how) : first ? `On the team by Week ${first.week}, ${first.season}` : '';
     const games = all.starts ? `${plural(all.starts, 'start')}, ${journeyPoints(all.pts)} points` : all.bench ? `${plural(all.bench, 'week')} on the bench` : '';
     const head = `
-        <span class="flex items-baseline justify-between gap-3"><span class="min-w-0 break-words">${managerLink(s.owner)}</span><span class="note whitespace-nowrap tabular-nums">${journeyYears(s)}</span></span>
+        <span class="flex items-baseline justify-between gap-3"><span class="name-line min-w-0 break-words">${managerLink(s.owner)}</span><span class="note whitespace-nowrap tabular-nums">${journeyYears(s)}</span></span>
         ${games ? `<span class="block text-sm text-slate-200">${games}</span>` : ''}
         ${how ? `<span class="note block">${how}</span>` : ''}${s.left ? `<span class="note block">Dropped ${escHtml(s.left.when)}</span>` : ''}`;
     if (!seasons.length) return `<div class="relative pb-4 pl-5 last:pb-0">${journeyDot(s.now)}${head}</div>`;
@@ -231,7 +231,7 @@ function journeyPlayerHtml(e) {
             ${e.rostered.length ? `
             <div>
                 <h3 class="card-title">Now with</h3>
-                <div class="mt-3 grid grid-cols-2 gap-2 md:grid-cols-4">${leagues.filter(l => l.now).map(l => `
+                <div class="mt-3 grid grid-cols-2 gap-2 tight:grid-cols-1 md:grid-cols-4">${leagues.filter(l => l.now).map(l => `
                     <div class="well min-w-0 px-3 py-2 text-sm"><p class="name-line break-words">${managerLink(l.now.owner)}</p><p class="note">${escHtml(l.league)}${playerValueByName(e.name, l.league) ? `<br>worth ${playerValueByName(e.name, l.league).toLocaleString()}` : ''}</p></div>`).join('')}</div>
             </div>` : ''}
             ${free.length ? `<p class="note">${e.rostered.length ? `Not on a team in ${escHtml(new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(free))}.` : 'Not on a team in any league now.'}</p>` : ''}

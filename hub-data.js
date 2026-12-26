@@ -81,20 +81,17 @@ function allGamesData() {
     return allGamesCache || (allGamesCache = collectRecordsData('ALL'));
 }
 
-// Did this week count for this team? Always in the regular season. In the playoffs only while the team can still win the
-// title (so a first-round bye counts too) and in a 3rd place game that counts. Not once it's out, when it's playing a
-// consolation game or nobody at all, and not after the final. A league that is left out of the records has no bracket to
-// go by, so there every week counts.
+// Did this week count for this team? Always in the regular season. In the playoffs only when it played a game that counts:
+// one of the bracket, or a 3rd place game that counts. So not in a bye week, in a consolation game or once it's out. A round
+// that is still being played counts for the teams left in it, but not for the best seeds when they have a bye. A league that
+// is left out of the records has no bracket to go by, so there every week counts.
 function weekCounts(league, season, weekNum, owner) {
     const bracket = allGamesData().brackets[`${league}||${season}`];
     if (weekNum < playoffStartWeek(league, season) || !bracket) return true;
-    if (!bracket.until) { // each playoff team's last week that counts
-        const until = bracket.until = {}, { alive, rounds, third } = bracket;
-        alive.forEach(o => { until[o] = alive.length > 1 ? Infinity : rounds[rounds.length - 1].week; });
-        rounds.forEach(r => r.out.forEach(o => { until[o] = r.week; }));
-        if (third) [third.t1, third.t2].forEach(o => { until[o] = third.weekNum; });
-    }
-    return weekNum <= (bracket.until[owner] ?? 0);
+    const { rounds, alive, third } = bracket, last = rounds[rounds.length - 1];
+    if (last && weekNum <= last.week) return [...rounds.flatMap(r => r.games), third].some(g => g && g.weekNum === weekNum && (g.t1 === owner || g.t2 === owner));
+    const byes = 2 ** Math.ceil(Math.log2(alive.length)) - alive.length;
+    return alive.length > 1 && alive.indexOf(owner) >= byes;
 }
 
 // Finished games by pair of managers ("a||b", sorted), oldest first
@@ -133,19 +130,21 @@ function rivalList(owner) {
         .sort((a, b) => b.n - a.n || a.owner.localeCompare(b.owner));
 }
 
-// games and lineups hold only what counts. uncounted has the rest, { games, lineups }: the consolation games and the lineups
-// of teams that were out of the title race. No record, rating or award may use those, only a page that shows such a game.
+// games and lineups hold only what counts: finished games, and the lineups of the teams that played them. uncounted has the
+// rest, { games, lineups }: the consolation games, and the lineups of teams that played one, had a bye or were out of the
+// title race. No record, rating or award may use those, only a page that shows such a game.
 function buildHubData() {
     if (hubCache) return hubCache;
     const { games, consolation, standings, brackets } = allGamesData();
     const lineups = [], moves = [], trades = [], uncounted = { games: consolation, lineups: [] };
+    const played = new Set(gameSides(games).map(x => [x.g.league, x.g.season, x.g.weekNum, x.owner].join('||')));
 
     Object.keys(globalMasterData).forEach(league => {
         if (!Array.isArray(globalMasterData[league]) || isAwardExcluded(league)) return;
         sectionRows(league, 'lineups').forEach(r => {
             const score = parseFloat(r[3]) || 0, season = parseInt(r[0], 10) || 0, weekNum = weekNumber(r[1]), owner = getMasterOwner(r[2]);
             if (score <= 0 || isOpenWeek(r[0], weekNum)) return;
-            (weekCounts(league, season, weekNum, owner) ? lineups : uncounted.lineups).push({
+            (played.has([league, season, weekNum, owner].join('||')) ? lineups : uncounted.lineups).push({
                 league, season, week: String(r[1]), weekNum, team: String(r[2] || '').trim(), owner,
                 score, optimal: Math.max(parseFloat(r[4]) || 0, score),
                 starters: parseLineupList(r[5]), bench: parseLineupList(r[6])

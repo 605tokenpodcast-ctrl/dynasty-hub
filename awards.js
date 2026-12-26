@@ -218,8 +218,7 @@ function weeklyAwards(league, season, week) {
             { owner: g.t2, score: g.s2, opp: g.t1, oppScore: g.s1, g }]);
         const byScore = [...sides].sort((a, b) => b.score - a.score);
         const scoreOf = Object.fromEntries(sides.map(x => [x.owner, x]));
-        // Its value opens the game, or the team's season for one that had no opponent (a playoff bye)
-        const entry = (owner, value, detail, sort) => ({ name: owner, value, detail, sort, ...(scoreOf[owner] ? { game: { league: lg, season, week, owner } } : { team: { league: lg, season, owner } }) });
+        const entry = (owner, value, detail, sort) => ({ name: owner, value, detail, sort, game: { league: lg, season, week, owner } }); // its value opens the game
         const result = x => `${awardResult(x)}${at}`, points = x => `${x.score.toFixed(2)} pts`;
         A.belt.push(entry(byScore[0].owner, points(byScore[0]), result(byScore[0]), byScore[0].score));
         const low = byScore.filter(x => x.score > 0 || !neverScored(lg, season, x.owner)).pop();
@@ -237,8 +236,8 @@ function weeklyAwards(league, season, week) {
         lineups.forEach(l => {
             const x = scoreOf[l.owner], top = [...l.starters].sort((a, b) => b.pts - a.pts)[0], left = l.optimal - l.score;
             if (top && l.score > 0) A.army.push(entry(l.owner, pct(top.pts / l.score), `${top.name} scored ${top.pts.toFixed(1)} of the team's ${l.score.toFixed(1)} points${at}`, top.pts / l.score));
-            if (left < 0.01 && !hasNoBench(lg)) A.perfect.push(entry(l.owner, points(l), x ? result(x) : `No opponent this week${at}`, l.score));
-            if (x && x.score < x.oppScore && l.optimal > x.oppScore) A.blunder.push(entry(l.owner, `${left.toFixed(1)} benched`, `${result(x)}. The best lineup would have won ${awardMargin(l.optimal, x.oppScore)}`, left));
+            if (left < 0.01 && !hasNoBench(lg)) A.perfect.push(entry(l.owner, points(l), result(x), l.score));
+            if (x.score < x.oppScore && l.optimal > x.oppScore) A.blunder.push(entry(l.owner, `${left.toFixed(1)} benched`, `${result(x)}. The best lineup would have won ${awardMargin(l.optimal, x.oppScore)}`, left));
         });
         const pickups = new Map(); // a player picked up twice counts from the last time
         hub.pickups.filter(p => p.league === lg && p.season === season && p.weekNum <= week).forEach(p => {
@@ -307,17 +306,16 @@ function annualAwards(league, season) {
             const off = Math.round(t.pf - medPf);
             A.average.push(entry(t.owner, fmtRecord(t), `${awardPoints(t.pf)} points, ${off ? `${Math.abs(off).toLocaleString()} ${off > 0 ? 'above' : 'below'}` : 'right on'} the league median`, -d));
         });
-        const tc = {};
+        const traders = {}; // net: all their margins added up, which only decides who is first with as many trades
         hub.trades.filter(t => t.league === lg && t.season === season).forEach(t => {
             const h = tradeHeadlineGrade(hubTradeGrades(t));
             t.sides.forEach((s, i) => {
-                const x = tc[s.owner] = tc[s.owner] || { n: 0, net: 0, graded: 0 };
-                x.n++;
-                const m = h && h.g.sides[i] && h.g.sides[i].margin;
-                if (typeof m === 'number') { x.net += m; x.graded++; }
+                const x = traders[s.owner] = traders[s.owner] || { trades: [], net: 0 };
+                x.trades.push(t);
+                x.net += (h && h.g.sides[i] && h.g.sides[i].margin) || 0;
             });
         });
-        Object.entries(tc).forEach(([o, x]) => A.baron.push(entry(o, plural(x.n, 'trade'), awardTradeTotal(x), x.n + x.net / 1e6)));
+        Object.entries(traders).forEach(([o, { trades, net }]) => A.baron.push({ ...entry(o, plural(trades.length, 'trade'), '', trades.length + net / 1e6), detail: tradesWonText(tradeRecordOf(o, trades), at) }));
         lineupIqRows(lg, season).filter(r => r.weeks >= 6).forEach(r => {
             if (!hasNoBench(lg)) A.coach.push(entry(r.owner, pct1(r.iq), `Left ${awardPoints(r.left)} points on the bench${r.perfect ? ` and had ${plural(r.perfect, 'perfect week')}` : ''}`, r.iq));
             if (r.mvpName) A.mvp.push({ ...entry(r.owner, `${r.mvpPts.toFixed(1)} pts`, `Scored ${pct(r.mvpPts / (r.score || 1))} of the points for ${r.owner}`, r.mvpPts), name: r.mvpName, player: true });
@@ -336,12 +334,6 @@ function annualAwards(league, season) {
     });
     Object.keys(A).forEach(k => A[k].sort((a, b) => b.sort - a.sort));
     return A;
-}
-
-// How someone's trades turned out, their margins added up: "Up 181% across all of them"
-function awardTradeTotal({ n, net, graded }) {
-    const p = Math.round(net * 100), sum = p ? `${p > 0 ? 'Up' : 'Down'} ${Math.abs(p)}%` : 'Even';
-    return !graded ? 'Not graded yet' : n === 1 ? `${sum} on that deal` : `${sum} across ${graded === n ? 'all of them' : `the ${graded} graded so far`}`;
 }
 
 // Every award of a season in groups, and the ones without a winner in one list at the end
@@ -363,7 +355,7 @@ function annualAwardCards(league, season) {
             { emoji: '🌟', title: 'Season MVP', blurb: 'The most points by one player for one team.', rule: 'Only the games they were started in count.', entries: A.mvp, why: 'Needs at least 6 weeks of lineups.', needs: 'rosters' },
             { emoji: '🎣', title: 'Waiver Wizard', blurb: 'The most points from waiver pickups.', rule: 'Everything their pickups scored for them after joining the team.', entries: A.wizard, why: 'No waiver pickup scored in a lineup.', needs: 'rosters' },
             { emoji: '💸', title: 'Big Spender', blurb: 'The most waiver budget spent.', entries: A.spender, why: 'No waiver budget was spent.', needs: 'rosters' },
-            { emoji: '🤝', title: 'Trade Baron', blurb: 'The most trades of the season.', rule: 'The percentage adds up how far they won or lost each trade by.', entries: A.baron, why: 'No trades were made.', needs: 'rosters' }
+            { emoji: '🤝', title: 'Trade Baron', blurb: 'The most trades of the season.', rule: 'Good trades and bad ones all count. A tie goes to whoever did better in them.', entries: A.baron, why: 'No trades were made.', needs: 'rosters' }
         ])
     }];
     if (league === 'ALL') groups.unshift(across); else groups.push(across); // a picked league comes first

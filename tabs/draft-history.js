@@ -412,7 +412,7 @@ function draftersTable(id, rows, rank) {
 let hitRateCache = null;
 
 // Every graded-class rookie pick with its starts: [{ ...pick, starts, bestYear, hit, miss }] (HIT_STARTS and MISS_STARTS in
-// config.js). A start in a week that doesn't count (weekCounts), such as a consolation game, isn't one
+// config.js). A start in a week that doesn't count (weekCounts), such as a consolation game or a bye, isn't one
 function rookieHitPicks() {
     if (hitRateCache) return hitRateCache;
     const latest = parseInt(latestSeason(), 10) || new Date().getFullYear();

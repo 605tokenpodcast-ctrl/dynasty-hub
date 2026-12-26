@@ -649,7 +649,7 @@ function renderLineupIQ(league, season) {
             { label: 'Best player', from: 'md', value: r => r.mvpName, html: r => `${playerLink(r.mvpName)}<span class="note block">${pointsText(r.mvpPts)} points, ${share(r)} of the team's</span>` }
         ] })}</div>
         ${expander('How Lineup IQ is worked out', `
-            <p>For every finished week, the best possible lineup is the one that would have scored the most with the players on the roster that week. A Lineup IQ of 100% means a perfect lineup every time. The playoffs count too, but consolation games don't.</p>
+            <p>For every finished week, the best possible lineup is the one that would have scored the most with the players on the roster that week. A Lineup IQ of 100% means a perfect lineup every time. The playoffs count too, but not consolation games and bye weeks.</p>
             <p>The best player is the one who scored the most points as a starter.${all ? ` ${noBenchText()}` : ''}</p>`)}`;
 }
 
@@ -808,7 +808,7 @@ function renderPickupReport(league, season) {
             ]
         })}</div>
         ${expander('What counts as a pickup', `
-            <p>Every waiver claim and every free agent a team added. A player's points count from the week they were picked up, and only in weeks they were in the starting lineup. The playoffs count too, but consolation games don't. When a team picks up the same player again in a season, the points from then on count for the new pickup.</p>`)}`;
+            <p>Every waiver claim and every free agent a team added. A player's points count from the week they were picked up, and only in weeks they were in the starting lineup. The playoffs count too, but not consolation games and bye weeks. When a team picks up the same player again in a season, the points from then on count for the new pickup.</p>`)}`;
 }
 
 function pickupDetail(r, season) {

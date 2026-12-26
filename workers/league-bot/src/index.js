@@ -4,13 +4,14 @@
 //   - every 15 minutes: TRADE ALERTS for new trades in any league, with today's value swing
 //   - Tuesday 10am CT:  WEEKLY RECAP per league (high score belt, toilet bowl, blowout, nail-biter,
 //                       robbed, lucky win)
-//   - 30 minutes later: with an Anthropic API key, a "Dynasty Gazette" article per league, stored
-//                       for the site's Season Review tab and posted to the chat. It runs in its own
-//                       slots (10:30, 10:45, 11:00, 11:15) so each run stays under the free plan's
-//                       50 outbound requests; a run that runs low leaves the rest for the next slot.
-//                       A league still without its article gets retried Tuesday 1pm and 5pm and
-//                       Wednesday 9am and noon CT. How each league stands is kept for GET /gazette-status,
-//                       which the "Gazette Check" GitHub workflow reads to open an issue when one is missing.
+//   - Tuesday:          a "Dynasty Gazette" article per league, stored for the site's Season Review tab and
+//                       posted to the chat. Claude writes them on Tuesday morning from GET /gazette-brief and puts
+//                       them in the repository (gazette/, see the README there); the bot takes them over from there.
+//                       The bot is the backup: with an Anthropic API key it writes what is still missing Tuesday
+//                       from 5pm and Wednesday 9am and noon CT. A run that runs low on the free plan's 50 outbound
+//                       requests leaves the rest for the next slot. How each league stands is kept for
+//                       GET /gazette-status, which the "Gazette Check" GitHub workflow reads to open an issue when
+//                       one is missing.
 // Each chat message goes out about 30 seconds after the one before, so a busy run doesn't arrive
 // as one wall of text.
 //   - Thursday 6pm CT:  MATCHUP PREVIEWS with season averages and win odds
@@ -22,14 +23,18 @@
 // HTTP routes (CORS-enabled for the site):
 //   GET /gazette?league=<name>&season=<yyyy>  -> [{ week, text }] for the Season Review tab
 //   GET /gazette-status  -> how each league's Gazette stands this week (ok, week, note), for the Gazette Check workflow
+//   GET /gazette-brief?league=<name>[&week=<n>]  -> what an article is written from: the scores and awards, the writing
+//       instructions, this week's angle and the articles whose jokes are used up. Without a league, the leagues' names
 //   GET /sync-status  -> whether the bot has a token for the site's data update, and how its last start went
 //   GET /run?job=alerts|recap|gazette|previews[&dry=1] with header X-Admin-Key: <ADMIN_KEY>  -> run a job by hand
 //       job=gazette&week=<n>[&league=<name>] writes a missed week's article (one that already exists is left alone).
 //       With &rewrite=1 it also replaces an article whose games or scores have changed since, such as after a correction
+//       With &take=1 it only takes over articles from the repository and writes none itself; &ref=<commit> says which
+//       commit to read them from (the "Gazette Publish" workflow uses both)
 //       (?key=<ADMIN_KEY> also works, but the key then shows up in Cloudflare's request logs)
 //
 // Settings: LEAGUES (from leagues.json, see scripts/worker_config.py), SITE_URL and CHAT_POSTING (on/off) are vars in
-// wrangler.toml, and so is SYNC_REPO. Secrets (wrangler secret put, or the dashboard): DISCORD_WEBHOOK_URL and/or
+// wrangler.toml, and so is SYNC_REPO (the repository the Gazette articles and the data update are in). Secrets (wrangler secret put, or the dashboard): DISCORD_WEBHOOK_URL and/or
 // GROUPME_BOT_ID, ANTHROPIC_API_KEY (optional), ADMIN_KEY, SYNC_TRIGGER_TOKEN (optional).
 import Anthropic from '@anthropic-ai/sdk';
 
@@ -59,6 +64,11 @@ export default {
       const status = await env.BOT_KV.get(STATUS_KEY, 'json');
       return new Response(JSON.stringify(status || { updated: null, leagues: {} }, null, 2), { headers: { ...cors, 'Cache-Control': 'no-store' } });
     }
+    if (url.pathname === '/gazette-brief') {
+      const brief = await gazetteBrief(env, url.searchParams.get('league') || '', Number(url.searchParams.get('week')) || 0)
+        .catch(e => (console.log(`gazette brief: ${e.stack || e}`), { error: String(e.message || e) }));
+      return new Response(JSON.stringify(brief, null, 2), { status: brief.error ? 502 : 200, headers: { ...cors, 'Cache-Control': 'no-store' } });
+    }
     if (url.pathname === '/sync-status') {
       const last = await env.BOT_KV.get(SYNC_KEY, 'json');
       return new Response(JSON.stringify({ token: !!env.SYNC_TRIGGER_TOKEN, last }, null, 2), { headers: { ...cors, 'Cache-Control': 'no-store' } });
@@ -73,7 +83,9 @@ export default {
       const week = Number(url.searchParams.get('week')) || 0;
       const only = url.searchParams.get('league') || '';
       const rewrite = url.searchParams.get('rewrite') === '1';
-      const out = await runJob(job, env, url.searchParams.get('dry') === '1', { week, only, rewrite });
+      const takeOnly = url.searchParams.get('take') === '1';
+      const ref = (url.searchParams.get('ref') || '').match(/^[0-9a-f]{40}$/) ? url.searchParams.get('ref') : '';
+      const out = await runJob(job, env, url.searchParams.get('dry') === '1', { week, only, rewrite, takeOnly, ref });
       return new Response(JSON.stringify(out, null, 2), { headers: cors });
     }
     return new Response('Dynasty Hub league bot', { headers: { 'Content-Type': 'text/plain' } });
@@ -82,15 +94,16 @@ export default {
 
 // Weekly jobs by Central time (Cron Triggers only know UTC). A weekly job takes the place of that
 // quarter hour's trade alerts, which keeps each run under the free plan's request limit.
-// The Gazette gets four slots: each run writes and posts what fits in its request budget, and
-// leagues already posted this week cost nothing in the later slots. The retry slots after them catch a
-// league whose scores were late or whose article Claude didn't return; GAZETTE_LAST_SLOT is the last try
-// before the week counts as missed (the Gazette Check workflow looks right after it).
+// The Gazette's slots before Tuesday 5pm only take over articles from the repository. In GAZETTE_WRITES the bot
+// also writes the ones still missing: each run does what fits in its request budget, and leagues already posted this
+// week cost nothing in the later slots. GAZETTE_LAST_SLOT is the last try before the week counts as missed (the
+// Gazette Check workflow looks right after it).
 const GAZETTE_LAST_SLOT = 'Wed 12:00';
+const GAZETTE_WRITES = ['Tue 17:00', 'Tue 17:15', 'Wed 09:00', GAZETTE_LAST_SLOT];
 const WEEKLY = {
   'Tue 10:00': 'recap',
   'Tue 10:30': 'gazette', 'Tue 10:45': 'gazette', 'Tue 11:00': 'gazette', 'Tue 11:15': 'gazette',
-  'Tue 13:00': 'gazette', 'Tue 17:00': 'gazette', 'Wed 09:00': 'gazette', [GAZETTE_LAST_SLOT]: 'gazette',
+  'Tue 13:00': 'gazette', ...Object.fromEntries(GAZETTE_WRITES.map(slot => [slot, 'gazette'])),
   'Thu 18:00': 'previews',
 };
 // "Tue 10:30" style label for a cron time, in Central time
@@ -126,15 +139,16 @@ async function runJob(job, env, dry, opts = {}) {
   const notes = [];
   const say = text => messages.push(text);
   const statuses = {};
+  if (opts.slot && !GAZETTE_WRITES.includes(opts.slot)) opts = { ...opts, takeOnly: true };
   for (const lg of leagues) {
     if (opts.only && lg.name !== opts.only) continue;
     try {
       if (job === 'alerts') await tradeAlerts(lg, state, env, say, dry);
       if (job === 'recap') await weeklyRecap(lg, season, Number(state.week), env, say);
       if (job === 'gazette' && opts.week) {
-        notes.push(`${lg.name}: ${env.ANTHROPIC_API_KEY ? await backfillGazette(lg, leagues, season, Number(state.week), env, say, dry, opts) : 'skipped, no ANTHROPIC_API_KEY'}`);
+        notes.push(`${lg.name}: ${await backfillGazette(lg, leagues, season, Number(state.week), env, say, dry, opts)}`);
       } else if (job === 'gazette') {
-        const g = await weeklyGazette(lg, leagues, season, Number(state.week), env, say, dry);
+        const g = await weeklyGazette(lg, leagues, season, Number(state.week), env, say, dry, opts);
         notes.push(`${lg.name}: ${g.note}`);
         if (g.status) statuses[lg.name] = g.status;
       }
@@ -468,25 +482,28 @@ async function weeklyRecap(lg, season, stateWeek, env, say) {
 
 // Writes and posts one article per league per week, and says what it did (shown by /run).
 // A dry run returns the article instead of storing or posting it.
-// Worst case for one league: 5 data requests, 2 Claude attempts and 3 chat posts.
+// Worst case for one league: 5 data requests, 2 Claude attempts and 3 chat posts. (The articles from the repository are
+// one request for all leagues.)
 const GAZETTE_REQUESTS = 10;
 // Filling in a missed week: 4 data requests, 2 Claude attempts and 3 chat posts
 const BACKFILL_REQUESTS = 9;
 // How far back a missed week still gets its article
 const BACKFILL_WEEKS = 3;
+// How long a league counts as done for the week: past Wednesday's last try, and over before the next Tuesday
+const MARK_TTL = 5 * 24 * 3600;
 // Returns { note, status }: the note is shown by /run, the status (ok, week, note) goes to /gazette-status.
 // status is left out when this run learned nothing new about the league (it keeps its last one).
-async function weeklyGazette(lg, leagues, season, stateWeek, env, say, dry) {
-  if (!env.ANTHROPIC_API_KEY) return { note: 'skipped, no ANTHROPIC_API_KEY', status: { ok: false, note: 'no ANTHROPIC_API_KEY secret' } };
-  const current = await currentGazette(lg, leagues, season, stateWeek, env, say, dry);
-  const missed = await backfillGazette(lg, leagues, season, stateWeek, env, say, dry);
+async function weeklyGazette(lg, leagues, season, stateWeek, env, say, dry, opts) {
+  const current = await currentGazette(lg, leagues, season, stateWeek, env, say, dry, opts);
+  const missed = await backfillGazette(lg, leagues, season, stateWeek, env, say, dry, { takeOnly: opts.takeOnly, ref: opts.ref });
   return { note: missed ? `${current.note}; ${missed}` : current.note, status: current.status };
 }
 
-async function currentGazette(lg, leagues, season, stateWeek, env, say, dry) {
+async function currentGazette(lg, leagues, season, stateWeek, env, say, dry, opts) {
   // Marks a league as posted (or being written) for this week, so later slots and overlapping runs skip it.
-  // The NFL week can roll over between Tuesday's and Wednesday's slots, so the finished week is marked too.
-  const postedKey = `gazette-posted:${lg.name}:${season}:${stateWeek}`;
+  // Sleeper's week moves on some time on Tuesday, before or after a run, so a mark for one can be about the week before
+  // it. It is gone again before the next Tuesday (MARK_TTL); the finished week itself is marked for good (weekKey).
+  const postedKey = `gazette-done:${lg.name}:${season}:${stateWeek}`;
   if (!dry && await env.BOT_KV.get(postedKey)) return { note: 'already posted this week' };
   if (used + GAZETTE_REQUESTS > REQUEST_LIMIT) return { note: 'left for the next run (request limit)', status: { ok: false, note: 'waiting for room in a later run (request limit)' } };
   const { week, games, final } = await latestWeek(lg, season, stateWeek);
@@ -494,21 +511,24 @@ async function currentGazette(lg, leagues, season, stateWeek, env, say, dry) {
   if (!final) return { note: 'scores not final yet', status: { ok: false, week, note: `week ${week} scores not final (a game shows 0-0)` } };
   const weekKey = `gazette-posted:${lg.name}:${season}:w${week}`;
   if (!dry && await env.BOT_KV.get(weekKey) === 'posted') {
-    await env.BOT_KV.put(postedKey, 'posted', { expirationTtl: 8 * 24 * 3600 });
+    await env.BOT_KV.put(postedKey, 'posted', { expirationTtl: MARK_TTL });
     return { note: `week ${week} already posted`, status: { ok: true, week, note: 'written' } };
   }
+  const r = factsFor(week, games);
+  const waiting = opts.takeOnly && (await repoArticle(env, lg.name, season, r, opts.ref)).missing;
+  if (waiting) return { note: `week ${week}: ${waiting}`, status: { ok: false, week, note: `week ${week}: ${waiting}` } };
   if (!dry) await env.BOT_KV.put(postedKey, 'writing', { expirationTtl: 1800 });
-  const result = await writeAndPost(lg, leagues, season, factsFor(week, games), env, say, dry);
-  const failed = result.startsWith('Claude');
+  const result = await writeAndPost(lg, leagues, season, r, env, say, dry, opts);
+  const failed = !dry && !result.startsWith('written');
   if (!dry) {
     if (failed) await env.BOT_KV.delete(postedKey);
     else {
-      await env.BOT_KV.put(postedKey, 'posted', { expirationTtl: 8 * 24 * 3600 });
+      await env.BOT_KV.put(postedKey, 'posted', { expirationTtl: MARK_TTL });
       // Kept for good (a few keys a season) so a finished week is never posted twice, even in the offseason
       await env.BOT_KV.put(weekKey, 'posted');
     }
   }
-  return { note: result, status: failed ? { ok: false, week, note: `week ${week}: ${result.startsWith('Claude rejected') ? result : 'Claude returned no article'}` } : { ok: true, week, note: 'written' } };
+  return { note: result, status: failed ? { ok: false, week, note: `week ${week}: ${result}` } : { ok: true, week, note: 'written' } };
 }
 
 // ---------- gazette status (read by the Gazette Check workflow) ----------
@@ -550,7 +570,7 @@ function gazetteHoles(list, upToWeek) {
 // league's articles, up to BACKFILL_WEEKS behind the newest, gets written in a later run: one week per
 // run, and only when the request budget has room. With onlyWeek, just that week (from /run), and with rewrite
 // also when it has an article that was written from other games or scores.
-async function backfillGazette(lg, leagues, season, stateWeek, env, say, dry, { week: onlyWeek, rewrite } = {}) {
+async function backfillGazette(lg, leagues, season, stateWeek, env, say, dry, { week: onlyWeek, rewrite, takeOnly, ref } = {}) {
   const list = (await env.BOT_KV.get(gazetteKey(lg.name, season), 'json')) || [];
   const have = new Set(list.map(a => a.week));
   let weeks = [];
@@ -564,7 +584,8 @@ async function backfillGazette(lg, leagues, season, stateWeek, env, say, dry, { 
     if (used + BACKFILL_REQUESTS > REQUEST_LIMIT) return `week ${week} left for the next run (request limit)`;
     const r = await weeklyFacts(lg, season, stateWeek, week);
     if (r && list.some(a => a.week === week && a.board === boardOf(r))) return `week ${week} already written from these games`;
-    if (r) return `week ${week}: ${await writeAndPost(lg, leagues, season, r, env, say, dry)}`;
+    const waiting = r && takeOnly && (await repoArticle(env, lg.name, season, r, ref)).missing;
+    if (r) return `week ${week}: ${waiting || await writeAndPost(lg, leagues, season, r, env, say, dry, { ref })}`;
   }
   return `week ${weeks.join('/')} has no final scores`;
 }
@@ -572,7 +593,41 @@ async function backfillGazette(lg, leagues, season, stateWeek, env, say, dry, { 
 // The games and scores an article was written from, kept with it to see whether it's still right
 const boardOf = r => r.scoreboard.join('|');
 
-async function writeAndPost(lg, leagues, season, r, env, say, dry) {
+// ---------- articles from the repository ----------
+// The week's articles are in gazette/<season>-week-<week>.json: { season, week, articles: { <league>: { board, text } } }.
+// Answers with the league's { text }, or with { missing: why } when there is none that fits the final scores
+async function repoArticle(env, league, season, r, ref) {
+  if (!env.SYNC_REPO) return { missing: 'no repository to read articles from' };
+  const file = `gazette/${season}-week-${r.week}.json`;
+  const issue = await once(file, () => getJson(`https://raw.githubusercontent.com/${env.SYNC_REPO}/${ref || 'main'}/${file}`)
+    .catch(e => { if (!/HTTP 404$/.test(e.message)) console.log(`gazette file: ${e.message || e}`); return null; }));
+  const article = ((issue || {}).articles || {})[league], text = String((article || {}).text || '').trim();
+  if (!text) return { missing: 'no article in the repository yet (the bot writes it Tuesday from 5pm)' };
+  if (article.board !== boardOf(r)) return { missing: 'the article in the repository was written from other scores' };
+  return { text };
+}
+
+// Everything an article is written from, for whoever writes it: see gazette/README.md
+async function gazetteBrief(env, league, onlyWeek) {
+  memo = new Map(); // scores from an earlier run in this worker could be old
+  const leagues = JSON.parse(env.LEAGUES || '[]'), lg = leagues.find(l => l.name === league);
+  if (!lg) return { leagues: leagues.map(l => l.name) };
+  const state = await getJson(`${SLEEPER}/state/nfl`), season = Number(state.season);
+  const { week, games, final: allScored } = await latestWeek(lg, season, Number(state.week), onlyWeek);
+  if (!games.length) return { league, season, week: null, final: false, written: false }; // nothing due
+  // The bot's own slots come after Monday night's game. A brief can be asked for on any day, and one player who has
+  // played gives a game points, so here the week's NFL games must be over too
+  const nfl = (await getJson(`https://api.sleeper.com/schedule/nfl/regular/${season}`)).filter(g => g.week === week);
+  const toPlay = nfl.filter(g => g.status !== 'complete').map(g => `${g.away}-${g.home}`);
+  const final = allScored && nfl.length > 0 && !toPlay.length;
+  const list = (await env.BOT_KV.get(gazetteKey(league, season), 'json')) || [];
+  const brief = { league, season, week, final, written: list.some(a => a.week === week) };
+  if (!final) return { ...brief, noPoints: games.filter(g => !scored(g)).map(g => `${g.a} – ${g.b}`), toPlay };
+  const r = factsFor(week, games);
+  return { ...brief, board: boardOf(r), system: GAZETTE_SYSTEM, prompt: gazettePrompt(league, season, r, angleOf(leagues, lg, week)), avoid: GAZETTE_AVOID, earlier: await recentGazettes(env, leagues, lg, season, week, list) };
+}
+
+async function writeAndPost(lg, leagues, season, r, env, say, dry, { ref } = {}) {
   const key = gazetteKey(lg.name, season);
   const list = (await env.BOT_KV.get(key, 'json')) || [];
   // Already written from these final scores (e.g. stored but not yet posted); an article written
@@ -580,19 +635,23 @@ async function writeAndPost(lg, leagues, season, r, env, say, dry) {
   const board = boardOf(r);
   let saved = list.find(a => a.week === r.week && a.board === board);
   if (!saved) {
-    const angle = GAZETTE_ANGLES[(leagues.indexOf(lg) + r.week) % GAZETTE_ANGLES.length];
-    const earlier = await recentGazettes(env, leagues, lg, season, r.week, list);
-    let keyRejected = false;
-    const article = await writeGazette(env, lg.name, season, r, angle, earlier).catch(e => {
-      console.log(`gazette ${lg.name}: ${e.stack || e}`);
-      // A wrong, deleted or out-of-credit key: say so, so the Gazette Check issue points at the key
-      if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) keyRejected = true;
-      return null;
-    });
-    if (keyRejected) return 'Claude rejected the ANTHROPIC_API_KEY (update the GitHub secret, then run Deploy Cloudflare Workers)';
-    if (!article) return 'Claude returned no article, will retry next run';
+    const { text } = await repoArticle(env, lg.name, season, r, ref);
+    let article = text;
+    if (!article) {
+      if (!env.ANTHROPIC_API_KEY) return 'no ANTHROPIC_API_KEY secret';
+      const earlier = await recentGazettes(env, leagues, lg, season, r.week, list);
+      let keyRejected = false;
+      article = await writeGazette(env, lg.name, season, r, angleOf(leagues, lg, r.week), earlier).catch(e => {
+        console.log(`gazette ${lg.name}: ${e.stack || e}`);
+        // A wrong, deleted or out-of-credit key: say so, so the Gazette Check issue points at the key
+        if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) keyRejected = true;
+        return null;
+      });
+      if (keyRejected) return 'Claude rejected the ANTHROPIC_API_KEY (update the GitHub secret, then run Deploy Cloudflare Workers)';
+      if (!article) return 'Claude returned no article';
+    }
     if (dry) { say(`📰 ${lg.name} Week ${r.week} Gazette (dry run, not saved):\n${article}`); return 'written (dry run)'; }
-    saved = { week: r.week, text: article, at: Date.now(), board };
+    saved = { week: r.week, text: article, at: Date.now(), board, by: text ? 'repository' : 'bot' };
     await env.BOT_KV.put(key, JSON.stringify([...list.filter(a => a.week !== r.week), saved].sort((a, b) => a.week - b.week)));
   } else if (dry) {
     say(`📰 ${lg.name} Week ${r.week} Gazette (dry run, already saved):\n${saved.text}`);
@@ -630,6 +689,7 @@ const GAZETTE_ANGLES = [
   'a hostage negotiation and ransom note',
   'a doctor delivering terminal diagnoses at an underfunded hospital',
 ];
+const angleOf = (leagues, lg, week) => GAZETTE_ANGLES[(leagues.indexOf(lg) + week) % GAZETTE_ANGLES.length];
 
 // This week's articles from the other leagues (written earlier in this run or an earlier slot) and
 // this league's last two weeks, so jokes, insults and headlines aren't repeated
@@ -645,12 +705,26 @@ async function recentGazettes(env, leagues, lg, season, week, ownList) {
   return out;
 }
 
-async function writeGazette(env, league, season, { week, facts, scoreboard, playoffs }, angle, earlier) {
-  // Many managers play in several leagues, so a recycled insult lands on the same people twice
-  const avoid = earlier.length
-    ? `\n\nThe same friends read every league's Gazette. These columns already ran; do not reuse their jokes, insults, ` +
-      `comparisons, metaphors, headline structure or punchlines. Every burn here must be new:\n\n${earlier.join('\n\n---\n\n')}`
-    : '';
+// The instructions, the same for the bot and for the articles in the repository
+const GAZETTE_SYSTEM = 'You write "The Dynasty Gazette", a weekly tabloid column for a group of friends in a fantasy football league. ' +
+  'They have a dark, twisted sense of humor and want it rude and crude: swear freely, be filthy, use gallows humor and ' +
+  'absurd, disturbing comparisons, and never soften a burn. Write in Markdown: a bold headline, then 3-4 short paragraphs ' +
+  '(about 250 words). Savage the losers, grudgingly hype the winners, and only use the facts given. No player stats beyond ' +
+  'what is listed. Aim the cruelty at their fantasy football, not at who they are: no slurs, and no jokes about anyone\'s ' +
+  'real race, religion, sexuality, gender, disability, appearance, health or family.';
+// Many managers play in several leagues, so a recycled insult lands on the same people twice
+const GAZETTE_AVOID = 'The same friends read every league\'s Gazette. These columns already ran; do not reuse their jokes, insults, ' +
+  'comparisons, metaphors, headline structure or punchlines. Every burn here must be new:';
+
+function gazettePrompt(league, season, { week, facts, scoreboard, playoffs }, angle) {
+  return `League: ${league}\nSeason ${season}, Week ${week}\n\nFinal scores:\n${scoreboard.join('\n')}` +
+    (playoffs ? '\n\nThis is a playoff week. Only the games that count are listed, so leave everyone else out.' : '') +
+    `\n\nWeekly awards:\n${facts.join('\n')}` +
+    `\n\nThis week's angle: write it as ${angle}. Keep the Gazette's voice; the angle is the framing.`;
+}
+
+async function writeGazette(env, league, season, r, angle, earlier) {
+  const avoid = earlier.length ? `\n\n${GAZETTE_AVOID}\n\n${earlier.join('\n\n---\n\n')}` : '';
   // One retry at most, and through counted() so the request budget stays honest
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 1, fetch: counted });
   const response = await client.beta.messages.create({
@@ -659,19 +733,8 @@ async function writeGazette(env, league, season, { week, facts, scoreboard, play
     output_config: { effort: 'low' },
     betas: ['server-side-fallback-2026-07-01'],
     fallbacks: 'default',
-    system: 'You write "The Dynasty Gazette", a weekly tabloid column for a group of friends in a fantasy football league. ' +
-      'They have a dark, twisted sense of humor and want it rude and crude: swear freely, be filthy, use gallows humor and ' +
-      'absurd, disturbing comparisons, and never soften a burn. Write in Markdown: a bold headline, then 3-4 short paragraphs ' +
-      '(about 250 words). Savage the losers, grudgingly hype the winners, and only use the facts given. No player stats beyond ' +
-      'what is listed. Aim the cruelty at their fantasy football, not at who they are: no slurs, and no jokes about anyone\'s ' +
-      'real race, religion, sexuality, gender, disability, appearance, health or family.',
-    messages: [{
-      role: 'user',
-      content: `League: ${league}\nSeason ${season}, Week ${week}\n\nFinal scores:\n${scoreboard.join('\n')}` +
-        (playoffs ? '\n\nThis is a playoff week. Only the games that count are listed, so leave everyone else out.' : '') +
-        `\n\nWeekly awards:\n${facts.join('\n')}` +
-        `\n\nThis week's angle: write it as ${angle}. Keep the Gazette's voice; the angle is the framing.${avoid}`,
-    }],
+    system: GAZETTE_SYSTEM,
+    messages: [{ role: 'user', content: gazettePrompt(league, season, r, angle) + avoid }],
   });
   if (response.stop_reason === 'refusal') return null;
   return response.content.filter(b => b.type === 'text').map(b => b.text).join('\n').trim() || null;

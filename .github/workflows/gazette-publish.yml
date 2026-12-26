@@ -1,0 +1,27 @@
+name: Gazette Publish
+
+# Has the league bot take over the week's Dynasty Gazette articles as soon as they are on main (gazette/, see the
+# README there). The bot also looks by itself on Tuesday between 10:30am and 1pm Central.
+# "Run workflow" does the same by hand. It never makes the bot write an article.
+
+on:
+  push:
+    branches: [main]
+    paths: ['gazette/*.json']
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Have the bot take the articles over
+        env:
+          ADMIN_KEY: ${{ secrets.BOT_ADMIN_KEY }}
+          BOT_URL: https://dynasty-league-bot.605tokenpodcast.workers.dev
+        # The commit, because GitHub can show the old state of main for a few minutes
+        run: |
+          curl -sS --fail-with-body --retry 3 --max-time 120 -H "X-Admin-Key: $ADMIN_KEY" \
+            "$BOT_URL/run?job=gazette&take=1&ref=$GITHUB_SHA" | tee result.json
+          jq -e '.notes | length > 0 and all(contains("error:") | not)' result.json > /dev/null

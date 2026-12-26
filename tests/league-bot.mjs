@@ -93,7 +93,7 @@ const bracketOf = league => {
 // Regular season wins and points: A averages 108, B 107 and so on
 const record = i => [Math.min(now.played, 14) - i, Math.min(now.played, 14) * (108 - i)];
 
-let asked = [];
+let asked = [], repo = {}; // repo: the files in the repository on GitHub
 const SLEEPER = {
   users: () => TEAMS.map(t => ({ user_id: t, display_name: t, metadata: {} })),
   rosters: () => TEAMS.map((t, i) => ({ roster_id: idOf(t), owner_id: t, settings: { wins: record(i)[0], losses: i, fpts: record(i)[1] } })),
@@ -117,6 +117,8 @@ globalThis.fetch = async url => {
   const u = new URL(url), json = body => new Response(JSON.stringify(body));
   asked.push(u.pathname + u.search);
   if (u.host === 'claude') return json({});
+  if (u.host === 'raw.githubusercontent.com') return u.pathname in repo ? json(repo[u.pathname]) : new Response('404: Not Found', { status: 404 });
+  if (u.pathname === `/schedule/nfl/regular/${SEASON}`) return json([15, 16, 17].map(week => ({ week, away: 'GB', home: 'CHI', status: week <= (now.over ?? now.played) ? 'complete' : 'in_game' })));
   if (u.pathname === '/v1/state/nfl') return json({ season: String(SEASON), week: now.state, season_type: 'regular' });
   const [, id, what, week] = u.pathname.match(/^\/v1\/league\/(\d+)\/(\w+)(?:\/(\d+))?$/) || [];
   if (what) return json(SLEEPER[what](id === '3' ? 'Seven' : '', Number(week)));
@@ -130,9 +132,10 @@ globalThis.fetch = async url => {
 
 // --- The bot's storage and one run of a job ---
 let kv = new Map();
+const ttl = new Map();
 const BOT_KV = {
   get: async (key, type) => (kv.has(key) ? (type === 'json' ? JSON.parse(kv.get(key)) : kv.get(key)) : null),
-  put: async (key, value) => { kv.set(key, value); },
+  put: async (key, value, { expirationTtl } = {}) => { kv.set(key, value); ttl.set(key, expirationTtl); },
   delete: async key => { kv.delete(key); }
 };
 const run = async (query, only = '', leagues = LEAGUES) => {
@@ -236,6 +239,61 @@ const seven = [...LEAGUES, ...['5', '6', '7'].map(id => ({ ...LEAGUES[0], id, na
 at(16, 17);
 for (const job of ['recap', 'previews', 'gazette']) check(`${job}: seven leagues fit in one run`, (await run(`job=${job}`, '', seven)).requests <= 50, true);
 check('and each of them has its Gazette', Object.values(JSON.parse(kv.get('gazette-status')).leagues).map(s => `${s.week} ${s.note}`), seven.map(() => '16 written'));
+
+// --- Claude's articles come from the repository; the bot takes them over and writes only what is missing on Tuesday at 5pm ---
+kv = new Map();
+at(16, 17);
+const FILE = `/o/r/main/gazette/${SEASON}-week-16.json`, SHA = 'a'.repeat(40);
+const BOARD = 'Semifinal: A 117.00 – 102.00 D|Semifinal: B 113.00 – 107.00 C';
+const env = { LEAGUES: JSON.stringify(LEAGUES), SITE_URL: 'https://site/', CHAT_POSTING: 'off', ADMIN_KEY: 'k', ANTHROPIC_API_KEY: 'a', SYNC_REPO: 'o/r', BOT_KV };
+const visit = async path => (await bot.fetch(new Request(`https://bot${path}`, { headers: { 'X-Admin-Key': 'k' } }), env)).json();
+const slot = async when => { prompts.length = 0; await bot.scheduled({ scheduledTime: Date.parse(when) }, env); return prompts.length; };
+const stands = async () => Object.values((await visit('/gazette-status')).leagues).map(s => (s.ok ? s.note : s.note.replace(/ \(.*/, '')));
+const issue = async league => (await visit(`/gazette?league=${league}&season=${SEASON}`)).map(a => [a.week, a.text, a.by]);
+const NOT_YET = 'week 16: no article in the repository yet';
+
+check('the brief names the leagues', await visit('/gazette-brief'), { leagues: LEAGUES.map(l => l.name) });
+kv.set(`gazette:Skips:${SEASON}`, JSON.stringify([{ week: 16, text: 'Skips 16' }]));
+kv.set(`gazette:Counts:${SEASON}`, JSON.stringify([{ week: 13, text: 'Counts 13' }, { week: 14, text: 'Counts 14' }, { week: 15, text: 'Counts 15' }]));
+const brief = await visit('/gazette-brief?league=Counts');
+check('the brief has the week, its scores and what must not be repeated', [brief.week, brief.final, brief.written, brief.board, brief.earlier],
+  [16, true, false, BOARD, ['Skips, week 16:\nSkips 16', 'Counts, week 14:\nCounts 14', 'Counts, week 15:\nCounts 15']]);
+prompts.length = 0;
+await visit('/run?job=gazette&dry=1&league=Counts');
+check('and the prompt the bot itself uses', prompts, [`${brief.prompt}\n\n${brief.avoid}\n\n${brief.earlier.join('\n\n---\n\n')}`]);
+at(16, 17, { change: { 16: [['A', 117, 102, 'D'], ['B', 0, 0, 'C']] } });
+check('the brief says which game is still open', await visit('/gazette-brief?league=Counts'), { league: 'Counts', season: SEASON, week: 16, final: false, written: false, noPoints: ['B – C'], toPlay: [] });
+at(16, 16, { over: 15 });
+check('a week whose NFL games aren\'t over isn\'t final, whatever has points', await visit('/gazette-brief?league=Counts'), { league: 'Counts', season: SEASON, week: 16, final: false, written: false, noPoints: [], toPlay: ['GB-CHI'] });
+at(18, 19);
+check('and that nothing is due after the season', await visit('/gazette-brief?league=Counts'), { league: 'Counts', season: SEASON, week: null, final: false, written: false });
+
+kv = new Map();
+at(16, 16);
+check('on Tuesday morning the bot writes nothing itself', [await slot('2026-12-29T16:30:00Z'), await stands()], [0, Array(4).fill(NOT_YET)]);
+const articles = { Counts: { board: BOARD, text: 'From Claude' }, Skips: { board: 'A 1.00 – 2.00 D', text: 'Other scores' }, Seven: { board: BOARD, text: ' ' } };
+repo = { [FILE.replace('main', SHA)]: { season: SEASON, week: 16, articles } };
+prompts.length = 0;
+const taken = await visit(`/run?job=gazette&take=1&ref=${SHA}`);
+check('take=1 takes over what fits the final scores', [prompts.length, await stands(), await issue('Counts'), await issue('Skips')],
+  [0, ['written', 'week 16: the article in the repository was written from other scores', NOT_YET, NOT_YET], [[16, 'From Claude', 'repository']], []]);
+check('and stays under the request limit', taken.requests <= 50, true);
+await visit('/run?job=gazette&take=1&ref=../../evil');
+check('only a commit counts as ref', asked.filter(p => p.includes('evil')), []);
+// The file has reached main, now with a second article that fits. Sleeper's week has moved on since the morning
+at(16, 17);
+repo = { [FILE]: { season: SEASON, week: 16, articles: { ...articles, Skips: { board: BOARD, text: 'From Claude too' } } } };
+check('a later slot takes over a corrected article', [await slot('2026-12-29T19:00:00Z'), await stands()], [0, ['written', 'written', NOT_YET, NOT_YET]]);
+check('from 5pm the bot writes what is missing', [await slot('2026-12-29T23:00:00Z'), await stands()], [2, Array(4).fill('written')]);
+check('and leaves Claude\'s alone', [await issue('Counts'), await issue('Skips'), await issue('Seven')], [[[16, 'From Claude', 'repository']], [[16, 'From Claude too', 'repository']], [[16, 'A story', 'bot']]]);
+check('Wednesday finds everything done', [await slot('2026-12-30T15:00:00Z'), await slot('2026-12-30T18:00:00Z'), await stands()], [0, 0, Array(4).fill('written')]);
+// A mark is gone before the next Tuesday, also when that run still sees the Sleeper week of the one before
+check('a mark for the week lasts until Sunday', [...kv.keys()].filter(k => k.startsWith('gazette-done:Counts')).map(k => [k, ttl.get(k)]), [16, 17].map(w => [`gazette-done:Counts:${SEASON}:${w}`, 5 * 24 * 3600]));
+delete env.ANTHROPIC_API_KEY;
+kv = new Map();
+check('without an API key the bot takes over Claude\'s articles all the same', [await slot('2026-12-29T23:00:00Z'), await stands()], [0, ['written', 'written', 'week 16: no ANTHROPIC_API_KEY secret', 'week 16: no ANTHROPIC_API_KEY secret']]);
+repo = {};
+kv = new Map();
 
 // --- The site's data update is a workflow on GitHub. GitHub's own timer starts it hours late, so the bot starts it ---
 const github = { asked: [], answer: 200 }, upstream = globalThis.fetch;

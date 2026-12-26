@@ -3,7 +3,6 @@
 // Classic script, loaded after utils.js and before app.js (see index.html). Top-level code here only
 // declares functions/state; calls into app.js functions happen at runtime, after every script has loaded.
 
-const REVIEW_PARTS = [['playoffs', 'Playoffs'], ['standings', 'Standings'], ['awards', 'Awards'], ['weeks', 'Weeks'], ['trades', 'Trades'], ['gazette', 'Gazette']];
 const REVIEW_TABLE = 'card overflow-hidden max-[389px]:[&_:is(td,th):not(:first-child,:last-child)]:px-1 stacked:max-md:[&_:is(td,th):not(:first-child,:last-child)]:px-1'; // long names fit a 360px phone
 const REVIEW_ROUNDS = { Championship: 'Final', Semifinal: 'Semifinals', Quarterfinal: 'Quarterfinals' };
 
@@ -35,24 +34,16 @@ function renderSeasonReview() {
     document.getElementById('review-older').disabled = sel.selectedIndex >= sel.options.length - 1;
     document.getElementById('review-newer').disabled = sel.selectedIndex <= 0;
     if (currentActiveTab === 'review') updateUrlParams();
+    document.getElementById('review-story').innerHTML = st ? reviewStoryHtml(st) : '';
     if (!st) { box.innerHTML = emptyNote('No games yet.'); return; }
     const played = reviewLastWeek(st) > 0, trades = reviewTradesHtml(st);
     box.innerHTML = `
-        <div class="space-y-4">${reviewStoryHtml(st)}<nav id="review-parts" aria-label="On this page" class="pill-row hide-on-broadcast"></nav></div>
         ${played ? `
         ${reviewPlayoffsHtml(st)}
         <div class="grid grid-cols-1 gap-x-6 gap-y-10 xl:grid-cols-5 stacked:grid-cols-1">${reviewStandingsHtml(st)}${reviewAwardsHtml(st)}</div>` : ''}
         <div class="grid grid-cols-1 gap-x-6 gap-y-10 ${played && trades ? 'lg:grid-cols-2' : ''}">${played ? reviewWeeksHtml(st) : ''}${trades}</div>
         <section id="review-gazette" class="scroll-mt-4 space-y-4" hidden></section>`;
-    renderReviewParts();
     loadGazette(league, st.season);
-}
-
-// Buttons that jump to the sections this season has
-function renderReviewParts() {
-    const parts = REVIEW_PARTS.filter(([id]) => document.querySelector(`#review-${id}:not([hidden])`)), box = document.getElementById('review-parts');
-    box.hidden = parts.length < 3;
-    box.innerHTML = parts.map(([id, label]) => `<button type="button" onclick="spotlight(document.getElementById('review-${id}'))" class="pill">${label}</button>`).join('');
 }
 
 const reviewRound = name => REVIEW_ROUNDS[name] || name;
@@ -323,7 +314,6 @@ async function loadGazette(league, season) {
         </article>
         ${older.length ? moreList('review-gazette', older, a => expander(`<span class="min-w-0 break-words"><span class="note block font-normal">Week ${escHtml(a.week)}</span>${escHtml(a.title)}</span>`, body(a)), { first: 3, noun: 'older issues' }) : ''}`;
     box.hidden = false;
-    renderReviewParts();
 }
 
 // An article opens with its headline, on a line of its own

@@ -15,7 +15,7 @@
     <link rel="preload" href="fonts/barlow-semi-condensed-600.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/barlow-semi-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
     <!-- Built from styles/tailwind.css by `npm run build:css` (the build-css workflow keeps it current) -->
-    <link rel="stylesheet" href="styles.css?v=20261226c">
+    <link rel="stylesheet" href="styles.css?v=20261226e">
     <!-- Markdown for the Gazette and chat replies; async so they never hold up the page (chatFormat has a fallback) -->
     <script async src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
     <script async src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
@@ -29,23 +29,19 @@
         <symbol id="i-trending" viewBox="0 0 24 24"><path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/></symbol>
         <symbol id="i-dices" viewBox="0 0 24 24"><rect width="12" height="12" x="2" y="10" rx="2" ry="2"/><path d="m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6"/><path d="M6 18h.01"/><path d="M10 14h.01"/><path d="M15 6h.01"/><path d="M18 9h.01"/></symbol>
         <symbol id="i-award" viewBox="0 0 24 24"><path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526"/><circle cx="12" cy="8" r="6"/></symbol>
-        <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/></symbol>
-        <symbol id="i-clover" viewBox="0 0 24 24"><path d="M16.17 7.83 2 22"/><path d="M4.02 12a2.827 2.827 0 1 1 3.81-4.17A2.827 2.827 0 1 1 12 4.02a2.827 2.827 0 1 1 4.17 3.81A2.827 2.827 0 1 1 19.98 12a2.827 2.827 0 1 1-3.81 4.17A2.827 2.827 0 1 1 12 19.98a2.827 2.827 0 1 1-4.17-3.81A1 1 0 1 1 4 12"/><path d="m7.83 7.83 8.34 8.34"/></symbol>
         <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9-5 5-4-4-3 3"/></symbol>
         <symbol id="i-users" viewBox="0 0 24 24"><path d="M18 21a8 8 0 0 0-16 0"/><circle cx="10" cy="8" r="5"/><path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3"/></symbol>
         <symbol id="i-swords" viewBox="0 0 24 24"><path d="m13 19 6-6"/><path d="M14.5 17.5 3.586 6.586A2 2 0 0 1 3 5.172V3h2.172a2 2 0 0 1 1.414.586L17.5 14.5"/><path d="m14.828 6.172 2.586-2.586A2 2 0 0 1 18.828 3H21v2.172a2 2 0 0 1-.586 1.414l-2.586 2.586"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/><path d="m5 14 4 4"/><path d="m5 21-2-2"/><path d="M7.5 16.5 4 20"/></symbol>
         <symbol id="i-gift" viewBox="0 0 24 24"><path d="M12 7v14"/><path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5"/><rect x="3" y="7" width="18" height="4" rx="1"/></symbol>
         <symbol id="i-route" viewBox="0 0 24 24"><path d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15"/><circle cx="18" cy="19" r="3"/><circle cx="6" cy="5" r="3"/></symbol>
-        <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></symbol>
+        <symbol id="i-shirt" viewBox="0 0 24 24"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23"/></symbol>
         <symbol id="i-swap" viewBox="0 0 24 24"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></symbol>
-        <symbol id="i-handshake" viewBox="0 0 24 24"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/></symbol>
         <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></symbol>
         <symbol id="i-clipboard" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></symbol>
         <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2"/><path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2"/><path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3"/><path d="M4 22h16"/><path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z"/><path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3"/></symbol>
         <symbol id="i-medal" viewBox="0 0 24 24"><path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15"/><path d="M11 12 5.12 2.2"/><path d="m13 12 5.88-9.8"/><path d="M8 7h8"/><circle cx="12" cy="17" r="5"/><path d="M12 18v-2h-.5"/></symbol>
         <symbol id="i-crown" viewBox="0 0 24 24"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></symbol>
         <symbol id="i-news" viewBox="0 0 24 24"><path d="M15 18h-5"/><path d="M18 14h-8"/><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0v-9a2 2 0 0 1 2-2h2"/><rect width="8" height="4" x="10" y="6" rx="1"/></symbol>
-        <symbol id="i-table" viewBox="0 0 24 24"><path d="M3 9h18"/><path d="M9 3v18"/><rect x="3" y="3" width="18" height="18" rx="2"/></symbol>
         <symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol>
         <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></symbol>
         <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
@@ -53,6 +49,7 @@
         <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
         <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
         <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+        <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></symbol>
         <symbol id="i-link" viewBox="0 0 24 24"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></symbol>
         <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
         <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
@@ -75,7 +72,7 @@
     <button type="button" id="exit-broadcast-btn" onclick="toggleBroadcastMode()" class="btn fixed bottom-4 right-4 z-50 hidden shadow-2xl"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>Exit broadcast mode</button>
 
     <!-- THE MENU: a column on a wide screen, a drawer on a tablet, a sheet on a phone (styles/tailwind.css).
-         The search box reads the page names from here. Each link opens its page without a reload (data-go, ui.js) -->
+         Each link opens its page without a reload (data-go, ui.js). Some stand for several pages (PAGE_GROUPS in app.js) -->
     <div id="nav-backdrop" onclick="toggleNavMenu(false)" class="fixed inset-0 z-50 bg-slate-950/70 xl:hidden" hidden></div>
     <nav id="main-nav" aria-label="Pages">
         <div class="flex h-16 shrink-0 items-center gap-2 pl-5 pr-2">
@@ -91,28 +88,20 @@
             <a id="nav-matchups" href="?tab=matchups" data-go="matchups" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-football"></use></svg>Matchups</a>
             <a id="nav-power" href="?tab=power" data-go="power" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-trending"></use></svg>Power Rankings</a>
             <a id="nav-playoffs" href="?tab=playoffs" data-go="playoffs" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-dices"></use></svg>Playoff Odds</a>
-            <a id="nav-weeklyawards" href="?tab=weeklyawards" data-go="weeklyawards" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-award"></use></svg>Weekly Awards</a>
-            <a id="nav-awards" href="?tab=awards" data-go="awards" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-flame"></use></svg>High Scores &amp; Bench</a>
-            <a id="nav-luck" href="?tab=luck" data-go="luck" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-clover"></use></svg>Luck &amp; All-Play</a>
+            <a id="nav-weeklyawards" href="?tab=weeklyawards" data-go="weeklyawards" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-award"></use></svg>Awards</a>
             <a id="nav-analytics" href="?tab=analytics" data-go="analytics" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg>Analytics</a>
             <p class="nav-heading">Managers and players</p>
             <a id="nav-owners" href="?tab=owners" data-go="owners" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg>Managers</a>
             <a id="nav-h2h" href="?tab=h2h" data-go="h2h" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-swords"></use></svg>Head-to-Head</a>
             <a id="nav-wrapped" href="?tab=wrapped" data-go="wrapped" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-gift"></use></svg>Season Wrapped</a>
-            <a id="nav-journey" href="?tab=journey" data-go="journey" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-route"></use></svg>Player Journey</a>
-            <a id="nav-exposure" href="?tab=exposure" data-go="exposure" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-layers"></use></svg>Player Exposure</a>
+            <a id="nav-journey" href="?tab=journey" data-go="journey" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-shirt"></use></svg>Players</a>
             <p class="nav-heading">Trades and drafts</p>
-            <a id="nav-trades" href="?tab=trades" data-go="trades" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-swap"></use></svg>Trade Log</a>
-            <a id="nav-synergy" href="?tab=synergy" data-go="synergy" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-handshake"></use></svg>Trade Partners</a>
-            <a id="nav-picks" href="?tab=picks" data-go="picks" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-ticket"></use></svg>Draft Picks</a>
-            <a id="nav-drafts" href="?tab=drafts" data-go="drafts" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-clipboard"></use></svg>Draft History</a>
+            <a id="nav-trades" href="?tab=trades" data-go="trades" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-swap"></use></svg>Trades</a>
+            <a id="nav-picks" href="?tab=picks" data-go="picks" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-clipboard"></use></svg>Drafts</a>
             <p class="nav-heading">History</p>
             <a id="nav-dashboard" href="?tab=dashboard" data-go="dashboard" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-trophy"></use></svg>Trophy Room</a>
-            <a id="nav-awardcenter" href="?tab=awardcenter" data-go="awardcenter" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-medal"></use></svg>Annual Awards</a>
             <a id="nav-records" href="?tab=records" data-go="records" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-crown"></use></svg>Hall of Records</a>
             <a id="nav-review" href="?tab=review" data-go="review" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-news"></use></svg>Season Review</a>
-            <!-- For checking data: kept out of the menu, opened from the link at the bottom of the page or ?tab=leagues -->
-            <a id="nav-leagues" href="?tab=leagues" data-go="leagues" class="nav-item hidden"><svg class="icon" aria-hidden="true"><use href="#i-table"></use></svg>Raw Data Sheets</a>
         </div>
     </nav>
 
@@ -157,7 +146,9 @@
             <div id="app-container" class="hidden">
 
                 <!-- HOME (tabs/home.js; the offseason part is tabs/offseason.js) -->
-                <div id="tab-home" class="flex flex-col gap-10">
+                <div id="tab-home" class="space-y-10">
+                    <div id="home-head" class="space-y-8"></div>
+                    <nav aria-label="On this page" class="section-bar"></nav>
                     <div id="offseason-home" class="hidden space-y-8"></div>
                     <div id="home-content" class="space-y-10"></div>
                 </div>
@@ -293,27 +284,17 @@
                 <!-- ANALYTICS -->
                 <!-- Search and links scroll to the ids of the sections. tabs/analytics.js fills them, headings included -->
                 <div id="tab-analytics" class="hidden space-y-10">
-                    <div class="space-y-6">
-                        <div class="page-head">
-                            <div>
-                                <h1 class="page-title">Analytics</h1>
-                                <p class="page-sub">Seven tools that look past the standings: who is really good, who got an easy schedule, and who leaves points on the bench.</p>
-                            </div>
-                            <div class="toolbar">
-                                <label class="field"><span>League</span><select id="analytics-league" onchange="onAnalyticsLeagueChange()" class="control"><option value="ALL">All leagues</option></select></label>
-                                <label class="field"><span>Season</span><select id="analytics-season" onchange="renderAnalytics()" class="control"></select></label>
-                            </div>
+                    <div class="page-head">
+                        <div>
+                            <h1 class="page-title">Analytics</h1>
+                            <p class="page-sub">Seven tools that look past the standings: who is really good, who got an easy schedule, and who leaves points on the bench.</p>
                         </div>
-                        <div class="pill-row">
-                            <button type="button" onclick="spotlight(document.getElementById('elo-chart'))" class="pill">Elo ratings</button>
-                            <button type="button" onclick="spotlight(document.getElementById('schedule-swap'))" class="pill">Schedule swap</button>
-                            <button type="button" onclick="spotlight(document.getElementById('consistency-chart'))" class="pill">Consistency</button>
-                            <button type="button" onclick="spotlight(document.getElementById('contender-chart'))" class="pill">Contender or rebuilder</button>
-                            <button type="button" onclick="spotlight(document.getElementById('lineup-iq'))" class="pill">Lineup IQ</button>
-                            <button type="button" onclick="spotlight(document.getElementById('best-ball'))" class="pill">Best ball</button>
-                            <button type="button" onclick="spotlight(document.getElementById('pickup-report'))" class="pill">Waiver wire</button>
+                        <div class="toolbar">
+                            <label class="field"><span>League</span><select id="analytics-league" onchange="onAnalyticsLeagueChange()" class="control"><option value="ALL">All leagues</option></select></label>
+                            <label class="field"><span>Season</span><select id="analytics-season" onchange="renderAnalytics()" class="control"></select></label>
                         </div>
                     </div>
+                    <nav aria-label="On this page" class="section-bar"></nav>
                     <section id="elo-chart" class="space-y-4 rounded-xl"></section>
                     <section id="schedule-swap" class="space-y-4 rounded-xl"></section>
                     <section id="consistency-chart" class="space-y-4 rounded-xl"></section>
@@ -374,8 +355,10 @@
                         </div>
                         <div id="rival-strip"></div>
                     </div>
+                    <div id="h2h-answer"></div>
+                    <nav aria-label="On this page" class="section-bar"></nav>
                     <div id="h2h-results-box" class="space-y-8"></div>
-                    <section id="h2h-career-card" class="space-y-4">
+                    <section id="h2h-career-card" class="space-y-4 rounded-xl">
                         <div>
                             <h2 class="section-title">Career comparison</h2>
                             <p id="h2h-career-sub" class="section-sub"></p>
@@ -541,31 +524,25 @@
 
                 <!-- DRAFT HISTORY AND GRADES -->
                 <div id="tab-drafts" class="hidden space-y-10">
-                    <div class="space-y-4">
-                        <div class="page-head">
-                            <div>
-                                <h1 class="page-title">Draft History</h1>
-                                <p class="page-sub">Every draft on record, graded pick by pick.</p>
-                            </div>
-                            <div class="toolbar">
-                                <div class="field field-wide"><span>Show</span>
-                                    <div id="drafts-mode" class="seg w-full">
-                                        <button type="button" data-value="league" onclick="setDraftMode('league')" aria-pressed="true">One league</button>
-                                        <button type="button" data-value="owner" onclick="setDraftMode('owner')" aria-pressed="false">One manager</button>
-                                    </div>
-                                </div>
-                                <label class="field"><span>League</span><select id="drafts-league" onchange="renderDraftHistory()" class="control"></select></label>
-                                <label class="field hidden"><span>Manager</span><select id="drafts-owner" onchange="renderDraftHistory()" class="control"></select></label>
-                                <label class="field"><span>Season</span><select id="drafts-season" onchange="renderDraftHistory()" class="control"></select></label>
-                            </div>
+                    <div class="page-head">
+                        <div>
+                            <h1 class="page-title">Draft History</h1>
+                            <p class="page-sub">Every draft on record, graded pick by pick.</p>
                         </div>
-                        <div class="pill-row">
-                            <button type="button" onclick="spotlight(document.getElementById('drafts-skill'))" class="pill">Best drafters</button>
-                            <button type="button" onclick="spotlight(document.getElementById('drafts-steals'))" class="pill">Steals and busts</button>
-                            <button type="button" onclick="spotlight(document.getElementById('drafts-hit-rates'))" class="pill">Rookie hit rates</button>
+                        <div class="toolbar">
+                            <div class="field field-wide"><span>Show</span>
+                                <div id="drafts-mode" class="seg w-full">
+                                    <button type="button" data-value="league" onclick="setDraftMode('league')" aria-pressed="true">One league</button>
+                                    <button type="button" data-value="owner" onclick="setDraftMode('owner')" aria-pressed="false">One manager</button>
+                                </div>
+                            </div>
+                            <label class="field"><span>League</span><select id="drafts-league" onchange="renderDraftHistory()" class="control"></select></label>
+                            <label class="field hidden"><span>Manager</span><select id="drafts-owner" onchange="renderDraftHistory()" class="control"></select></label>
+                            <label class="field"><span>Season</span><select id="drafts-season" onchange="renderDraftHistory()" class="control"></select></label>
                         </div>
                     </div>
-                    <div class="space-y-4">
+                    <nav aria-label="On this page" class="section-bar"></nav>
+                    <div id="drafts-boards" class="space-y-4 rounded-xl">
                         <div id="drafts-view" class="space-y-8"></div>
                         <details class="expander">
                             <summary>How draft grades work</summary>
@@ -629,13 +606,9 @@
                             <p class="page-sub">Every title, belt and last place since 2015.</p>
                         </div>
                     </div>
-                    <div class="pill-row hide-on-broadcast lg:hidden">
-                        <button type="button" onclick="spotlight(document.getElementById('league-champions'))" class="pill">Champions by league</button>
-                        <button type="button" onclick="spotlight(document.getElementById('title-belt-grid'))" class="pill">Title Belts</button>
-                        <button type="button" onclick="spotlight(document.getElementById('sacko-wall'))" class="pill">The Sacko</button>
-                    </div>
+                    <nav aria-label="On this page" class="section-bar lg:hidden"></nav>
                     <div class="grid gap-10 lg:grid-cols-6 lg:items-start lg:gap-x-6">
-                        <section class="min-w-0 space-y-4 lg:col-span-3">
+                        <section id="most-titles" class="min-w-0 space-y-4 rounded-xl lg:col-span-3">
                             <div>
                                 <h2 class="section-title">Most titles</h2>
                                 <p class="section-sub">Open a manager to see the leagues and years.</p>
@@ -690,21 +663,17 @@
                             <label class="field"><span>Season</span><select id="awardcenter-season" onchange="renderAwardsCenter()" class="control"></select></label>
                         </div>
                     </div>
-                    <section class="space-y-4">
-                        <div class="pill-row">
-                            <button type="button" onclick="spotlight(document.getElementById('overall-coach'))" class="pill">Best coach</button>
-                            <button type="button" onclick="spotlight(document.getElementById('award-history'))" class="pill">Past winners</button>
-                            <button type="button" onclick="spotlight(document.getElementById('career-awards'))" class="pill">Career</button>
-                        </div>
+                    <nav aria-label="On this page" class="section-bar"></nav>
+                    <section id="season-awards" class="space-y-4 rounded-xl">
                         <div>
                             <h2 id="annual-awards-title" class="section-title"></h2>
                             <p id="annual-awards-note" class="section-sub"></p>
                         </div>
                         <div id="annual-awards-grid" class="grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4 xl:grid-cols-3 stacked:sm:grid-cols-2"></div>
                     </section>
-                    <section id="overall-coach" class="space-y-4"></section>
-                    <section id="regular-coach" class="space-y-4"></section>
-                    <section id="award-history" class="space-y-4">
+                    <section id="overall-coach" class="space-y-4 rounded-xl"></section>
+                    <section id="regular-coach" class="space-y-4 rounded-xl"></section>
+                    <section id="award-history" class="space-y-4 rounded-xl">
                         <div class="section-head">
                             <div>
                                 <h2 class="section-title">Past winners</h2>
@@ -714,7 +683,7 @@
                         </div>
                         <div id="award-history-list" class="space-y-3"></div>
                     </section>
-                    <section id="career-awards" class="space-y-4">
+                    <section id="career-awards" class="space-y-4 rounded-xl">
                         <div>
                             <h2 class="section-title">Career awards</h2>
                             <p class="section-sub">Every season together, in the league picked above or in all of them.</p>
@@ -735,15 +704,7 @@
                             <label class="field"><span>League</span><select id="records-league-filter" onchange="renderRecords()" class="control"><option value="ALL">All leagues</option></select></label>
                         </div>
                     </div>
-                    <div class="pill-row">
-                        <button type="button" onclick="spotlight(document.getElementById('records-watch'))" class="pill">Record watch</button>
-                        <button type="button" onclick="spotlight(document.getElementById('records-games'))" class="pill">Single games</button>
-                        <button type="button" onclick="spotlight(document.getElementById('records-seasons'))" class="pill">Seasons</button>
-                        <button type="button" onclick="spotlight(document.getElementById('records-streaks'))" class="pill">Streaks</button>
-                        <button type="button" onclick="spotlight(document.getElementById('records-titles'))" class="pill">Titles</button>
-                        <button type="button" onclick="spotlight(document.getElementById('records-rivalries'))" class="pill">Rivalries</button>
-                        <button type="button" onclick="spotlight(document.getElementById('bench-regret'))" class="pill">Bench regrets</button>
-                    </div>
+                    <nav aria-label="On this page" class="section-bar"></nav>
                     <section id="records-watch" class="space-y-4 rounded-xl"></section>
                     <div id="records-grid" class="space-y-8"></div>
                     <section id="bench-regret" class="space-y-4 rounded-xl"></section>
@@ -768,10 +729,12 @@
                             </div>
                         </div>
                     </div>
+                    <div id="review-story"></div>
+                    <nav aria-label="On this page" class="section-bar"></nav>
                     <div id="review-content" class="space-y-10"></div>
                 </div>
 
-                <!-- RAW DATA SHEETS (not in the menu: see the link at the bottom of the page) -->
+                <!-- RAW DATA SHEETS: for checking data, so not in the menu. Opened from the link at the bottom of the page or ?tab=leagues -->
                 <div id="tab-leagues" class="hidden space-y-6">
                     <div class="page-head">
                         <div>
@@ -893,7 +856,7 @@
     <script src="awards.js?v=20261226d"></script>
     <script src="matchups.js?v=20261226c"></script>
     <script src="trade-grades.js?v=20261226d"></script>
-    <script src="ui.js?v=20261226c"></script>
+    <script src="ui.js?v=20261226e"></script>
     <script src="tabs/sacko-wall.js?v=20261225a"></script>
     <script src="tabs/title-belt.js?v=20261225c"></script>
     <script src="tabs/player-exposure.js?v=20261226c"></script>
@@ -906,7 +869,7 @@
     <script src="tabs/player-journey.js?v=20261226d"></script>
     <script src="tabs/records.js?v=20261226d"></script>
     <script src="tabs/bench-regret.js?v=20261226c"></script>
-    <script src="tabs/season-review.js?v=20261226c"></script>
+    <script src="tabs/season-review.js?v=20261226e"></script>
     <script src="tabs/awards-center.js?v=20261226d"></script>
     <script src="tabs/award-history.js?v=20261225a"></script>
     <script src="tabs/season-wrapped.js?v=20261226d"></script>
@@ -916,18 +879,18 @@
     <script src="tabs/manager-badges.js?v=20261225a"></script>
     <script src="tabs/trades.js?v=20261226d"></script>
     <script src="tabs/draft-history.js?v=20261226d"></script>
-    <script src="tabs/h2h.js?v=20261225c"></script>
+    <script src="tabs/h2h.js?v=20261226e"></script>
     <script src="tabs/show-notes.js?v=20261226b"></script>
     <script src="tabs/power-rankings.js?v=20261226c"></script>
     <script src="tabs/draft-order.js?v=20261225a"></script>
     <script src="tabs/league-sheets.js?v=20261225a"></script>
     <script src="tabs/managers.js?v=20261226c"></script>
-    <script src="tabs/home.js?v=20261226b"></script>
-    <script src="tabs/offseason.js?v=20261225a"></script>
+    <script src="tabs/home.js?v=20261226e"></script>
+    <script src="tabs/offseason.js?v=20261226e"></script>
     <script src="tabs/details.js?v=20261226c"></script>
-    <script src="tabs/search.js?v=20261225a"></script>
+    <script src="tabs/search.js?v=20261226e"></script>
     <script src="pwa.js?v=20261225a"></script>
     <script src="chat.js?v=20261226d"></script>
-    <script src="app.js?v=20261226b"></script>
+    <script src="app.js?v=20261226e"></script>
 </body>
 </html>

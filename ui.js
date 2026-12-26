@@ -1,5 +1,6 @@
 // ui.js: shared building blocks for every page: icons, names that open their details, tables with rows that open, long
-// lists with a "Show all" button, and the details panel. One click handler at the bottom runs all of them.
+// lists with a "Show all" button, the details panel and the buttons for a page's sections. One click handler at the bottom
+// runs all of them.
 // docs/design.md shows when to use each one, with examples.
 // Classic script, loaded after trade-grades.js and before tabs/*.js and app.js (see index.html). Top-level code here
 // only declares functions and state and adds that click handler; calls into other scripts happen at runtime.
@@ -344,6 +345,56 @@ function closePanel() {
     if (box.open) box.close();
 }
 
+// --- The buttons that jump to the sections of a long page ---
+// They sit in the page's <nav class="section-bar"> (PAGE_SECTIONS in app.js) and stay on screen from there on. The button
+// of the section that has reached them is marked, and next to them is one back to the top.
+const sectionBarHtml = sections => `
+    <div>${sections.map(([id, label]) => `<button type="button" data-section="${id}" class="pill">${label}</button>`).join('')}</div>
+    <button type="button" data-section="" aria-label="Top of the page" class="btn btn-sm btn-quiet">${icon('arrow-up')}Top</button>`;
+
+// The section that spotlight() (tabs/search.js) went to last: { id, y }. Its button stays marked until someone scrolls on
+// from there, also where the page is too short to bring it up to the buttons
+let sectionJump = null;
+
+function updateSectionBar() {
+    const bar = document.querySelector(`#tab-${currentActiveTab} > .section-bar`);
+    if (!bar) return;
+    const spots = [...bar.querySelectorAll('.pill')].map(btn => {
+        const id = btn.dataset.section, el = document.getElementById(id), there = !!el && el.getClientRects().length > 0;
+        if (btn.hidden === there) btn.hidden = !there; // this league, season or pair has no such section
+        return there && { id, btn, top: el.getBoundingClientRect().top };
+    }).filter(Boolean);
+    if (bar.hidden !== spots.length < 3) bar.hidden = spots.length < 3;
+    const { top, bottom } = bar.getBoundingClientRect(), stuck = bottom > top && Math.abs(top - parseFloat(getComputedStyle(bar).top)) < 1;
+    bar.classList.toggle('stuck', stuck);
+    let on = null;
+    if (stuck) {
+        const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+        spots.forEach(s => { if ((atEnd || s.top <= bottom + 24) && (!on || s.top > on.top + 1)) on = s; }); // of two side by side, the first
+        if (sectionJump && Math.abs(sectionJump.y - window.scrollY) < 4) on = spots.find(s => s.id === sectionJump.id) || on;
+        else sectionJump = null;
+    }
+    const row = bar.firstElementChild, was = row.querySelector('[aria-current]');
+    if (was === (on && on.btn)) return;
+    if (was) was.removeAttribute('aria-current');
+    if (on) on.btn.setAttribute('aria-current', 'true');
+    row.scrollTo({ left: on ? on.btn.offsetLeft - (row.clientWidth - on.btn.offsetWidth) / 2 : 0 }); // into view, in the middle
+}
+
+// app.js calls it on every scroll, and whenever the page gets longer or shorter
+let sectionBarWaits = false;
+function queueSectionBar() {
+    if (sectionBarWaits) return;
+    sectionBarWaits = true;
+    requestAnimationFrame(() => { sectionBarWaits = false; updateSectionBar(); });
+}
+
+function jumpToSection(id) {
+    if (id) return spotlight(document.getElementById(id));
+    window.scrollTo(0, 0);
+    focusPageTitle();
+}
+
 // --- Charts drawn at the screen's real width ---
 // Call it each time the chart is drawn: redrawOnResize('analytics', drawEloChart). A phone turned sideways, or a window
 // made smaller, draws it again while that page is open.
@@ -369,12 +420,13 @@ const OPENERS = {
 };
 
 document.addEventListener('click', e => {
-    const hit = e.target.closest('[data-open], [data-go], [data-sort], [data-rows], [data-more], [data-row], a, button, input, select, label, summary');
+    const hit = e.target.closest('[data-open], [data-go], [data-section], [data-sort], [data-rows], [data-more], [data-row], a, button, input, select, label, summary');
     if (!hit) return;
     const { dataset: d } = hit;
     if (d.go !== undefined && (e.ctrlKey || e.metaKey || e.shiftKey || e.button)) return; // a new browser tab
     if (d.open) OPENERS[d.open](d);
     else if (d.go !== undefined) goToPage(d.go, d.to || '');
+    else if (d.section !== undefined) jumpToSection(d.section);
     else if (d.sort !== undefined) redrawTable(hit, t => {
         const n = Number(d.sort);
         t.down = t.sort === n && (t.tapped || t.sorted === n) ? !t.down : !t.cols[n].asc;

@@ -114,22 +114,23 @@ const rivalNames = (a, b, cls) => `<div class="flex justify-between gap-4 text-s
 // career comparison need the full stats layer, so they follow a moment later.
 function calculateH2H() {
     const a = document.getElementById('h2h-mgr-1').value, b = document.getElementById('h2h-mgr-2').value;
-    const box = document.getElementById('h2h-results-box'), career = document.getElementById('h2h-career-card');
+    const answer = document.getElementById('h2h-answer'), box = document.getElementById('h2h-results-box'), career = document.getElementById('h2h-career-card');
     const run = ++rivalryRun;
     if (currentActiveTab === 'h2h') updateUrlParams();
     renderRivalStrip(a, b);
     career.hidden = !a || !b || a === b;
     if (career.hidden) {
+        answer.innerHTML = '';
         box.innerHTML = emptyNote('Pick two different managers to compare them.');
         return;
     }
     const games = pairGames(a, b), playoffs = rivalryPlayoffsHtml(a, b, games), leagues = rivalryLeaguesHtml(a, b, games);
     rivalryPair = { a, b, games, pick: games.length - 1 };
+    answer.innerHTML = rivalryHeroHtml(a, b, games);
     box.innerHTML = `
-        ${rivalryHeroHtml(a, b, games)}
         ${games.length > 2 ? rivalryChartHtml(a, b, games) : ''}
         ${playoffs && leagues ? `<div class="grid grid-cols-1 items-start gap-8 lg:grid-cols-2 lg:gap-6">${playoffs}${leagues}</div>` : playoffs + leagues}
-        <section id="rivalry-trades" class="space-y-4"></section>
+        <section id="rivalry-trades" class="space-y-4 rounded-xl"></section>
         ${games.length > 1 ? rivalryLogHtml(a, b, games) : ''}`;
     drawRivalryChart();
     document.getElementById('h2h-career-box').innerHTML = '<p class="note">Adding up both careers.</p>';
@@ -319,7 +320,7 @@ function rivalryChartHtml(a, b, games) {
     const dot = color => `<span class="inline-block h-2 w-2 shrink-0 rounded-full" style="background:${color}"></span>`;
     const step = (by, name, mark) => `<button type="button" onclick="stepRivalryGame(${by})" aria-label="${name}" class="btn btn-quiet btn-icon">${icon(mark)}</button>`;
     return `
-        <section class="space-y-4">
+        <section id="rivalry-games" class="space-y-4 rounded-xl">
             <div>
                 <h2 class="section-title">Game by game</h2>
                 <p class="section-sub">One bar per game, oldest first. The longer the bar, the bigger the win.</p>
@@ -438,7 +439,7 @@ function rivalryPlayoffsHtml(a, b, games) {
     const who = f.w === f.l ? '. Each' : s.w !== s.l && champ === (s.w > s.l ? a : b) ? ' and' : `. ${champ}`;
     const text = `${seriesLead(a, b, s)}${most ? `${who} won ${finals}` : ''}.`;
     return `
-        <section class="min-w-0 space-y-4">
+        <section id="rivalry-meetings" class="min-w-0 space-y-4 rounded-xl">
             <div>
                 <h2 class="section-title">Playoff meetings</h2>
                 <p class="section-sub">${detailHtml(text)}</p>
@@ -453,7 +454,7 @@ function rivalryLeaguesHtml(a, b, games) {
     const rows = Object.entries(by).map(([league, list]) => ({ league, list, ...seriesSummary(list) })).sort((x, y) => y.n - x.n);
     if (rows.length < 2) return '';
     return `
-        <section class="min-w-0 space-y-4">
+        <section id="rivalry-places" class="min-w-0 space-y-4 rounded-xl">
             <div>
                 <h2 class="section-title">League by league</h2>
                 <p class="section-sub">Pick a league to see its games.</p>
@@ -475,7 +476,7 @@ const RIVALRY_ORDERS = {
 };
 
 const rivalryLogHtml = (a, b, games) => `
-    <section class="space-y-4">
+    <section id="rivalry-all" class="space-y-4 rounded-xl">
         <div class="section-head">
             <div>
                 <h2 class="section-title">Every game</h2>

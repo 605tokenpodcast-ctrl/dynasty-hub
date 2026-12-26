@@ -16,6 +16,8 @@ Claude writes the week's articles on Tuesday morning, in the project thread "Wri
 
 RSO has no feed, so the scores are read from its pages in the user's own Chrome, where they are signed in: `https://fb.realitysportsonline.com/Schedule?leagueId=<id>` with 3466 (South Dakota Auction League), 5149 (Sioux Falls Fantasy Addicts) and 6568 (Winner_take_all). Only read there, change nothing, and keep members' emails and full names out of the files.
 
-Add the week's games to `rso/2026.txt` (its first lines say how; in the playoffs only the bracket: the semi-finals, then the final and the 3rd place game), run `python3 scripts/build_rso.py` and `python3 -m unittest tests.test_rso`, then commit and push. The briefs read the scores from the pushed commit, so nothing has to be merged first. After a tie in the playoffs, who moved on is in the next round's games.
+Add the week's games to `rso/2026.txt` (its first lines say how; in the playoffs only the bracket: the semi-finals, then the final and the 3rd place game), run `python3 scripts/build_rso.py` and `python3 -m unittest tests.test_rso`, then commit and push. The briefs read the scores from the pushed commit, so nothing has to be merged first. Any other game in those weeks stops the build.
+
+A tie in the playoffs stops the build too, until `playoff_ties` of that league in `leagues.json` says who moved on (`season`, `week`, and `moved_on` with the manager's username from `rso/owners.json`). RSO's Schedule page shows it in the next week's games; where it doesn't, such as after the final, ask the user.
 
 The bot never replaces an article it already has.

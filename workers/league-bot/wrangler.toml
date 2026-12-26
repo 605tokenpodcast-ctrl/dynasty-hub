@@ -34,5 +34,8 @@ LEAGUES = '''[
   {"name": "Fish's League", "id": "1338346687445348352", "platform": "sleeper", "playoff_start_week": {"2015": 14, "2023": 15}, "playoff_teams": 6, "third_place_game": true},
   {"name": "Roundhouse", "id": "1389343056888606720", "platform": "sleeper", "playoff_start_week": {"2015": 15}, "playoff_teams": 6, "third_place_game": false},
   {"name": "All Flex Zone", "id": "1329118060811927552", "platform": "sleeper", "playoff_start_week": {"2015": 15}, "playoff_teams": 7, "third_place_game": false},
-  {"name": "Branden's League", "id": "165455", "platform": "fleaflicker", "playoff_start_week": {"2015": 15}, "playoff_teams": 6, "third_place_game": true}
+  {"name": "Branden's League", "id": "165455", "platform": "fleaflicker", "playoff_start_week": {"2015": 15}, "playoff_teams": 6, "third_place_game": true},
+  {"name": "South Dakota Auction League", "id": "RSO 3466", "platform": "rso", "playoff_start_week": {"2017": 14, "2021": 15}, "playoff_teams": 6, "third_place_game": false},
+  {"name": "Sioux Falls Fantasy Addicts", "id": "RSO 5149", "platform": "rso", "playoff_start_week": {"2020": 14, "2023": 15}, "playoff_teams": 6, "third_place_game": false},
+  {"name": "Winner_take_all", "id": "RSO 6568", "platform": "rso", "playoff_start_week": {"2026": 15}, "playoff_teams": 6, "third_place_game": false}
 ]'''

@@ -228,6 +228,7 @@ class LiveLeagues(unittest.TestCase):
     def test_the_league_bot_knows_which_playoff_games_count(self):
         import worker_config
         rules = {lg['name']: lg for lg in league_config.leagues()}
+        self.assertEqual([lg['name'] for lg in worker_config.bot_leagues()][-3:], [lg['name'] for lg in league_config.leagues('rso')])
         for lg in worker_config.bot_leagues():
             for key in ('playoff_start_week', 'playoff_teams', 'third_place_game'):
                 self.assertEqual(lg[key], rules[lg['name']][key], f"{lg['name']}: {key}")
@@ -235,7 +236,7 @@ class LiveLeagues(unittest.TestCase):
     def test_a_league_without_playoff_rules_gets_the_sites_defaults(self):
         import worker_config
         new = {'name': 'New', 'id': '1', 'platform': 'sleeper', 'type': 'dynasty'}
-        with mock.patch.object(worker_config.league_config, 'leagues', return_value=[new]):
+        with mock.patch.object(worker_config.league_config, 'leagues', side_effect=lambda platform=None: [] if platform else [new]):
             self.assertEqual(worker_config.bot_leagues(), [{'name': 'New', 'id': '1', 'platform': 'sleeper',
                                                             'playoff_start_week': {}, 'playoff_teams': 6, 'third_place_game': True}])
 

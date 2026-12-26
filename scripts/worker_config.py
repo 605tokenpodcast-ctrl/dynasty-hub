@@ -31,11 +31,12 @@ def live_leagues():
 
 
 def bot_leagues():
-    """The league bot's list: where to read each league, and which of its playoff games count (consolation games never do)"""
+    """The league bot's list: where to read each league, and which of its playoff games count (consolation games never do).
+    The Reality Sports Online leagues are in it for the Gazette, which reads their scores from rso_history.json"""
     return [{
         "name": lg['name'], "id": lg['id'], "platform": lg['platform'], "playoff_start_week": lg.get('playoff_start_week', {}),
         "playoff_teams": lg.get('playoff_teams', 6), "third_place_game": lg.get('third_place_game', True),
-    } for lg in live_leagues()]
+    } for lg in live_leagues() + [lg for lg in league_config.leagues('rso') if not lg.get('end_season')]]
 
 
 def main():

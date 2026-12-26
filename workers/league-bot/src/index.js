@@ -11,7 +11,8 @@
 //                       from 5pm and Wednesday 9am and noon CT. A run that runs low on the free plan's 50 outbound
 //                       requests leaves the rest for the next slot. How each league stands is kept for
 //                       GET /gazette-status, which the "Gazette Check" GitHub workflow reads to open an issue when
-//                       one is missing.
+//                       one is missing. The Reality Sports Online (RSO) leagues only get the Gazette: they have no
+//                       live feed, so their scores come from rso_history.json in the repository.
 // Each chat message goes out about 30 seconds after the one before, so a busy run doesn't arrive
 // as one wall of text.
 //   - Thursday 6pm CT:  MATCHUP PREVIEWS with season averages and win odds
@@ -23,8 +24,9 @@
 // HTTP routes (CORS-enabled for the site):
 //   GET /gazette?league=<name>&season=<yyyy>  -> [{ week, text }] for the Season Review tab
 //   GET /gazette-status  -> how each league's Gazette stands this week (ok, week, note), for the Gazette Check workflow
-//   GET /gazette-brief?league=<name>[&week=<n>]  -> what an article is written from: the scores and awards, the writing
-//       instructions, this week's angle and the articles whose jokes are used up. Without a league, the leagues' names
+//   GET /gazette-brief?league=<name>[&week=<n>][&ref=<commit>]  -> what an article is written from: the scores and awards, the writing
+//       instructions, this week's angle and the articles whose jokes are used up. Without a league, the leagues' names.
+//       ref: the commit to read an RSO league's scores from (they can be on a branch still)
 //   GET /sync-status  -> whether the bot has a token for the site's data update, and how its last start went
 //   GET /run?job=alerts|recap|gazette|previews[&dry=1] with header X-Admin-Key: <ADMIN_KEY>  -> run a job by hand
 //       job=gazette&week=<n>[&league=<name>] writes a missed week's article (one that already exists is left alone).
@@ -65,7 +67,7 @@ export default {
       return new Response(JSON.stringify(status || { updated: null, leagues: {} }, null, 2), { headers: { ...cors, 'Cache-Control': 'no-store' } });
     }
     if (url.pathname === '/gazette-brief') {
-      const brief = await gazetteBrief(env, url.searchParams.get('league') || '', Number(url.searchParams.get('week')) || 0)
+      const brief = await gazetteBrief(env, url.searchParams.get('league') || '', Number(url.searchParams.get('week')) || 0, commit(url))
         .catch(e => (console.log(`gazette brief: ${e.stack || e}`), { error: String(e.message || e) }));
       return new Response(JSON.stringify(brief, null, 2), { status: brief.error ? 502 : 200, headers: { ...cors, 'Cache-Control': 'no-store' } });
     }
@@ -84,13 +86,28 @@ export default {
       const only = url.searchParams.get('league') || '';
       const rewrite = url.searchParams.get('rewrite') === '1';
       const takeOnly = url.searchParams.get('take') === '1';
-      const ref = (url.searchParams.get('ref') || '').match(/^[0-9a-f]{40}$/) ? url.searchParams.get('ref') : '';
-      const out = await runJob(job, env, url.searchParams.get('dry') === '1', { week, only, rewrite, takeOnly, ref });
+      const out = await runJob(job, env, url.searchParams.get('dry') === '1', { week, only, rewrite, takeOnly, ref: commit(url) });
       return new Response(JSON.stringify(out, null, 2), { headers: cors });
     }
     return new Response('Dynasty Hub league bot', { headers: { 'Content-Type': 'text/plain' } });
   },
 };
+
+// The commit in ?ref=, or '' for main
+function commit(url) {
+  const ref = url.searchParams.get('ref') || '';
+  return /^[0-9a-f]{40}$/.test(ref) ? ref : '';
+}
+const repoFile = (env, file, ref) => `https://raw.githubusercontent.com/${env.SYNC_REPO}/${ref || 'main'}/${file}`;
+
+// The leagues, an RSO league with the address of its scores
+function leagueList(env, ref) {
+  return JSON.parse(env.LEAGUES || '[]').map(lg => (lg.platform === 'rso' ? { ...lg, history: repoFile(env, 'rso_history.json', ref) } : lg));
+}
+
+// Sleeper's NFL week, on past the regular season: Sleeper starts counting again in the NFL's playoffs and preseason,
+// when no league has games
+const nflWeek = state => ({ regular: Number(state.week), post: 19 })[state.season_type] || 0;
 
 // Weekly jobs by Central time (Cron Triggers only know UTC). A weekly job takes the place of that
 // quarter hour's trade alerts, which keeps each run under the free plan's request limit.
@@ -132,9 +149,9 @@ async function runJob(job, env, dry, opts = {}) {
   memo = new Map();
   used = opts.spent || 0;
   lastPost = 0;
-  const leagues = JSON.parse(env.LEAGUES || '[]');
+  const leagues = leagueList(env, opts.ref);
   const state = await getJson(`${SLEEPER}/state/nfl`);
-  const season = Number(state.season);
+  const season = Number(state.season), week = nflWeek(state);
   const messages = [];
   const notes = [];
   const say = text => messages.push(text);
@@ -142,13 +159,14 @@ async function runJob(job, env, dry, opts = {}) {
   if (opts.slot && !GAZETTE_WRITES.includes(opts.slot)) opts = { ...opts, takeOnly: true };
   for (const lg of leagues) {
     if (opts.only && lg.name !== opts.only) continue;
+    if (lg.platform === 'rso' && job !== 'gazette') continue;
     try {
       if (job === 'alerts') await tradeAlerts(lg, state, env, say, dry);
-      if (job === 'recap') await weeklyRecap(lg, season, Number(state.week), env, say);
+      if (job === 'recap') await weeklyRecap(lg, season, week, env, say);
       if (job === 'gazette' && opts.week) {
-        notes.push(`${lg.name}: ${await backfillGazette(lg, leagues, season, Number(state.week), env, say, dry, opts)}`);
+        notes.push(`${lg.name}: ${await backfillGazette(lg, leagues, season, week, env, say, dry, opts)}`);
       } else if (job === 'gazette') {
-        const g = await weeklyGazette(lg, leagues, season, Number(state.week), env, say, dry, opts);
+        const g = await weeklyGazette(lg, leagues, season, week, env, say, dry, opts);
         notes.push(`${lg.name}: ${g.note}`);
         if (g.status) statuses[lg.name] = g.status;
       }
@@ -255,13 +273,17 @@ async function sleeperLabels(leagueId) {
 // Consolation games never count, so nobody gets an award for one, and after the final there is nothing left to count.
 const ROUNDS = ['Championship', 'Semifinal', 'Quarterfinal', 'First round']; // from the final back
 const scored = g => g.as > 0 || g.bs > 0;
-async function weekGames(lg, season, week) {
-  // playoff_start_week is keyed by the first season it applies to: the latest one so far wins
+// playoff_start_week is keyed by the first season it applies to: the latest one so far wins
+function playoffStart(lg, season) {
   const from = Object.keys(lg.playoff_start_week).map(Number).filter(y => y <= season).sort((a, b) => b - a)[0];
-  const round = week - (lg.playoff_start_week[from] ?? 15) + 1; // 1 is the first playoff week
-  const last = Math.ceil(Math.log2(lg.playoff_teams));
+  return lg.playoff_start_week[from] ?? 15;
+}
+const playoffRounds = lg => Math.ceil(Math.log2(lg.playoff_teams));
+async function weekGames(lg, season, week) {
+  const round = week - playoffStart(lg, season) + 1; // 1 is the first playoff week
+  const last = playoffRounds(lg);
   if (round > last) return [];
-  const { games, rounds } = await (lg.platform === 'fleaflicker' ? fleaWeek(lg, season, week, round) : sleeperWeek(lg, week, round));
+  const { games, rounds } = await (lg.platform === 'fleaflicker' ? fleaWeek(lg, season, week, round) : lg.platform === 'rso' ? rsoWeek(lg, season, week, round) : sleeperWeek(lg, week, round));
   if (round < 1) return games.map(g => ({ ...g, round: '' }));
   const counted = playoffGames(rounds, last, lg.third_place_game);
   // Better an error (it shows up in /gazette-status) than awards for the wrong games
@@ -320,6 +342,16 @@ async function fleaWeek(lg, season, week, round) {
   const weeks = [];
   for (let w = week - Math.max(round, 1) + 1; w <= week; w++) weeks.push(await board(w));
   return { games: weeks[weeks.length - 1], rounds: weeks.map(games => games.filter(g => g.bracket)) };
+}
+
+// An RSO league's games are rows in rso_history.json: season, "Week 15", number, team, score, team, score. A playoff week
+// has only bracket games there. A week that isn't copied yet has none
+async function rsoWeek(lg, season, week, round) {
+  const rows = ((await once(lg.history, () => getJson(lg.history)))[lg.name] || []).filter(r => r[0] === String(season) && /^Week \d+$/.test(r[1]));
+  const board = w => rows.filter(r => r[1] === `Week ${w}`).map(([, , , a, as, b, bs]) => ({
+    ids: [a, b], a, as: num(as), b, bs: num(bs), lost: num(as) === num(bs) ? null : num(as) > num(bs) ? b : a,
+  }));
+  return { games: board(week), rounds: Array.from({ length: Math.max(round, 0) }, (_, i) => board(week - round + 1 + i)) };
 }
 
 function siteJson(env, file) {
@@ -462,12 +494,12 @@ function weeklyAwards(games) {
   const sides = games.flatMap(g => [{ t: g.a, s: g.as, o: g.b, os: g.bs }, { t: g.b, s: g.bs, o: g.a, os: g.as }]).sort((x, y) => y.s - x.s);
   const margins = games.map(g => ({ w: g.as >= g.bs ? g.a : g.b, l: g.as >= g.bs ? g.b : g.a, ws: Math.max(g.as, g.bs), ls: Math.min(g.as, g.bs) }))
     .map(m => ({ ...m, m: m.ws - m.ls })).sort((x, y) => y.m - x.m);
-  const blowout = margins.find(m => m.ls >= ABANDONED_SCORE);
+  const blowout = margins.find(m => m.m > 0 && m.ls >= ABANDONED_SCORE), closest = margins[margins.length - 1];
   const awards = [
     `🥊 High Score Belt: ${sides[0].t} (${pts(sides[0].s)})`,
     `🚽 Toilet Bowl: ${sides[sides.length - 1].t} (${pts(sides[sides.length - 1].s)})`,
     blowout && `🚜 Biggest Blowout: ${blowout.w} over ${blowout.l}, ${pts(blowout.ws)}–${pts(blowout.ls)}`,
-    `😰 Nail-Biter: ${margins[margins.length - 1].w} over ${margins[margins.length - 1].l} by ${pts(margins[margins.length - 1].m)}`,
+    closest.m ? `😰 Nail-Biter: ${closest.w} over ${closest.l} by ${pts(closest.m)}` : `😰 Nail-Biter: ${closest.w} and ${closest.l} tied at ${pts(closest.ws)}`,
   ].filter(Boolean);
   if (sides[1].s < sides[1].os) awards.push(`🥷 Robbed: ${sides[1].t} scored ${pts(sides[1].s)} (2nd-most) and still lost`);
   // A win with one of the three lowest scores (with only two games, one of the two lowest)
@@ -489,8 +521,13 @@ const GAZETTE_REQUESTS = 10;
 const BACKFILL_REQUESTS = 9;
 // How far back a missed week still gets its article
 const BACKFILL_WEEKS = 3;
-// How long a league counts as done for the week: past Wednesday's last try, and over before the next Tuesday
-const MARK_TTL = 5 * 24 * 3600;
+// How long a league counts as done for the week, in seconds: until the next Tuesday at 11:00 UTC, 5 or 6am Central
+function markTtl(now = Date.now()) {
+  const next = new Date(now);
+  next.setUTCHours(11, 0, 0, 0);
+  while (next.getUTCDay() !== 2 || next - now < 3600e3) next.setUTCDate(next.getUTCDate() + 1);
+  return Math.round((next - now) / 1000);
+}
 // Returns { note, status }: the note is shown by /run, the status (ok, week, note) goes to /gazette-status.
 // status is left out when this run learned nothing new about the league (it keeps its last one).
 async function weeklyGazette(lg, leagues, season, stateWeek, env, say, dry, opts) {
@@ -502,16 +539,20 @@ async function weeklyGazette(lg, leagues, season, stateWeek, env, say, dry, opts
 async function currentGazette(lg, leagues, season, stateWeek, env, say, dry, opts) {
   // Marks a league as posted (or being written) for this week, so later slots and overlapping runs skip it.
   // Sleeper's week moves on some time on Tuesday, before or after a run, so a mark for one can be about the week before
-  // it. It is gone again before the next Tuesday (MARK_TTL); the finished week itself is marked for good (weekKey).
+  // it. It is gone again before the next Tuesday's runs (markTtl); the finished week itself is marked for good (weekKey).
   const postedKey = `gazette-done:${lg.name}:${season}:${stateWeek}`;
   if (!dry && await env.BOT_KV.get(postedKey)) return { note: 'already posted this week' };
   if (used + GAZETTE_REQUESTS > REQUEST_LIMIT) return { note: 'left for the next run (request limit)', status: { ok: false, note: 'waiting for room in a later run (request limit)' } };
   const { week, games, final } = await latestWeek(lg, season, stateWeek);
+  if (!games.length && await rsoBehind(lg, season, week)) {
+    const note = `week ${week}: no scores from Reality Sports Online yet`;
+    return { note, status: { ok: false, week, note } };
+  }
   if (!games.length) return { note: 'no games this week', status: { ok: true, week: null, note: 'no games, nothing due' } };
   if (!final) return { note: 'scores not final yet', status: { ok: false, week, note: `week ${week} scores not final (a game shows 0-0)` } };
   const weekKey = `gazette-posted:${lg.name}:${season}:w${week}`;
   if (!dry && await env.BOT_KV.get(weekKey) === 'posted') {
-    await env.BOT_KV.put(postedKey, 'posted', { expirationTtl: MARK_TTL });
+    await env.BOT_KV.put(postedKey, 'posted', { expirationTtl: markTtl() });
     return { note: `week ${week} already posted`, status: { ok: true, week, note: 'written' } };
   }
   const r = factsFor(week, games);
@@ -523,12 +564,18 @@ async function currentGazette(lg, leagues, season, stateWeek, env, say, dry, opt
   if (!dry) {
     if (failed) await env.BOT_KV.delete(postedKey);
     else {
-      await env.BOT_KV.put(postedKey, 'posted', { expirationTtl: MARK_TTL });
+      await env.BOT_KV.put(postedKey, 'posted', { expirationTtl: markTtl() });
       // Kept for good (a few keys a season) so a finished week is never posted twice, even in the offseason
       await env.BOT_KV.put(weekKey, 'posted');
     }
   }
   return { note: result, status: failed ? { ok: false, week, note: `week ${week}: ${result}` } : { ok: true, week, note: 'written' } };
+}
+
+// Whether an RSO league, with its season underway, has a week to play or played that isn't in the repository
+async function rsoBehind(lg, season, week) {
+  if (lg.platform !== 'rso' || week < 1 || !(await rsoWeek(lg, season, 1, 0)).games.length) return false;
+  return week <= playoffStart(lg, season) + playoffRounds(lg) - 1;
 }
 
 // ---------- gazette status (read by the Gazette Check workflow) ----------
@@ -599,7 +646,7 @@ const boardOf = r => r.scoreboard.join('|');
 async function repoArticle(env, league, season, r, ref) {
   if (!env.SYNC_REPO) return { missing: 'no repository to read articles from' };
   const file = `gazette/${season}-week-${r.week}.json`;
-  const issue = await once(file, () => getJson(`https://raw.githubusercontent.com/${env.SYNC_REPO}/${ref || 'main'}/${file}`)
+  const issue = await once(file, () => getJson(repoFile(env, file, ref))
     .catch(e => { if (!/HTTP 404$/.test(e.message)) console.log(`gazette file: ${e.message || e}`); return null; }));
   const article = ((issue || {}).articles || {})[league], text = String((article || {}).text || '').trim();
   if (!text) return { missing: 'no article in the repository yet (the bot writes it Tuesday from 5pm)' };
@@ -608,12 +655,13 @@ async function repoArticle(env, league, season, r, ref) {
 }
 
 // Everything an article is written from, for whoever writes it: see gazette/README.md
-async function gazetteBrief(env, league, onlyWeek) {
+async function gazetteBrief(env, league, onlyWeek, ref) {
   memo = new Map(); // scores from an earlier run in this worker could be old
-  const leagues = JSON.parse(env.LEAGUES || '[]'), lg = leagues.find(l => l.name === league);
+  const leagues = leagueList(env, ref), lg = leagues.find(l => l.name === league);
   if (!lg) return { leagues: leagues.map(l => l.name) };
   const state = await getJson(`${SLEEPER}/state/nfl`), season = Number(state.season);
-  const { week, games, final: allScored } = await latestWeek(lg, season, Number(state.week), onlyWeek);
+  const { week, games, final: allScored } = await latestWeek(lg, season, nflWeek(state), onlyWeek);
+  if (!games.length && await rsoBehind(lg, season, week)) return { league, season, week, final: false, written: false, noScores: true };
   if (!games.length) return { league, season, week: null, final: false, written: false }; // nothing due
   // The bot's own slots come after Monday night's game. A brief can be asked for on any day, and one player who has
   // played gives a game points, so here the week's NFL games must be over too

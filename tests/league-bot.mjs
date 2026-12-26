@@ -119,7 +119,7 @@ globalThis.fetch = async url => {
   if (u.host === 'claude') return json({});
   if (u.host === 'raw.githubusercontent.com') return u.pathname in repo ? json(repo[u.pathname]) : new Response('404: Not Found', { status: 404 });
   if (u.pathname === `/schedule/nfl/regular/${SEASON}`) return json([15, 16, 17].map(week => ({ week, away: 'GB', home: 'CHI', status: week <= (now.over ?? now.played) ? 'complete' : 'in_game' })));
-  if (u.pathname === '/v1/state/nfl') return json({ season: String(SEASON), week: now.state, season_type: 'regular' });
+  if (u.pathname === '/v1/state/nfl') return json({ season: String(SEASON), week: now.state, season_type: now.type || 'regular' });
   const [, id, what, week] = u.pathname.match(/^\/v1\/league\/(\d+)\/(\w+)(?:\/(\d+))?$/) || [];
   if (what) return json(SLEEPER[what](id === '3' ? 'Seven' : '', Number(week)));
   if (u.pathname === '/api/FetchLeagueScoreboard') {
@@ -288,10 +288,54 @@ check('from 5pm the bot writes what is missing', [await slot('2026-12-29T23:00:0
 check('and leaves Claude\'s alone', [await issue('Counts'), await issue('Skips'), await issue('Seven')], [[[16, 'From Claude', 'repository']], [[16, 'From Claude too', 'repository']], [[16, 'A story', 'bot']]]);
 check('Wednesday finds everything done', [await slot('2026-12-30T15:00:00Z'), await slot('2026-12-30T18:00:00Z'), await stands()], [0, 0, Array(4).fill('written')]);
 // A mark is gone before the next Tuesday, also when that run still sees the Sleeper week of the one before
-check('a mark for the week lasts until Sunday', [...kv.keys()].filter(k => k.startsWith('gazette-done:Counts')).map(k => [k, ttl.get(k)]), [16, 17].map(w => [`gazette-done:Counts:${SEASON}:${w}`, 5 * 24 * 3600]));
+const marks = [...kv.keys()].filter(k => k.startsWith('gazette-done:Counts')), ends = marks.map(k => new Date(Date.now() + ttl.get(k) * 1000 + 5000));
+check('a mark for the week lasts until early on the next Tuesday', [marks, ...ends.map(d => [d.getUTCDay(), d.getUTCHours(), d - Date.now() <= 8 * 24 * 3600e3])], [[16, 17].map(w => `gazette-done:Counts:${SEASON}:${w}`), [2, 11, true], [2, 11, true]]);
 delete env.ANTHROPIC_API_KEY;
 kv = new Map();
 check('without an API key the bot takes over Claude\'s articles all the same', [await slot('2026-12-29T23:00:00Z'), await stands()], [0, ['written', 'written', 'week 16: no ANTHROPIC_API_KEY secret', 'week 16: no ANTHROPIC_API_KEY secret']]);
+repo = {};
+kv = new Map();
+
+// --- An RSO league has no live feed: its scores are in the repository, as far as they are copied ---
+const RSO = { name: 'Rso', id: 'RSO 9', platform: 'rso', playoff_start_week: { 2015: 15 }, playoff_teams: 6, third_place_game: false };
+const rows = (...weeks) => weeks.flatMap(w => GAMES[w].filter(g => w < 15 || !/[GH]|EF|FE/.test(g[0] + g[3])).map(([a, as, bs, b], i) => [String(SEASON), `Week ${w}`, String(i + 1), a, as.toFixed(2), b, bs.toFixed(2)]));
+const history = (...games) => ({ Rso: [['--- LEAGUE PROFILE ---', '', '', '', '', '', ''], [String(SEASON), 'A', '9-5', '1500.00', 'Made Playoffs', '', ''], ...games, ['2025', 'Week 16', '1', 'Old', '1.00', 'Older', '2.00']] });
+const HISTORY = '/o/r/main/rso_history.json';
+env.LEAGUES = JSON.stringify([LEAGUES[0], RSO]);
+env.ANTHROPIC_API_KEY = 'a';
+const rsoBrief = (query = '') => visit(`/gazette-brief?league=Rso${query}`);
+at(16, 17);
+repo = { [HISTORY]: history(...rows(1 + 12, 14, 15)) };
+check('without Week 1 in the file no season is underway', (await rsoBrief()).week, null);
+const FIRST = [String(SEASON), 'Week 1', '1', 'A', '100.00', 'B', '90.00'];
+repo = { [HISTORY]: history(FIRST, ...rows(13, 14, 15)), [HISTORY.replace('main', SHA)]: history(FIRST, ...rows(13, 14, 15, 16)) };
+check('a week that is not copied yet', await rsoBrief(), { league: 'Rso', season: SEASON, week: 16, final: false, written: false, noScores: true });
+check('the commit to read the scores from', [(await rsoBrief(`&ref=${SHA}`)).board, (await rsoBrief(`&ref=${SHA}`)).final], [BOARD, true]);
+check('an earlier week', (await rsoBrief('&week=15')).board, 'Quarterfinal: C 106.00 – 88.00 F|Quarterfinal: D 103.00 – 94.00 E');
+check('the bot waits for the scores', [await slot('2026-12-29T23:00:00Z'), await stands()], [1, ['written', 'week 16: no scores from Reality Sports Online yet']]);
+check('and takes an article over with the scores of the same commit', [await visit(`/run?job=gazette&take=1&ref=${SHA}`).then(r => r.notes[1]), await stands()], ['Rso: week 16: no article in the repository yet (the bot writes it Tuesday from 5pm)', ['written', NOT_YET]]);
+repo[FILE.replace('main', SHA)] = { season: SEASON, week: 16, articles: { Rso: { board: BOARD, text: 'From Claude' } } };
+await visit(`/run?job=gazette&take=1&ref=${SHA}`);
+check('here it is', [await issue('Rso'), await stands()], [[[16, 'From Claude', 'repository']], ['written', 'written']]);
+at(17, 18);
+repo[HISTORY] = history(FIRST, ...rows(13, 14, 15, 16, 17));
+check('only the final counts in its last week', (await rsoBrief()).board, 'Championship: B 115.00 – 114.00 A');
+at(18, 19);
+check('and nothing after it', (await rsoBrief()).week, null);
+asked = [];
+for (const job of ['recap', 'previews', 'alerts']) await visit(`/run?job=${job}&league=Rso&dry=1`);
+check('no recap, previews or trade alerts for it', asked, Array(3).fill('/v1/state/nfl'));
+// A tie in the playoffs: nobody won it, so nobody is out yet as far as the scores tell
+repo = { [HISTORY]: history(FIRST, [String(SEASON), 'Week 15', '1', 'C', '93.00', 'F', '93.00'], [String(SEASON), 'Week 15', '2', 'D', '94.00', 'E', '67.00'], [String(SEASON), 'Week 16', '1', 'A', '117.00', 'D', '102.00'], [String(SEASON), 'Week 16', '2', 'B', '113.00', 'F', '107.00']) };
+at(16, 17);
+check('a tie is called one', (await rsoBrief('&week=15')).prompt.includes('Nail-Biter: C and F tied at 93.00'), true);
+check('and either team can play on', (await rsoBrief()).board, 'Semifinal: A 117.00 – 102.00 D|Semifinal: B 113.00 – 107.00 F');
+// In the NFL's playoffs and preseason Sleeper's week starts again at 1
+at(17, 1, { type: 'post' });
+kv = new Map();
+check('no Week 1 article in January', [await slot('2027-01-19T23:00:00Z'), await stands()], [0, ['no games, nothing due', 'no games, nothing due']]);
+at(17, 1, { type: 'pre' });
+check('or in August', [await slot('2027-08-17T22:00:00Z'), await stands()], [0, ['no games, nothing due', 'no games, nothing due']]);
 repo = {};
 kv = new Map();
 

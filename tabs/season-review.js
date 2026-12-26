@@ -286,7 +286,7 @@ async function loadGazette(league, season) {
     const box = document.getElementById('review-gazette');
     if (!box || !LEAGUE_BOT_ENDPOINT) return;
     const issues = (await fetchGazette(league, season)).filter(a => a && a.text).sort((a, b) => b.week - a.week)
-        .map(a => ({ ...a, ...gazetteParts(a), copy: sleeperCopyButton(sleeperGazetteText(league, season, a), 'Copy for Sleeper') }));
+        .map(a => ({ ...a, ...gazetteParts(a), copy: sleeperCopyButton(sleeperGazetteText(league, season, a), isHistoryOnly(league) ? 'Copy the article' : 'Copy for Sleeper') }));
     if (!issues.length) return;
     const body = a => `<div class="max-w-prose space-y-3 leading-relaxed text-slate-300">${gazetteHtml(a.body)}</div><p class="hide-on-broadcast mt-4">${a.copy}</p>`;
     const [newest, ...older] = issues;

@@ -5,11 +5,12 @@
   python3 scripts/gazette.py brief "Roundhouse"      the instructions, the scores and the jokes that are used up
   python3 scripts/gazette.py save "Roundhouse" a.md  puts the article in gazette/<season>-week-<week>.json
 
-Add --week 15 for an earlier week. The steps around it are in gazette/README.md.
+Add --week 15 for an earlier week. The Reality Sports Online scores are read from the last commit you pushed. The steps around it are in gazette/README.md.
 """
 import argparse
 import json
 import re
+import subprocess
 import sys
 import tempfile
 import urllib.parse
@@ -22,8 +23,14 @@ FOLDER = Path(__file__).resolve().parent.parent / 'gazette'
 BRIEFS = Path(tempfile.gettempdir()) / 'gazette-briefs'
 
 
+def pushed():
+    """The branch's last commit on GitHub, or '' (the bot then reads main)"""
+    out = subprocess.run(['git', 'rev-parse', '@{upstream}'], cwd=FOLDER.parent, capture_output=True, text=True)
+    return out.stdout.strip() if out.returncode == 0 else ''
+
+
 def fetch(league='', week=0):
-    query = {k: v for k, v in (('league', league), ('week', week)) if v}
+    query = {k: v for k, v in (('league', league), ('week', week), ('ref', league and pushed())) if v}
     request = urllib.request.Request(f'{BOT}/gazette-brief?{urllib.parse.urlencode(query)}', headers={'User-Agent': 'dynasty-hub gazette'})
     with urllib.request.urlopen(request, timeout=60) as response:
         return json.load(response)
@@ -55,8 +62,8 @@ def problems(brief, text):
         out.append(f'{words} words, the Gazette runs to about 250')
     if not re.match(r'(#+ |\*\*)', text):
         out.append('no bold headline on the first line')
-    given = set(re.findall(r'\d+\.\d+', brief['prompt']))
-    other = [n for n in re.findall(r'\d+\.\d+', text) if n not in given]
+    given = {float(n) for n in re.findall(r'\d+\.\d+', brief['prompt'])}
+    other = [n for n in re.findall(r'\d+\.\d+', text) if float(n) not in given]
     if other:
         out.append(f"numbers that aren't in the brief: {', '.join(other)}")
     return out
@@ -79,6 +86,8 @@ def main():
             b = fetch(name, args.week)
             if b['week'] is None:
                 print(f'{name}: nothing due')
+            elif b.get('noScores'):
+                print(f"{name}: week {b['week']} isn't copied from Reality Sports Online yet")
             elif not b['final']:
                 print(f"{name}: week {b['week']} not final" + (f", {len(b['toPlay'])} NFL games to go" if b['toPlay'] else '')
                       + (f", still 0-0: {'; '.join(b['noPoints'])}" if b['noPoints'] else ''))

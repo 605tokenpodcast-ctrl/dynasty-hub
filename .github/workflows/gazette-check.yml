@@ -1,8 +1,8 @@
 name: Gazette Check
 
 # Opens a GitHub issue when a league gets no Dynasty Gazette for the week, so you hear about it even
-# with GroupMe posting off. The league bot retries a missing article Tuesday 10:30-11:15am, 1pm and 5pm
-# and Wednesday 9am and noon (Central); this check runs after the last try and reads the bot's
+# with GroupMe posting off. Claude's articles come in on Tuesday morning (gazette/), and the league bot writes a
+# missing one Tuesday from 5pm and Wednesday 9am and noon (Central); this check runs after the last try and reads the bot's
 # /gazette-status page. GitHub notifies you of the new issue (email and the GitHub app).
 # The issue gets a comment while a problem lasts and is closed by the next check that finds every
 # league OK. "Run workflow" checks right away.

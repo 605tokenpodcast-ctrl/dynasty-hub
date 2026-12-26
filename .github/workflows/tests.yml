@@ -4,6 +4,7 @@ name: Tests
 
 on:
   pull_request:
+    paths-ignore: ['gazette/*.json']
   push:
     branches: [main]
     paths-ignore:
@@ -15,6 +16,7 @@ on:
       - 'fleaflicker_drafts.json'
       - 'pick_inferences.json'
       - 'styles.css'
+      - 'gazette/*.json'
 
 jobs:
   sync-scripts:

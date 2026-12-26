@@ -1,4 +1,4 @@
-// Playoff field and bracket math (no browser needed): playoffField and retraceBracket in utils.js.
+// Playoff field and bracket math (no browser needed): playoffField and retraceBracket in utils.js, and what the pages say after a tie.
 // tests/smoke.mjs checks the same functions against every finished season's saved champion.
 // Run with: npm run test:playoffs   (also part of npm run test:page)
 import { readFileSync } from 'node:fs';
@@ -7,8 +7,9 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const ctx = vm.createContext({});
-for (const f of ['config.js', 'utils.js']) vm.runInContext(readFileSync(join(ROOT, f), 'utf8'), ctx, { filename: f });
+const ctx = vm.createContext({ document: { addEventListener() {} } }); // all that ui.js asks for while it loads
+const scripts = [...readFileSync(join(ROOT, 'index.html'), 'utf8').matchAll(/<script src="([^"?]+)/g)].map(m => m[1]);
+for (const f of scripts.filter(f => f !== 'app.js')) vm.runInContext(readFileSync(join(ROOT, f), 'utf8'), ctx, { filename: f });
 const { playoffField, retraceBracket } = ctx;
 const failures = [];
 const check = (name, got, want) => {
@@ -47,6 +48,21 @@ const half = retraceBracket(six, played.filter(g => g.weekNum < 16), true);
 check('still alive after one round', half.alive, ['A', 'B', 'C', 'E']);
 check('nothing played yet', retraceBracket(six, [], true), { rounds: [], alive: six, third: null });
 check('a tie goes to the better seed', retraceBracket(['A', 'B'], [game(17, 'B', 100, 100, 'A')], true).alive, ['A']);
+// C and F tie in the quarterfinals, and the league says F moved on (playoff_ties in leagues.json)
+const tied = played.filter(g => g.weekNum < 16).map(g => g.t2 === 'F' ? { ...g, s2: g.s1 } : g).concat(game(16, 'F', 90, 80, 'A'), game(16, 'B', 110, 90, 'E'));
+const ruled = retraceBracket(six, tied, false, [{ week: 15, owner: 'F' }]);
+check('the league can say who moved on after a tie', ruled.rounds.map(r => [r.name, r.games.length, r.out]), [['Quarterfinal', 2, ['C', 'D']], ['Semifinal', 2, ['A', 'E']]]);
+check('a ruling for another week changes nothing', retraceBracket(six, tied, false, [{ week: 16, owner: 'F' }]).rounds[0].out, ['F', 'D']);
+
+// --- The real one: Commish (JayLeno) and Kyler's Killstreak (KillerCards) tied 93-93 in Winner_take_all, Week 15 of 2026 ---
+const saved = f => JSON.parse(readFileSync(join(ROOT, f), 'utf8'));
+ctx.loadLeagueConfig(saved('leagues.json'));
+ctx.globalMasterData = { Winner_take_all: saved('rso_history.json').Winner_take_all };
+const real = ctx.buildHubData().seasons['Winner_take_all||2026'], tie = real.playoffGames.find(g => g.s1 === g.s2);
+check('JayLeno moved on, KillerCards is out', real.bracket.rounds[0].out, ['KillerCards', 'Burntcooks']);
+check('the matchup says so too', ctx.tieText({ g: { ...tie, week: tie.weekNum }, sides: [{ owner: tie.t1 }, { owner: tie.t2 }] }), 'A tie. JayLeno moved on');
+vm.runInContext('matchupGames = []', ctx); // no games to come
+check('Season Review has the team that moved on on top', /(JayLeno|KillerCards)/.exec(ctx.reviewPlayoffsHtml(real))[1], 'JayLeno');
 
 if (failures.length) { console.error('playoff bracket math FAILED:\n - ' + failures.join('\n - ')); process.exit(1); }
 console.log('playoff bracket math passed');

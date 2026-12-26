@@ -58,14 +58,26 @@ def parse(text):
     return seasons
 
 
-def winner(game, what):
+def tie_winners(league, season, owners):
+    """Week -> the teams that moved on after a tie, from playoff_ties in leagues.json (RSO doesn't go by the better seed)"""
+    out = {}
+    for tie in league.get('playoff_ties', []):
+        if tie['season'] == season['season']:
+            out.setdefault(tie['week'], set()).update(t for t in season['teams'] if owners.get(t) == tie['moved_on'])
+    return out
+
+
+def winner(game, what, ties):
     week, a, pa, b, pb = game
-    if pa == pb:
-        raise ValueError(f"tie in the {what} (week {week}): {a} {pa:g}, {b} {pb:g}")
-    return a if pa > pb else b
+    if pa != pb:
+        return a if pa > pb else b
+    moved_on = ties.get(week, set()) & {a, b}
+    if len(moved_on) != 1:
+        raise ValueError(f"tie in the {what} (week {week}): {a} {pa:g}, {b} {pb:g}. Add who moved on to playoff_ties in leagues.json")
+    return moved_on.pop()
 
 
-def finishes(season, start, spots):
+def finishes(season, start, spots, ties):
     """Playoff finish of every team, from the playoff games themselves: RSO's last spots don't always go to the
     next team in the standings, so records alone can't tell who made it."""
     rounds = {}
@@ -74,18 +86,20 @@ def finishes(season, start, spots):
             rounds.setdefault(g[0] - start, []).append(g)
     if not rounds:
         return dict.fromkeys(season['teams'], 'Regular Season')
+    for g in rounds[0]:
+        winner(g, 'quarter-finals', ties)   # only to stop at a tie nobody has decided
     field = [t for games in rounds.values() for g in games for t in (g[1], g[3])]
     if 1 not in rounds:   # only the first round so far: the teams sitting it out are the best of the rest
         field += [t for t, _, _ in season['standings'] if t not in field][:spots - len(field)]
     out = {t: 'Made Playoffs' if t in field else 'Missed Playoffs' for t in season['teams']}
     if 2 in rounds:
-        finalists = {winner(g, 'semi-finals') for g in rounds[1]}
+        finalists = {winner(g, 'semi-finals', ties) for g in rounds[1]}
         third, title = sorted(rounds[2], key=lambda g: {g[1], g[3]} == finalists)
         if {title[1], title[3]} != finalists:
             raise ValueError(f"no game between the semi-final winners in playoff week {title[0]}")
         for game, what, places in ((title, 'title game', ('🏆 League Champion', '🥈 Runner-Up')),
                                    (third, '3rd-place game', ('🥉 3rd Place', '4th Place'))):
-            won = winner(game, what)
+            won = winner(game, what, ties)
             out[won], out[game[3] if won == game[1] else game[1]] = places
     return out
 
@@ -152,7 +166,7 @@ def league_rows(league, seasons, owners):
             totals = season_totals(season, start)
             check_season(season, start, totals)
             labels = team_labels(season, owners, aliases)
-            finish = finishes(season, start, league['playoff_teams'])
+            finish = finishes(season, start, league['playoff_teams'], tie_winners(league, season, owners))
         except ValueError as e:
             raise ValueError(f"{league['name']} {year}: {e}") from None
         for team, record, _ in season['standings']:

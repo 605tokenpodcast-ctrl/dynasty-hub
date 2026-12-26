@@ -110,9 +110,10 @@ function reviewPlayoffsHtml(st) {
             <span class="w-3 shrink-0 text-right font-normal tabular-nums text-slate-400">${seed(o)}</span>
             <span class="min-w-0 flex-1 break-words">${escHtml(o)}</span><span class="tabular-nums">${value}</span>
         </span>`;
-    // The winner on top; a tie goes to the better seed. Not played yet: the better seed on top, with the odds
+    // The team that moved on is on top. Not played yet: the better seed on top, with the odds
     const game = (g, open) => {
-        const first = open || g.s1 === g.s2 ? seed(g.t1) < seed(g.t2) : g.s1 > g.s2, [x, y] = first ? [g.t1, g.t2] : [g.t2, g.t1];
+        const round = b.rounds.find(r => r.games.includes(g)); // none for the 3rd place game
+        const first = open || (g.s1 === g.s2 && !round) ? seed(g.t1) < seed(g.t2) : round ? round.out.includes(g.t2) : g.s1 > g.s2, [x, y] = first ? [g.t1, g.t2] : [g.t2, g.t1];
         if (!open) return gameLink(league, season, g.weekNum, x, team(x, (first ? g.s1 : g.s2).toFixed(2), true) + team(y, (first ? g.s2 : g.s1).toFixed(2), false), { cls: 'well card-link block w-full space-y-1.5 p-3 text-left' });
         const p = winOdds(league, String(season), x, y).p;
         return `<div class="well space-y-1.5 p-3">${team(x, pct(p), p >= 0.5)}${team(y, pct(1 - p), p < 0.5)}</div>`;

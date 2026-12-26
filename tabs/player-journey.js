@@ -232,7 +232,7 @@ function journeyPlayerHtml(e) {
             <div>
                 <h3 class="card-title">Now with</h3>
                 <div class="mt-3 grid grid-cols-2 gap-2 md:grid-cols-4">${leagues.filter(l => l.now).map(l => `
-                    <div class="well min-w-0 px-3 py-2 text-sm"><p class="break-words">${managerLink(l.now.owner)}</p><p class="note">${escHtml(l.league)}${playerValueByName(e.name, l.league) ? `<br>worth ${playerValueByName(e.name, l.league).toLocaleString()}` : ''}</p></div>`).join('')}</div>
+                    <div class="well min-w-0 px-3 py-2 text-sm"><p class="name-line break-words">${managerLink(l.now.owner)}</p><p class="note">${escHtml(l.league)}${playerValueByName(e.name, l.league) ? `<br>worth ${playerValueByName(e.name, l.league).toLocaleString()}` : ''}</p></div>`).join('')}</div>
             </div>` : ''}
             ${free.length ? `<p class="note">${e.rostered.length ? `Not on a team in ${escHtml(new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(free))}.` : 'Not on a team in any league now.'}</p>` : ''}
         </section>

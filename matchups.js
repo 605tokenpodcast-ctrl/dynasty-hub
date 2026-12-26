@@ -564,7 +564,7 @@ function matchupRowHtml(m, s, other) {
         : s.odds === undefined ? '<span class="text-slate-400">–</span>' : `<span class="font-semibold tabular-nums ${s.odds < 0.5 ? 'text-slate-400' : 'text-white'}">${pct(s.odds)}</span>${meter(s.odds, s.odds < 0.5 ? '!bg-slate-500' : '')}`;
     return `
         <div class="min-w-0">
-            <p class="relative z-10 break-words leading-snug">${managerLink(s.owner, { cls: `name-link ${final && behind ? 'text-slate-400' : ''}` })}</p>
+            <p class="name-line relative z-10 break-words leading-snug">${managerLink(s.owner, { cls: `name-link ${final && behind ? 'text-slate-400' : ''}` })}</p>
             <p data-live class="note">${line}</p>
         </div>
         <span data-live class="text-right tabular-nums ${started && !behind ? 'text-white' : 'text-slate-400'} ${started ? 'font-display text-2xl font-bold leading-none' : ''}">${started ? s.score.toFixed(2) : '–'}</span>

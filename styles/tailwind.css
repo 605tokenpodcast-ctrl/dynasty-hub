@@ -207,8 +207,9 @@ summary::-webkit-details-marker { display: none; }
     .dt .chev:last-child { @apply w-10 pl-0 pr-2 text-right; } /* the arrow itself lines up with the edge of the text */
     .dt .chev button { @apply inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:text-white; }
     .dt tr.opened .chev svg { transform: rotate(180deg); }
-    /* A name that ends its line has the sign in the space between two columns, so no table (or row on Managers) gets wider */
-    .dt td > :is([data-open='manager'], [data-open='team']):is(:last-child, :has(+ .block)) > .you, summary h2 > [data-open] > .you { margin-right: -1em; } /* as wide as the sign */
+    /* A name that ends its line has the sign in the space after it, so nothing gets wider: in a table, and where a line in a
+       tight box is nothing but a name (.name-line) */
+    .dt td > :is([data-open='manager'], [data-open='team']):is(:last-child, :has(+ .block)) > .you, .name-line > [data-open] > .you { margin-right: -1em; } /* as wide as the sign */
     /* The row about you. Not when a column that a phone leaves out names you */
     .dt tr[data-row]:has(> td:not([class~='hidden']) .you) > td { @apply bg-raised/40; }
     .dt tr.detail > td { @apply bg-raised/40 px-4 pb-4 pt-1; }

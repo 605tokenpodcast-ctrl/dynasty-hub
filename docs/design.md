@@ -53,7 +53,7 @@ and write class names out in full: Tailwind only finds whole names (`'text-' + c
 | For | Use |
 | --- | --- |
 | A manager's name | `managerLink(owner)`: opens their details |
-| Your own name | Nothing to do: these functions put a small sign after the name picked on Home (`myName()`, `setMyName(owner)`), and the row of a `dataTable` about them stands out |
+| Your own name | Nothing to do: these functions put a small sign after the name picked on Home (`myName()`, `setMyName(owner)`), and the row of a `dataTable` about them stands out. Where a line in a tight box is nothing but a name, give that line the class `name-line`, so the sign hangs into the space after the name instead of falling to the next line |
 | A league, one team's season, one game, one trade | `leagueLink`, `teamLink`, `gameLink`, `tradeLink`: the same panel |
 | A player, a league's season, two managers | `playerLink`, `seasonLink`, `rivalryLink`: the page about them |
 | A name that may or may not be a manager | `nameHtml(name)`, and `entryName(entry)` in awards and records, where it can be a player too |

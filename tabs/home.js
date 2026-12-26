@@ -41,7 +41,7 @@ function renderHome() {
                 <h2 class="section-title">Leagues</h2>
                 <p class="section-sub">Pick a league for its standings, champions and records.${seasons.some(st => inPlayoffs(st) && homeGames(st).length) ? ' Percentages are the odds of winning this week.' : ''}</p>
             </div>
-            <div id="dashboard-leagues-grid" class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">${seasons.map(homeLeagueHtml).join('')}</div>
+            <div id="home-leagues" class="space-y-4"></div>
         </section>
         ${offseason ? '' : `
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -61,7 +61,7 @@ function renderHome() {
                     <span><span class="card-title block">${title}</span><span class="note mt-0.5 block">${text}</span></span>
                 </a>`).join('')}</div>
         </section>`;
-    renderHomeTeams();
+    renderHomeYou();
     if (!offseason) setTimeout(renderHomeTrades, 60); // grading takes a moment, and it's further down the page
 }
 
@@ -88,10 +88,16 @@ function homeHeadHtml(seasons) {
 }
 
 // --- Your teams: for whoever this device belongs to. The chat asks the same thing, so picking a name once is enough ---
-function renderHomeTeams() {
-    const box = document.getElementById('home-you'), managers = searchIndex().managers;
-    const names = Object.keys(managers).filter(o => managers[o].now.size).sort((a, b) => a.localeCompare(b));
-    const saved = chatStore('chatWho'), me = names.includes(saved) ? saved : '';
+// Everything on Home that depends on the name
+function renderHomeYou() {
+    const managers = searchIndex().managers, names = Object.keys(managers).filter(o => managers[o].now.size).sort((a, b) => a.localeCompare(b));
+    const me = names.includes(myName()) ? myName() : '';
+    renderHomeTeams(names, me);
+    document.getElementById('home-leagues').innerHTML = homeLeaguesHtml(homeSeasons(), me);
+}
+
+function renderHomeTeams(names, me) {
+    const box = document.getElementById('home-you');
     const pick = `<label class="field w-full sm:w-56"><span>You are</span><select id="home-who" onchange="pickHomeManager(this.value)" class="control">
         <option value="">Pick your name</option>${names.map(o => `<option value="${escHtml(o)}"${o === me ? ' selected' : ''}>${escHtml(o)}</option>`).join('')}</select></label>`;
     const rows = me ? homeSeasons().filter(st => st.teams[me]).map(st => ({ st, t: st.teams[me], next: homeNextGame(st, me) })) : [];
@@ -100,7 +106,7 @@ function renderHomeTeams() {
         <div class="section-head">
             <div>
                 <h2 class="section-title">Your teams</h2>
-                <p class="section-sub">${me ? 'Pick a league to see your season week by week.' : 'Pick your name to see where your teams stand every time you open the site.'}</p>
+                <p class="section-sub">${me ? `Pick a league to see your season week by week. Your name has this sign on every page: ${YOU_SIGN}` : 'Pick your name to see where your teams stand every time you open the site.'}</p>
             </div>
             ${pick}
         </div>
@@ -123,10 +129,10 @@ function renderHomeTeams() {
 }
 
 function pickHomeManager(owner) {
-    chatStore('chatWho', owner);
+    setMyName(owner);
     const chat = document.getElementById('chat-who');
     if (owner) pickOption('chat-who', owner); else chat.value = '';
-    renderHomeTeams();
+    renderHomeYou();
     document.getElementById('home-who').focus({ preventScroll: true });
 }
 
@@ -138,6 +144,14 @@ function homeNextGame(st, owner) {
 }
 
 // --- Leagues at a glance ---
+// me: the picked name, or ''. Their leagues come first, and the others fold away below them
+function homeLeaguesHtml(seasons, me) {
+    const grid = (list, id = '') => `<div${id} class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">${list.map(homeLeagueHtml).join('')}</div>`;
+    const mine = seasons.filter(st => !me || st.teams[me]), others = seasons.filter(st => !mine.includes(st));
+    return grid(mine, ' id="dashboard-leagues-grid"') + (others.length ? `
+        <details id="home-other-leagues" class="fold"><summary>Other leagues</summary><div class="mt-3">${grid(others)}</div></details>` : '');
+}
+
 function homeLeagueHtml(st) {
     const { league } = st, playoffs = inPlayoffs(st), games = st.complete ? [] : homeGames(st);
     const last = Object.values(buildHubData().seasons).filter(x => x.league === league && x.champ).sort((a, b) => b.season - a.season)[0];

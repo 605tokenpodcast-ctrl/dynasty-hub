@@ -124,6 +124,11 @@ summary::-webkit-details-marker { display: none; }
         .link, .name-link { @apply -my-1 py-1; }
     }
 
+    /* The sign after your own name (YOU_SIGN in ui.js) */
+    .you { @apply whitespace-nowrap text-accent; }
+    .you::before { content: '\2060'; } /* an invisible character that keeps the sign on the line of the name */
+    .you > .icon { @apply ml-[0.15em] inline-block align-[-0.08em]; width: min(0.85em, 1rem); height: min(0.85em, 1rem); stroke-width: 2.5; }
+
     /* One choice out of a few, side by side: buttons with aria-pressed */
     .seg { @apply inline-flex max-w-full gap-1 overflow-x-auto rounded-lg border border-field bg-well p-1; }
     .seg > button { @apply h-9 flex-1 whitespace-nowrap rounded-md px-3 text-sm font-semibold text-slate-300 transition-colors hover:text-white sm:h-[1.875rem]; }
@@ -202,6 +207,10 @@ summary::-webkit-details-marker { display: none; }
     .dt .chev:last-child { @apply w-10 pl-0 pr-2 text-right; } /* the arrow itself lines up with the edge of the text */
     .dt .chev button { @apply inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:text-white; }
     .dt tr.opened .chev svg { transform: rotate(180deg); }
+    /* A name that ends its line has the sign in the space between two columns, so no table (or row on Managers) gets wider */
+    .dt td > :is([data-open='manager'], [data-open='team']):is(:last-child, :has(+ .block)) > .you, summary h2 > [data-open] > .you { margin-right: -1em; } /* as wide as the sign */
+    /* The row about you. Not when a column that a phone leaves out names you */
+    .dt tr[data-row]:has(> td:not([class~='hidden']) .you) > td { @apply bg-raised/40; }
     .dt tr.detail > td { @apply bg-raised/40 px-4 pb-4 pt-1; }
     @media (max-width: 379px) {
         .dt tr:not(.detail) > * { @apply px-1.5 first:pl-2.5 last:pr-2.5; }
@@ -236,6 +245,14 @@ summary::-webkit-details-marker { display: none; }
 @media (min-width: 1280px) {
     #main-nav { @apply inset-y-0 left-0 w-60 border-r; }
     #page { padding-left: 15rem; }
+}
+/* The header on a phone with a Share button: the buttons move together, so that the site's name still fits */
+@media (max-width: 639px) {
+    header:has(#share-link-btn:not([hidden])) > div { @apply gap-0; }
+    #share-link-btn { @apply -mr-2.5; }
+}
+@media (max-width: 379px) {
+    header:has(#share-link-btn:not([hidden])) #show-notes-btn .icon { display: none; }
 }
 #phone-bar { height: calc(3.75rem + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); }
 @media (max-width: 639px) {

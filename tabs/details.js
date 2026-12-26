@@ -182,6 +182,14 @@ function openGame(league, season, week, owner) {
 }
 
 // --- One trade, with both grades ---
+// The trade as text, for a message: the day, what each side got, and who is ahead
+function tradeText(idx) {
+    const t = buildHubData().trades[idx];
+    return [`Trade in ${t.league}, ${shortDate(t.date)}`,
+        ...t.sides.map(sd => `${sd.owner} got ${nameList(sd.items.map(x => shortTradeItem(x.label))) || 'nothing'}`),
+        tradeVerdict(hubTradeGrades(t))].join('\n');
+}
+
 function openTrade(idx) {
     const t = buildHubData().trades[idx];
     if (!t) return;
@@ -194,6 +202,10 @@ function openTrade(idx) {
             <div class="space-y-3">
                 ${formatTradeBreakdown(t.row[4], h ? h.g.sides.map(sd => sd.letter) : [])}
                 <p class="text-sm font-medium text-slate-100">${escHtml(tradeVerdict(grades))}</p>
+                <div class="hide-on-broadcast flex gap-2">
+                    <button type="button" onclick="copyText(this, tradeText(Number(this.dataset.idx)))" data-idx="${escHtml(idx)}" class="btn btn-sm">${icon('copy')}<span>Copy</span></button>
+                    ${shareButton('shareText(tradeText(Number(this.dataset.idx)))', { data: `data-idx="${escHtml(idx)}"` })}
+                </div>
             </div>
             ${tradeGradeCell(t.row, t.league, t.ts)}
             ${panelLinks(pair ? { idx: pair.idx, a: pair.a, b: pair.b } : {}, [

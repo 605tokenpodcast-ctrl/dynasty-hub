@@ -184,7 +184,10 @@ function powerLeagueHtml({ league, season, now }, alone) {
                     <h2 class="card-title">${leagueLink(league)}</h2>
                     <p class="note mt-0.5">${over ? 'Final, after' : 'After'} Week ${now.week} of ${escHtml(season)}</p>
                 </div>
-                <button type="button" onclick="copyWeeklyPower(this)" data-league="${escHtml(league)}" class="btn btn-quiet btn-sm hide-on-broadcast -mr-2 shrink-0">${icon('copy')}<span>Copy</span></button>
+                <div class="hide-on-broadcast -mr-2 flex shrink-0">
+                    <button type="button" onclick="copyText(this, weeklyPowerText(this.dataset.league))" data-league="${escHtml(league)}" class="btn btn-quiet btn-sm">${icon('copy')}<span>Copy</span></button>
+                    ${shareButton('shareText(weeklyPowerText(this.dataset.league))', { label: '', data: `data-league="${escHtml(league)}"`, cls: 'btn btn-quiet btn-sm' })}
+                </div>
             </div>
             ${dataTable({
                 id: `power-${league}`, rank: true, rows: now.rows, cols, sorted: cols.length - 1,
@@ -239,12 +242,12 @@ function powerScoreHelp() {
 }
 
 // Plain-text rankings for pasting into Sleeper or reading on the podcast
-function copyWeeklyPower(btn) {
-    const { league, season, now } = weeklyPowerCache[btn.dataset.league];
-    copyText(btn, [`${league} power rankings, ${season} after Week ${now.week}`, ...now.rows.map(r => {
+function weeklyPowerText(name) {
+    const { league, season, now } = weeklyPowerCache[name];
+    return [`${league} power rankings, ${season} after Week ${now.week}`, ...now.rows.map(r => {
         const move = r.move > 0 ? ` (up ${r.move})` : r.move < 0 ? ` (down ${-r.move})` : r.move === 0 ? ' (same)' : '';
         return `${r.rank}. ${r.owner}${move}: ${fmtRecord(r)}, ${r.ppg.toFixed(1)} points per game, all-play ${allPlayRecord(r)}, power score ${r.score.toFixed(0)}`;
-    })].join('\n'));
+    })].join('\n');
 }
 
 // --- Trade value: every team by what its players and picks are worth ---

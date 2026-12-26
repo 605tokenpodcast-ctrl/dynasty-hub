@@ -282,7 +282,7 @@ function journeyManagersHtml(e) {
                 id: 'journey-managers', rows, sorted: 1, first: 8, noun: 'managers', cols: [
                     { label: 'Manager', asc: true, value: o => o.owner, html: o => managerLink(o.owner) },
                     { label: 'Points', num: true, value: o => o.pts, html: o => journeyPoints(o.pts) },
-                    { label: 'Starts', num: true, value: o => o.starts, html: o => o.starts },
+                    { label: 'Starts', num: true, from: 'sm', value: o => o.starts, html: o => o.starts },
                     { label: 'A start', full: 'Points a start', num: true, value: o => o.pts / o.starts, html: o => journeyPoints(o.pts / o.starts) }
                 ],
                 detail: o => `<ul class="space-y-1">${o.seasons.sort((a, b) => b.season - a.season || a.league.localeCompare(b.league)).map(s => `

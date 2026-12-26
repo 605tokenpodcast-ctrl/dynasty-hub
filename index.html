@@ -15,7 +15,7 @@
     <link rel="preload" href="fonts/barlow-semi-condensed-600.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/barlow-semi-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
     <!-- Built from styles/tailwind.css by `npm run build:css` (the build-css workflow keeps it current) -->
-    <link rel="stylesheet" href="styles.css?v=20261225d">
+    <link rel="stylesheet" href="styles.css?v=20261226a">
     <!-- Markdown for the Gazette and chat replies; async so they never hold up the page (chatFormat has a fallback) -->
     <script async src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
     <script async src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
@@ -121,7 +121,7 @@
         <header class="sticky -top-20 z-30 border-b border-line bg-darkbg sm:top-0">
             <div class="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 sm:h-16 sm:px-6 lg:px-8">
                 <button type="button" id="nav-toggle" onclick="toggleNavMenu()" aria-label="Menu" aria-controls="main-nav" aria-expanded="false" class="btn btn-quiet btn-icon -ml-2 hidden sm:inline-flex xl:hidden"><svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg></button>
-                <a href="?tab=home" data-go="home" class="mr-auto flex min-w-0 items-center gap-2.5 xl:hidden">
+                <a href="?tab=home" data-go="home" class="mr-auto flex min-w-0 items-center gap-2.5 sm:shrink-0 xl:hidden">
                     <img src="icons/icon.svg" alt="" width="28" height="28" class="rounded-md">
                     <span class="truncate font-display text-lg font-bold text-white">Dynasty Hub</span>
                 </a>
@@ -131,6 +131,7 @@
                 <button type="button" onclick="toggleChat()" title="Trash Talk Bot" class="btn btn-quiet hidden px-2.5 sm:inline-flex"><svg class="icon" aria-hidden="true"><use href="#i-chat"></use></svg><span class="sr-only lg:not-sr-only">Trash Talk Bot</span></button>
                 <button type="button" onclick="openShowNotes()" id="show-notes-btn" title="Podcast show notes" class="btn btn-quiet px-2.5"><svg class="icon" aria-hidden="true"><use href="#i-mic"></use></svg><span class="sm:sr-only lg:not-sr-only">Show notes</span></button>
                 <button type="button" onclick="copyDeepLink()" id="copy-link-btn" title="Copy a link to this page" class="btn btn-quiet px-2.5"><svg class="icon" aria-hidden="true"><use href="#i-link"></use></svg><span class="sr-only lg:not-sr-only">Copy link</span></button>
+                <button type="button" onclick="shareDeepLink()" id="share-link-btn" title="Share this page" aria-label="Share this page" class="share btn btn-quiet px-2.5" hidden><svg class="icon" aria-hidden="true"><use href="#i-share"></use></svg></button>
                 <button type="button" id="broadcast-btn" onclick="toggleBroadcastMode()" title="Broadcast mode: only the page, for StreamYard" class="btn btn-quiet hidden px-2.5 sm:inline-flex"><svg class="icon" aria-hidden="true"><use href="#i-broadcast"></use></svg><span class="sr-only 2xl:not-sr-only">Broadcast mode</span></button>
             </div>
         </header>
@@ -837,6 +838,7 @@
             <div class="flex gap-2 pr-2 sm:pr-4">
                 <select id="notes-week" onchange="renderShowNotes()" aria-label="Week" class="control flex-1 sm:w-56 sm:flex-none"></select>
                 <button type="button" onclick="copyShowNotes(this)" class="btn btn-primary"><svg class="icon" aria-hidden="true"><use href="#i-copy"></use></svg><span>Copy all</span></button>
+                <button type="button" onclick="shareShowNotes()" aria-label="Share all" class="share btn btn-icon shrink-0" hidden><svg class="icon" aria-hidden="true"><use href="#i-share"></use></svg></button>
             </div>
         </div>
         <div id="notes-body" class="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 text-sm sm:p-6"></div>
@@ -884,14 +886,14 @@
 
     <!-- Plain scripts that share one scope, so the order matters (tests/scripts.mjs checks it) -->
     <script src="config.js?v=20261225d"></script>
-    <script src="utils.js?v=20261225c"></script>
+    <script src="utils.js?v=20261226a"></script>
     <script src="values.js?v=20261225a"></script>
     <script src="league-rules.js?v=20261225c"></script>
     <script src="hub-data.js?v=20261225c"></script>
-    <script src="awards.js?v=20261225c"></script>
+    <script src="awards.js?v=20261226a"></script>
     <script src="matchups.js?v=20261225e"></script>
     <script src="trade-grades.js?v=20261225c"></script>
-    <script src="ui.js?v=20261225a"></script>
+    <script src="ui.js?v=20261226a"></script>
     <script src="tabs/sacko-wall.js?v=20261225a"></script>
     <script src="tabs/title-belt.js?v=20261225c"></script>
     <script src="tabs/player-exposure.js?v=20261225a"></script>
@@ -901,13 +903,13 @@
     <script src="tabs/luck-index.js?v=20261225a"></script>
     <script src="tabs/trade-synergy.js?v=20261225a"></script>
     <script src="tabs/draft-picks-matrix.js?v=20261225a"></script>
-    <script src="tabs/player-journey.js?v=20261225c"></script>
+    <script src="tabs/player-journey.js?v=20261226a"></script>
     <script src="tabs/records.js?v=20261225c"></script>
     <script src="tabs/bench-regret.js?v=20261225c"></script>
     <script src="tabs/season-review.js?v=20261225c"></script>
     <script src="tabs/awards-center.js?v=20261225c"></script>
     <script src="tabs/award-history.js?v=20261225a"></script>
-    <script src="tabs/season-wrapped.js?v=20261225a"></script>
+    <script src="tabs/season-wrapped.js?v=20261226a"></script>
     <script src="tabs/playoff-odds.js?v=20261225a"></script>
     <script src="tabs/title-race.js?v=20261225c"></script>
     <script src="tabs/analytics.js?v=20261225c"></script>
@@ -915,17 +917,17 @@
     <script src="tabs/trades.js?v=20261225c"></script>
     <script src="tabs/draft-history.js?v=20261225c"></script>
     <script src="tabs/h2h.js?v=20261225c"></script>
-    <script src="tabs/show-notes.js?v=20261225c"></script>
-    <script src="tabs/power-rankings.js?v=20261225a"></script>
+    <script src="tabs/show-notes.js?v=20261226a"></script>
+    <script src="tabs/power-rankings.js?v=20261226a"></script>
     <script src="tabs/draft-order.js?v=20261225a"></script>
     <script src="tabs/league-sheets.js?v=20261225a"></script>
     <script src="tabs/managers.js?v=20261225a"></script>
-    <script src="tabs/home.js?v=20261225a"></script>
+    <script src="tabs/home.js?v=20261226a"></script>
     <script src="tabs/offseason.js?v=20261225a"></script>
-    <script src="tabs/details.js?v=20261225c"></script>
+    <script src="tabs/details.js?v=20261226a"></script>
     <script src="tabs/search.js?v=20261225a"></script>
     <script src="pwa.js?v=20261225a"></script>
-    <script src="chat.js?v=20261225c"></script>
-    <script src="app.js?v=20261225c"></script>
+    <script src="chat.js?v=20261226a"></script>
+    <script src="app.js?v=20261226a"></script>
 </body>
 </html>

@@ -201,8 +201,8 @@ function wrappedShareHtml(d) {
     }) : '';
     return `
         <div class="hide-on-broadcast flex flex-wrap items-center gap-2">
-            ${url ? `<button type="button" onclick="copyText(this, this.dataset.url, 'Link copied')" data-url="${escHtml(url)}" class="btn btn-primary">${icon('link')}<span>Copy picture link</span></button>` : ''}
-            <button type="button" onclick="copyText(this, wrappedRecap)" class="btn">${icon('copy')}<span>Copy as text</span></button>
+            ${url ? `<div class="flex gap-2"><button type="button" onclick="copyText(this, this.dataset.url, 'Link copied')" data-url="${escHtml(url)}" class="btn btn-primary">${icon('link')}<span>Copy picture link</span></button>${shareButton('shareText(this.dataset.url)', { data: `data-url="${escHtml(url)}"`, cls: 'btn' })}</div>` : ''}
+            <div class="flex gap-2"><button type="button" onclick="copyText(this, wrappedRecap)" class="btn">${icon('copy')}<span>Copy as text</span></button>${shareButton('shareText(wrappedRecap)', { cls: 'btn' })}</div>
             ${url ? '<p class="note w-full sm:w-auto sm:px-2">In a group chat, the link shows up as a picture of this season.</p>' : ''}
         </div>`;
 }

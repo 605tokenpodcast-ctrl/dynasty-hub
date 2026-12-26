@@ -317,3 +317,7 @@ function showNotesText(idx) {
 function copyShowNotes(btn, idx) {
     if (showNotesStore.length) copyText(btn, showNotesText(idx));
 }
+
+function shareShowNotes(idx) {
+    if (showNotesStore.length) shareText(showNotesText(idx));
+}

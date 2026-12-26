@@ -99,8 +99,8 @@ function initChatUi() {
     if (src) Array.from(src.options).forEach(o => sel.appendChild(new Option(o.value, o.value)));
     sel.value = chatStore('chatWho') || '';
     sel.onchange = () => {
-        chatStore('chatWho', sel.value);
-        if (renderedTabs.has('home')) renderHomeTeams(); // it's about the same person
+        setMyName(sel.value);
+        if (renderedTabs.has('home')) renderHomeYou(); // it's about the same person
     };
 
     const moodSel = document.getElementById('chat-mood');

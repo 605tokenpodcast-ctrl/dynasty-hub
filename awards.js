@@ -29,8 +29,9 @@ function openAwardModal(idx) {
         body: `
             <div>
                 ${url ? `<div class="hide-on-broadcast mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
-                    <button type="button" onclick="copyText(this, this.dataset.url, 'Link copied')" data-url="${escHtml(url)}" class="btn btn-sm">${icon('share')}<span>Share this award</span></button>
-                    <p class="note">Copies a link that shows first place as a picture in a chat.</p>
+                    <button type="button" onclick="copyText(this, this.dataset.url, 'Link copied')" data-url="${escHtml(url)}" class="btn btn-sm">${icon('link')}<span>Copy link</span></button>
+                    ${shareButton('shareText(this.dataset.url)', { data: `data-url="${escHtml(url)}"` })}
+                    <p class="note">In a group chat, the link shows first place as a picture.</p>
                 </div>` : ''}
                 <div>${awardListHtml(idx)}</div>
             </div>
@@ -125,7 +126,7 @@ function fetchGazette(league, season) {
 
 function sleeperCopyButton(text, label) {
     const idx = sleeperPostStore.push(text) - 1;
-    return `<button type="button" onclick="copyText(this, sleeperPostStore[${idx}])" class="btn btn-sm">${icon('copy')}<span>${label}</span></button>`;
+    return `<span class="inline-flex flex-wrap gap-2"><button type="button" onclick="copyText(this, sleeperPostStore[${idx}])" class="btn btn-sm">${icon('copy')}<span>${label}</span></button>${shareButton(`shareText(sleeperPostStore[${idx}])`)}</span>`;
 }
 
 function renderSleeperPosts(league, season, week) {

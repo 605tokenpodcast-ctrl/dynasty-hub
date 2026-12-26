@@ -53,6 +53,7 @@ and write class names out in full: Tailwind only finds whole names (`'text-' + c
 | For | Use |
 | --- | --- |
 | A manager's name | `managerLink(owner)`: opens their details |
+| Your own name | Nothing to do: these functions put a small sign after the name picked on Home (`myName()`, `setMyName(owner)`), and the row of a `dataTable` about them stands out |
 | A league, one team's season, one game, one trade | `leagueLink`, `teamLink`, `gameLink`, `tradeLink`: the same panel |
 | A player, a league's season, two managers | `playerLink`, `seasonLink`, `rivalryLink`: the page about them |
 | A name that may or may not be a manager | `nameHtml(name)`, and `entryName(entry)` in awards and records, where it can be a player too |
@@ -74,7 +75,7 @@ and write class names out in full: Tailwind only finds whole names (`'text-' + c
 | A share | `meter(0.4)` next to the number |
 | A difference | `plusMinus(1.84, 1)`: "+1.8" |
 | Nothing to show | `emptyNote('No trades match "xyz".')` |
-| Copying text | `copyText(btn, text)` |
+| Copying text | `copyText(btn, text)`, and next to it `shareButton('shareText(...)')` with the same text: it only shows where there is a share menu |
 | An icon | `icon('trophy')`, one from the sprite at the top of `index.html` |
 
 Names of managers, teams and leagues come from other people: always `escHtml(name)`. The functions above escape the names
@@ -148,5 +149,5 @@ Never hide what a page is for behind a tap, and never put something in a `title`
 - A rule in `styles/tailwind.css`: never `.hidden`, `.flex` or another class that an `@apply` uses in its selector, or it's copied to all of them. Write `[class~='hidden']`.
 - A changed script or style: a new `?v=` in `index.html`.
 
-Then `npm run build:css`, `npm run test:layout` (or `node tests/layout.mjs <page>`), `npm run test:keyboard` and
-`npm run test:page`, and look at it at 390, 820 and 1440px.
+Then `npm run build:css`, `npm run test:layout` (or `node tests/layout.mjs <page>`), `npm run test:keyboard`,
+`npm run test:yours` and `npm run test:page`, and look at it at 390, 820 and 1440px.

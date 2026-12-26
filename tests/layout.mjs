@@ -14,6 +14,8 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.json': 'application/json', '.js': 'text/javascript', '.woff2': 'font/woff2' };
 const WIDTHS = [360, 390, 820, 1280, 1440];
+// Also the narrow phone of the manager with the longest name, and of the one with the shortest: their name is marked
+const VIEWS = [...WIDTHS.map(width => ({ width })), { width: 360, who: 'longest' }, { width: 360, who: 'shortest' }];
 const only = process.argv.slice(2), failures = [];
 
 const server = createServer((req, res) => {
@@ -30,6 +32,21 @@ function cramped(box) {
   const paragraph = el => getComputedStyle(el).display === 'inline' ? paragraph(el.parentElement) : el;
   box.querySelectorAll('[data-table]').forEach(t => {
     if (t.checkVisibility() && t.scrollWidth > t.clientWidth + 1) bad.push(`has a table that is ${t.scrollWidth}px wide in a ${t.clientWidth}px box: ${t.dataset.table}`);
+  });
+  // The sign after your own name: next to it, and not on top of anything in the same row or paragraph
+  box.querySelectorAll('.you').forEach(you => {
+    if (!you.checkVisibility()) return;
+    const sign = you.querySelector('svg').getBoundingClientRect(), all = document.createTreeWalker(you.closest('tr, p, li, h1, h2, h3, dd') || you.parentElement.parentElement, NodeFilter.SHOW_TEXT);
+    const on = (r, by) => r.width > 1 && r.right > sign.left + by && r.left < sign.right - by && r.bottom > sign.top + 2 && r.top < sign.bottom - 2;
+    while (all.nextNode()) {
+      const el = all.currentNode.parentElement;
+      if (!all.currentNode.data.trim() || !el.checkVisibility() || el.closest('.sr-only')) continue;
+      range.selectNodeContents(all.currentNode);
+      if ([...range.getClientRects()].some(r => on(r, 1))) bad.push(`has the sign after "${you.parentElement.innerText.trim()}" on top of "${all.currentNode.data.trim().slice(0, 30)}"`);
+    }
+    range.selectNodeContents(you.previousSibling);
+    const name = [...range.getClientRects()].pop();
+    if (name && (sign.top > name.bottom - 4 || sign.bottom < name.top + 4)) bad.push(`has the sign after "${you.parentElement.innerText.trim()}" on another line`);
   });
   while (walker.nextNode()) {
     const node = walker.currentNode, el = node.parentElement, isName = el.matches('.name-link');
@@ -191,15 +208,23 @@ async function tryPieces() {
 const browser = await chromium.launch();
 try {
   let count = 0;
-  await Promise.all(WIDTHS.map(async width => {
+  await Promise.all(VIEWS.map(async ({ width, who }) => {
     const phone = width < 640, context = await browser.newContext({ viewport: { width, height: 900 }, isMobile: phone, hasTouch: phone, serviceWorkers: 'block' });
-    const page = await context.newPage(), problem = text => failures.push(`${width}px: ${text}`);
+    const page = await context.newPage(), problem = text => failures.push(`${width}px${who ? `, the ${who} name picked` : ''}: ${text}`);
     page.on('pageerror', e => problem(`page error: ${e.message}`));
     await page.route(/^https?:\/\/(?!localhost)/, r => r.abort()); // no live APIs or workers
     await page.goto(`http://localhost:${server.address().port}/`);
     await page.waitForFunction(() => !document.getElementById('app-container').classList.contains('hidden'), null, { timeout: 60000 });
     await page.evaluate(`window.cramped = ${cramped}; window.cutLists = ${cutLists}`);
     await page.evaluate(() => document.fonts.ready); // text is measured in the site's own font
+    if (who) {
+      await page.evaluate(who => {
+        const names = [...document.getElementById('home-who').options].map(o => o.value).filter(Boolean).sort((a, b) => a.length - b.length);
+        const box = document.getElementById('home-who');
+        box.value = who === 'shortest' ? names[0] : names.filter(n => !n.includes(' ')).pop(); // of one word: it can't break at a space
+        box.dispatchEvent(new Event('change'));
+      }, who);
+    }
     const tabs = (await page.evaluate(() => [...document.querySelectorAll('[id^="tab-"]')].map(e => e.id.slice(4)))).filter(t => only.length ? only.includes(t) : t !== 'leagues');
     count = tabs.length;
     for (const tab of tabs) {

@@ -284,6 +284,13 @@ window.addEventListener('DOMContentLoaded', async () => {
             copyText(document.getElementById('copy-link-btn'), window.location.href, 'Link copied');
         }
 
+        function shareDeepLink() {
+            updateUrlParams();
+            shareText(window.location.href);
+        }
+        // The Share buttons in index.html, where there is a share menu to open
+        if (navigator.share) document.querySelectorAll('.share').forEach(btn => { btn.hidden = false; });
+
         function initApp() {
             globalMasterData = { ...globalMasterData, ...historyOnlyLeagues };
             applyScoreCorrections();

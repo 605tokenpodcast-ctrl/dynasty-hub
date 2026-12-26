@@ -259,7 +259,7 @@ export default {
     // 4. Agentic Loop (Allows Claude to run custom tools & read results before answering)
     for (let step = 0; step < 3; step++) {
       const payload = {
-        model: env.MODEL || 'claude-sonnet-5-5',
+        model: env.MODEL || 'claude-sonnet-5-6',
         max_tokens: 4000,
         output_config: { effort: 'medium' },
         // If the model declines (the bot's humor is dark), the API retries on a fallback model it picks

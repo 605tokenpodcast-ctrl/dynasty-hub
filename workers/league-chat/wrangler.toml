@@ -12,7 +12,7 @@ keep_vars = true
 
 [vars]
 # Set here so a MODEL left over in the dashboard can't override it.
-MODEL = "claude-sonnet-5-5"
+MODEL = "claude-sonnet-5-6"
 
 # The grudge book. The deploy workflow fills in the id of the namespace the live worker
 # already uses, so saved grudges carry over.

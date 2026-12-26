@@ -108,7 +108,7 @@ function reviewPlayoffsHtml(st) {
     const team = (o, value, on) => `
         <span class="flex items-center gap-2 text-sm ${on ? 'font-semibold text-white' : 'text-slate-400'}">
             <span class="w-3 shrink-0 text-right font-normal tabular-nums text-slate-400">${seed(o)}</span>
-            <span class="min-w-0 flex-1 truncate">${escHtml(o)}</span><span class="tabular-nums">${value}</span>
+            <span class="min-w-0 flex-1 break-words">${escHtml(o)}</span><span class="tabular-nums">${value}</span>
         </span>`;
     // The winner on top; a tie goes to the better seed. Not played yet: the better seed on top, with the odds
     const game = (g, open) => {

@@ -536,7 +536,7 @@ function matchupCardHtml(m) {
     return `
         <article class="card relative ${m.final ? 'card-link' : ''}" data-game="${escHtml(`${g.league}|${g.week}|${a.owner}`)}">
             <h3 class="relative z-10 px-4 pt-3.5 text-sm">${leagueLink(g.league, { cls: 'name-link font-medium text-slate-300' })}</h3>
-            <div class="grid grid-cols-[minmax(0,1fr)_auto_3.75rem] items-center gap-x-4 gap-y-3 px-4 pb-4 stacked:gap-x-2 tight:grid-cols-[minmax(0,1fr)_auto_3.5rem] tight:gap-x-1.5">
+            <div class="grid grid-cols-[minmax(0,1fr)_auto_3.75rem] items-center gap-x-4 gap-y-3 px-4 pb-4 stacked:gap-x-2 tight:grid-cols-[minmax(0,1fr)_auto_3.5rem] tight:gap-x-1.5 tight:px-3">
                 <p data-live class="note flex flex-wrap items-center gap-x-2">${tag}${m.round}</p>
                 <span class="eyebrow text-right">Points</span>
                 <span data-live class="eyebrow text-right">${label}</span>

@@ -148,7 +148,7 @@ function renderRivalStrip(a, b) {
         box.dataset.owner = a;
         box.innerHTML = rivals.length < 2 ? '' : `
             <div class="pill-row" role="group" aria-label="${escHtml(possessive(a))} most common opponents">${rivals.slice(0, RIVAL_PILLS).map(r => `
-                <button type="button" onclick="pickRival(this.dataset.value)" data-value="${escHtml(r.owner)}" class="pill">${escHtml(r.owner)}<span class="tabular-nums opacity-90">${fmtRecord(r)}</span></button>`).join('')}
+                <button type="button" onclick="pickRival(this.dataset.value)" data-value="${escHtml(r.owner)}" class="pill">${escHtml(r.owner)}<span class="tabular-nums">${fmtRecord(r)}</span></button>`).join('')}
                 ${rivals.length > RIVAL_PILLS ? `<button type="button" onclick="openRivals(this.dataset.owner)" data-owner="${escHtml(a)}" class="pill">All ${rivals.length} rivals</button>` : ''}
             </div>`;
     }
@@ -202,13 +202,13 @@ function rivalrySummary(a, b, games, s) {
 // One thing with both managers' numbers around it, each { value, note } in markup. better: 1 or 2, the side to mark;
 // body: opens under the row
 function rivalryRow(label, left, right, { better = 0, note = '', body = '' } = {}) {
-    const side = (c, n) => `<span class="min-w-0 ${n === 2 ? 'text-right' : ''}">
+    const side = (c, n) => `<span class="${n === 2 ? 'text-right' : ''}">
         <span class="flex items-center gap-1 whitespace-nowrap tabular-nums ${n === 2 ? 'flex-row-reverse' : ''} ${better === n ? 'font-semibold text-emerald-300' : 'text-slate-100'}">${c.value}${better === n ? `${icon('check', 'h-3.5 w-3.5')}<span class="sr-only">better</span>` : ''}</span>
         ${c.note ? `<span class="block text-xs text-slate-400">${c.note}</span>` : ''}</span>`;
     const cells = `${side(left, 1)}
         <span class="text-center text-[0.8125rem] leading-tight text-slate-400"><span class="inline-flex items-center gap-1">${label}${body ? icon('down', 'h-3.5 w-3.5 transition-transform group-open:rotate-180') : ''}</span>${note ? `<span class="block text-xs">${note}</span>` : ''}</span>
         ${side(right, 2)}`;
-    const cls = 'grid grid-cols-[1fr_8rem_1fr] items-center gap-2 py-1.5 text-sm';
+    const cls = 'grid grid-cols-[1fr_minmax(0,8rem)_1fr] items-center gap-2 py-1.5 text-sm';
     return body ? `<details data-compare class="group"><summary class="${cls} min-h-[2.5rem]">${cells}</summary>${body}</details>` : `<div data-compare class="${cls} min-h-[2.25rem]">${cells}</div>`;
 }
 
@@ -337,12 +337,12 @@ function rivalryChartHtml(a, b, games) {
             </div>
         </section>`;
 }
-const RIVALRY_DOTS = { playoff: 'rgb(var(--slate-200))', final: 'rgb(var(--amber-300))' };
+const RIVALRY_DOTS = { playoff: 'rgb(var(--slate-200))', final: 'rgb(var(--gold))' };
 
 function drawRivalryChart() {
     const box = document.getElementById('rivalry-chart'), d = rivalryPair;
     if (!box || !d) return;
-    const W = Math.max(280, box.clientWidth), H = 240, L = 30, R = 4, T = 10, B = 24;
+    const W = chartSpace(box), H = 240, L = 30, R = 4, T = 10, B = 24;
     const n = d.games.length, slot = (W - L - R) / n, barW = Math.max(1.5, Math.min(24, slot - (slot > 5 ? 2 : 1)));
     // The scale fits the real games: a 160-0 against an abandoned team would flatten the rest, so its bar is cut off
     const top = Math.max(20, ...d.games.filter(g => !isAbandoned(g)).map(g => Math.abs(g.margin)));
@@ -371,10 +371,10 @@ function drawRivalryChart() {
         return `<path d="${path}" fill="${RIVAL_COLORS[up ? 0 : 1]}"${isAbandoned(g) ? ' opacity="0.35"' : ''}/>`;
     });
     const dots = d.games.map((g, i) => !g.playoff ? '' : `<circle cx="${x(i).toFixed(1)}" cy="${y(Math.max(-max, Math.min(max, g.margin))).toFixed(1)}" r="4" fill="${RIVALRY_DOTS[g.round === 'Championship' ? 'final' : 'playoff']}" stroke="rgb(var(--cardbg))" stroke-width="2"/>`);
-    box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" tabindex="0" role="img" aria-label="${escHtml(`Winning margin of all ${n} games between ${d.a} and ${d.b}. The list of every game has the scores.`)}" font-size="11" fill="rgb(var(--slate-400))" class="block max-w-full cursor-crosshair" style="touch-action:pan-y">
+    box.innerHTML = `<svg ${chartSize(W, H)} tabindex="0" role="img" aria-label="${escHtml(`Winning margin of all ${n} games between ${d.a} and ${d.b}. The list of every game has the scores.`)}" font-size="11" fill="rgb(var(--slate-400))" class="block h-auto max-w-full cursor-crosshair" style="touch-action:pan-y">
         <rect id="rivalry-cursor" y="${T}" width="${Math.max(slot, 8).toFixed(1)}" height="${H - T - B}" fill="rgb(var(--slate-400))" opacity="0.22"/>${grid.join('')}${bars.join('')}${line(L, W - R, y(0), y(0), 'rgb(var(--slate-500))')}${dots.join('')}</svg>`;
     const svg = box.firstElementChild;
-    const point = e => showRivalryGame(Math.floor((e.clientX - svg.getBoundingClientRect().left - L) / slot));
+    const point = e => { const r = svg.getBoundingClientRect(); showRivalryGame(Math.floor(((e.clientX - r.left) * W / r.width - L) / slot)); };
     svg.addEventListener('pointermove', point);
     svg.addEventListener('pointerdown', point);
     svg.addEventListener('keydown', e => {
@@ -593,5 +593,5 @@ function renderCareerCompare(m1, m2) {
     const total = won[0] + won[1] + won[2], [top, low] = won[2] > won[1] ? [m2, m1] : [m1, m2];
     document.getElementById('h2h-career-sub').textContent = won[1] === won[2] ? `Dead even: each is ahead in ${won[1]} of ${total}.`
         : `${top} is ahead in ${Math.max(won[1], won[2])} of ${total}, ${low} in ${Math.min(won[1], won[2]) || 'none'}.`;
-    document.getElementById('h2h-career-box').innerHTML = `<div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">${cards}</div>`;
+    document.getElementById('h2h-career-box').innerHTML = `<div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-3 stacked:grid-cols-1">${cards}</div>`;
 }

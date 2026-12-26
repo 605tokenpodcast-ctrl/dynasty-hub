@@ -29,6 +29,7 @@ const COLORS = {
   'rose-300': ['#fda4af', '#b01139'],
   'amber-200': ['#fde68a', '#7c3f0c'],
   'amber-300': ['#fcd34d', '#8f4508'],
+  gold: ['#fcd34d', '#b7791f'], // the same as a surface: a bar or a dot, not text
   'sky-200': ['#bae6fd', '#0b5077'],
   scrollbar: ['#33425f', '#b4bfd0']
 };
@@ -51,7 +52,7 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        ...Object.fromEntries(['darkbg', 'cardbg', 'well', 'raised', 'line', 'field', 'white', 'scrollbar'].map(name => [name, color(name)])),
+        ...Object.fromEntries(Object.keys(COLORS).filter(name => !name.includes('-') && name !== 'accent').map(name => [name, color(name)])),
         accent: { DEFAULT: color('accent'), strong: '#2563eb' }, // strong: behind on-accent, in both themes
         'on-accent': '#ffffff',
         ...Object.fromEntries(['slate', 'emerald', 'rose', 'amber', 'sky'].map(hue => [hue, shades(hue)])) // their other shades are Tailwind's own, the same in both themes

@@ -65,7 +65,7 @@ the light theme. Nothing on a page has to know which one it is: each color above
 - White that stays white, on a blue button for example, is `text-on-accent` on `bg-accent-strong`.
 - A color without two values, like `text-purple-300`, looks right in one theme only. Add it to `COLORS` first.
 - In a chart or a `style`, write `rgb(var(--slate-400))` and not a hex color. Then it changes along, without being drawn again.
-- `tests/theme.mjs` opens every page in the light theme and reports text or a dot in a chart that is too faint.
+- `tests/theme.mjs` opens every page in the light theme and reports text, signs, chart lines and field edges that are too faint. `tests/layout.mjs` does the same in the dark one.
 
 ## Pieces
 
@@ -155,7 +155,13 @@ doesn't:
 | `narrow:` | under 380px | under 440px | a phone with no room for two lists side by side |
 | `stacked:` | never | under 1472px | boxes side by side on a laptop (`lg:`, `xl:`) that large text makes too narrow |
 
-`tests/layout.mjs` opens every page from 320px up, and once more with large text.
+Under 360px, large text is only 5% bigger, because the tables have no room for more.
+
+A chart is drawn as wide as its box and in px, so its numbers don't grow by themselves: take the width from
+`chartSpace(box)` and the size of the `<svg>` from `chartSize(W, H)` (both in `ui.js`), and draw it again with `redrawOnResize`.
+
+`tests/layout.mjs` opens every page from 320px up, and once more with large text. It reports text that lies on other text,
+ends in "…" or is hidden by the edge of its box.
 
 ## Writing
 

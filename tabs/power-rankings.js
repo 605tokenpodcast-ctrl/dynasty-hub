@@ -440,7 +440,7 @@ function drawValueTrends() {
 
 // Every team as a gray line and the picked one in color. Pointing at the chart shows a day, and the team whose line is near
 function drawValueTrend(card, t) {
-    const box = card.querySelector('[data-chart]'), W = Math.max(260, box.clientWidth || 640), H = W < 560 ? 200 : 260, L = 38, R = 8, T = 6, B = 24;
+    const box = card.querySelector('[data-chart]'), W = box.clientWidth ? chartSpace(box, 260) : 640, H = W < 560 ? 200 : 260, L = 38, R = 8, T = 6, B = 24;
     const all = t.teams.flatMap(team => team.values).filter(v => v !== null), last = t.days.length - 1;
     const pad = (Math.max(...all) - Math.min(...all)) * 0.05 || 1000, lo = Math.min(...all) - pad, hi = Math.max(...all) + pad;
     const times = t.days.map(d => Date.parse(d)), x = i => L + (W - L - R) * (times[i] - times[0]) / (times[last] - times[0]);

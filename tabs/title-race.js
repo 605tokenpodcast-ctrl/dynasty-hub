@@ -222,7 +222,7 @@ redrawOnResize('playoffs', () => drawTitleRace());
 function drawTitleRace() {
     const box = document.getElementById('race-chart'), r = race.data;
     if (!box || !r) return;
-    const pts = racePoints(), last = pts.length - 1, W = Math.max(280, box.clientWidth), small = W < 560;
+    const pts = racePoints(), last = pts.length - 1, W = chartSpace(box), small = W < 560;
     const H = small ? 250 : 340, L = 38, R = 14, T = 10, B = 24;
     // The scale goes to 100%, or in a title race still being run just far enough for the best odds so far
     const best = Math.max(...pts.flatMap(p => p[race.mode])), top = Math.min(1, Math.max(0.5, Math.ceil(best * 4 + 0.1) / 4));
@@ -246,7 +246,7 @@ function drawTitleRace() {
     const lines = [...r.owners].sort((a, b) => rank(a) - rank(b)).map(o =>
         `<path d="M${pts.map((p, k) => `${x(k).toFixed(1)},${y(raceOdds(p, o)).toFixed(1)}`).join('L')}" fill="none" stroke="${raceColor(o) || RACE_GRAY}" stroke-width="${o === race.pick ? 3 : raceColor(o) ? 2 : 1.25}" stroke-linejoin="round" stroke-linecap="round"/>`).join('');
     const marked = [...new Set([...r.stars].reverse().concat(race.pick || []))];
-    box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escHtml(`${race.mode === 'title' ? 'Title' : 'Playoff'} odds of every team in ${r.league} after each week of ${r.season}. The list has the numbers of the week picked with the slider.`)}" class="block max-w-full cursor-crosshair" style="touch-action:pan-y">
+    box.innerHTML = `<svg ${chartSize(W, H)} role="img" aria-label="${escHtml(`${race.mode === 'title' ? 'Title' : 'Playoff'} odds of every team in ${r.league} after each week of ${r.season}. The list has the numbers of the week picked with the slider.`)}" class="block h-auto max-w-full cursor-crosshair" style="touch-action:pan-y">
         <defs><clipPath id="race-past"><rect x="0" y="0" height="${H}"/></clipPath></defs>
         ${band}${grid}${labels.join('')}
         <g id="race-future" opacity="0.28">${lines}</g><g clip-path="url(#race-past)">${lines}</g>
@@ -265,7 +265,7 @@ function drawTitleRace() {
         });
     };
     // Pointing at a week with a mouse shows it, picking or dragging stays there
-    const weekAt = e => Math.max(0, Math.min(last, Math.round((e.clientX - svg.getBoundingClientRect().left - L) / ((W - L - R) / Math.max(1, last)))));
+    const weekAt = e => { const r = svg.getBoundingClientRect(); return Math.max(0, Math.min(last, Math.round(((e.clientX - r.left) * W / r.width - L) / ((W - L - R) / Math.max(1, last))))); };
     svg.addEventListener('click', e => scrubRace(weekAt(e)));
     svg.addEventListener('pointermove', e => {
         const k = weekAt(e);
@@ -317,7 +317,7 @@ function raceRow(owner) {
     const row = document.createElement('div');
     row.dataset.team = owner;
     row.innerHTML = `
-        <button type="button" data-owner="${escHtml(owner)}" onclick="pickRaceTeam(this.dataset.owner)" class="grid min-h-[2.5rem] w-full grid-cols-[auto_minmax(0,7.75rem)_minmax(1.5rem,1fr)_2.75rem_2rem] items-center gap-2 rounded-lg px-2 text-left text-sm tabular-nums hover:bg-raised aria-pressed:bg-raised">
+        <button type="button" data-owner="${escHtml(owner)}" onclick="pickRaceTeam(this.dataset.owner)" class="grid min-h-[2.5rem] w-full grid-cols-[auto_minmax(0,7.75rem)_minmax(1.5rem,1fr)_2.75rem_2rem] items-center gap-2 tight:gap-1.5 rounded-lg px-2 text-left text-sm tabular-nums hover:bg-raised aria-pressed:bg-raised">
             <span data-dot class="flex"></span><span data-name></span><span class="meter"><span data-bar class="transition-all duration-300"></span></span><span data-odds class="text-right"></span><span data-change class="text-right text-xs"></span>
         </button>
         <div class="note px-2 pb-3 pl-[1.625rem] pt-1.5 empty:hidden"></div>`;

@@ -100,7 +100,7 @@ const inLeague = (league, team) => league === 'ALL' ? ` in ${escHtml(team.league
 // A team's name: opens its season, or its manager when the numbers add up several seasons
 const toolTeam = (team, season) => season === 'ALL' ? managerLink(team.owner) : teamLink(team.league, season, team.owner);
 // In a table a long name gives way to the numbers next to it. Without the grid, it would make the table wider than a phone
-const nameCell = (link, note) => `<span class="grid grid-cols-1 justify-items-start [&>button]:overflow-x-clip [&>button]:text-ellipsis [&>button]:pb-0.5 [@media(pointer:coarse)]:[&>button]:-mb-1">${link}${note ? `<span class="note">${note}</span>` : ''}</span>`;
+const nameCell = (link, note) => `<span class="grid grid-cols-1 justify-items-start [&>button]:overflow-x-clip [&>button]:text-ellipsis [&>button]:pb-0.5 narrow:[&>button]:text-[0.8125rem] narrow:[&>button]:-tracking-[0.03em] tight:[&>button]:-tracking-[0.045em] [@media(pointer:coarse)]:[&>button]:-mb-1">${link}${note ? `<span class="note">${note}</span>` : ''}</span>`;
 
 const strongHtml = html => `<strong class="font-semibold text-white">${html}</strong>`;
 const pointsText = v => Number(v.toFixed(1)).toLocaleString(undefined, { minimumFractionDigits: 1 }); // rounds like toFixed does on the other pages
@@ -120,9 +120,9 @@ const numberGrid = cells => `<dl class="grid grid-cols-4 gap-2 sm:grid-cols-6">$
 // --- CHARTS ---
 
 const chartAndTable = (chart, table) => `
-    <div class="grid gap-4 lg:grid-cols-5 lg:items-start">
-        <div class="card card-pad lg:sticky lg:top-20 lg:col-span-3">${chart}</div>
-        <div class="card overflow-hidden lg:col-span-2">${table}</div>
+    <div class="grid grid-cols-1 gap-4 lg:grid-cols-5 lg:items-start stacked:grid-cols-1">
+        <div class="card card-pad lg:sticky lg:top-20 lg:col-span-3 stacked:static stacked:col-span-1">${chart}</div>
+        <div class="card overflow-hidden lg:col-span-2 stacked:col-span-1">${table}</div>
     </div>`;
 
 // Draws a chart in box and lets the mouse, a finger or the arrow keys pick one of its points. A click or Enter opens it.
@@ -130,7 +130,7 @@ const chartAndTable = (chart, table) => `
 // picked, marks(i) is the drawing, note(i) the line below it, step(key, i) where an arrow key leads, and open(i) opens it.
 function mountChart(box, view, { W, H, label, points, marks, note, step, open }) {
     box.innerHTML = `
-        <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" tabindex="0" role="img" aria-label="${escHtml(label)}" class="block h-auto max-w-full cursor-pointer" style="touch-action:pan-y"></svg>
+        <svg ${chartSize(W, H)} tabindex="0" role="img" aria-label="${escHtml(label)}" class="block h-auto max-w-full cursor-pointer" style="touch-action:pan-y"></svg>
         <div class="mt-3 text-sm leading-relaxed text-slate-300" aria-live="polite"></div>`;
     const [svg, text] = box.children;
     const pick = i => {
@@ -202,7 +202,7 @@ function dotChart(id, dots, corners, options) {
 function drawDotChart(id) {
     const c = dotCharts[id], box = document.getElementById(id);
     if (!box) return;
-    const { dots } = c, W = Math.max(280, box.clientWidth), small = W < 500, H = small ? 290 : 320, L = 34, R = 2, T = 22, B = 40;
+    const { dots } = c, W = chartSpace(box), small = W < 500, H = small ? 290 : 320, L = 34, R = 2, T = 22, B = 40;
     const scale = (key, from, to) => {
         const values = dots.map(d => d[key]), lo = Math.min(...values), hi = Math.max(...values);
         return { ticks: axisTicks(lo, hi, small ? 4 : 6), at: v => from + (v - lo) / ((hi - lo) || 1) * (to - from) };
@@ -258,7 +258,7 @@ function renderElo(league) {
     if (!rows.length) { box.innerHTML = `${toolHead(head)}${emptyNote('Managers show up here after their 10th game.')}`; return; }
     const years = rows.flatMap(r => r.history.map(h => h.season)), lines = new Set(years).size > 1; // one season is no line
     head.scope += `, since ${Math.min(...years)}`;
-    head.answer = `${managerLink(rows[0].owner)}, with a rating of ${Math.round(rows[0].rating)}.`;
+    head.answer = `<span class="whitespace-nowrap">${managerLink(rows[0].owner)},</span> with a rating of ${Math.round(rows[0].rating)}.`;
     const played = {}; // the last season everyone played in
     hub.games.forEach(g => { if (league === 'ALL' || g.league === league) [g.t1, g.t2].forEach(o => { played[o] = Math.max(played[o] || 0, g.season); }); });
     const name = r => nameCell(managerLink(r.owner), played[r.owner] < Math.max(...years) && `last played in ${played[r.owner]}`);
@@ -320,7 +320,7 @@ function bestEloWin(owner) {
 function drawEloChart() {
     const box = document.getElementById('elo-lines');
     if (!box) return;
-    const { top } = eloView, W = Math.max(280, box.clientWidth), named = W >= 540, H = named ? 400 : 230, L = 34, R = named ? 20 + Math.max(...top.map(r => textWidth(r.owner, '600 12px'))) : 15, T = 8, B = 24;
+    const { top } = eloView, W = chartSpace(box), named = W >= 540, H = named ? 400 : 230, L = 34, R = named ? 20 + Math.max(...top.map(r => textWidth(r.owner, '600 12px'))) : 15, T = 8, B = 24;
     const points = top.flatMap((r, line) => r.history.map(h => ({ line, owner: r.owner, ...h })));
     const years = points.map(p => p.season), first = Math.min(...years), last = Math.max(...years), ratings = [1500, ...points.map(p => p.rating)];
     const lo = Math.floor((Math.min(...ratings) - 1) / 50) * 50, hi = Math.ceil((Math.max(...ratings) + 1) / 50) * 50;

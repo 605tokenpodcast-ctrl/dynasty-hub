@@ -21,17 +21,19 @@ const server = createServer((req, res) => {
 }).listen(0);
 
 const browser = await chromium.launch();
-async function openSite(what, { width = 390, height = 844, saved = {}, query = '' } = {}) {
+async function openSite(what, { width = 390, height = 844, saved = {}, query = '', forgets = false } = {}) {
   const phone = width < 640, context = await browser.newContext({ viewport: { width, height }, isMobile: phone, hasTouch: phone, serviceWorkers: 'block' });
   const page = await context.newPage(), problem = text => failures.push(`${what}: ${text}`);
   page.setDefaultTimeout(8000);
   page.on('pageerror', e => problem(`page error: ${e.message}`));
   await page.route(/^https?:\/\/(?!localhost)/, r => r.abort()); // no live APIs or workers
-  await page.addInitScript(items => {
+  // forgets: a browser that doesn't let the site remember anything
+  if (forgets) await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('Not allowed', 'SecurityError'); } }));
+  else await page.addInitScript(items => {
     if (!sessionStorage.seeded) Object.entries(items).forEach(([key, value]) => localStorage.setItem(key, value));
     sessionStorage.seeded = 1;
     // What <html> looks like once there is something to draw
-    new MutationObserver((_, seen) => { if (document.body) { window.firstClasses = document.documentElement.className; seen.disconnect(); } }).observe(document, { childList: true, subtree: true });
+    new MutationObserver((_, seen) => { if (document.body) { window.firstClasses = document.documentElement.className; window.firstBar = document.querySelector('meta[name="theme-color"]').content; seen.disconnect(); } }).observe(document, { childList: true, subtree: true });
   }, saved);
   const load = async () => {
     await page.goto(`http://localhost:${server.address().port}/${query}`);
@@ -42,7 +44,7 @@ async function openSite(what, { width = 390, height = 844, saved = {}, query = '
   const looks = () => page.evaluate(() => {
     const on = id => document.querySelector(`#${id} [aria-pressed="true"]`)?.textContent.trim();
     return { light: document.documentElement.classList.contains('light'), large: document.documentElement.classList.contains('text-large'), page: getComputedStyle(document.body).backgroundColor, size: getComputedStyle(document.documentElement).fontSize,
-      bar: document.querySelector('meta[name="theme-color"]').content, theme: on('theme-choice'), text: on('text-choice'), first: window.firstClasses };
+      bar: document.querySelector('meta[name="theme-color"]').content, theme: on('theme-choice'), text: on('text-choice'), first: window.firstClasses, firstBar: window.firstBar };
   });
   return { page, load, looks, problem };
 }
@@ -61,6 +63,9 @@ async function choices() {
     await page.locator('#phone-bar button', { hasText: 'Menu' }).click();
     await page.locator(`#${box} button`, { hasText: label }).click();
     if (!await page.locator(`#${box}`).isVisible()) problem(`the menu closes after a pick of "${label}"`);
+    // Large text makes the menu longer, and it doesn't push the choice out of view
+    const inView = await page.waitForFunction(id => { const all = document.getElementById('main-nav').getBoundingClientRect(), r = document.getElementById(id).getBoundingClientRect(); return r.top >= all.top && r.bottom <= Math.min(all.bottom, innerHeight); }, box, { timeout: 2000 }).catch(() => false);
+    if (!inView) problem(`the choice is out of view after a pick of "${label}"`);
     await page.locator('#main-nav button[aria-label="Close the menu"]').click();
   };
   await pick('theme-choice', 'Light');
@@ -71,6 +76,7 @@ async function choices() {
   await load();
   const later = await expect('on the next visit', { light: true, large: true, page: light.page, bar: light.bar, theme: 'Light', text: 'Large', size: '18.4px' });
   if (!/\blight\b/.test(later.first) || !/\btext-large\b/.test(later.first)) problem(`on the next visit the page starts as "${later.first}"`);
+  if (later.firstBar !== light.bar) problem(`on the next visit the browser's bar starts as ${later.firstBar}`);
   await pick('theme-choice', 'Dark');
   await pick('text-choice', 'Normal');
   await expect('after "Dark" and "Normal"', { ...dark, ...normal });
@@ -90,16 +96,31 @@ async function choices() {
     await page.locator('footer button', { hasText: 'Theme and text size' }).click();
     const at = await page.waitForFunction(() => { const r = document.getElementById('text-choice').getBoundingClientRect(); return r.top > 0 && r.bottom <= innerHeight && r.left >= 0; }, null, { timeout: 2000 }).then(() => page.evaluate(() => document.activeElement.textContent.trim()), () => 'nothing in view');
     if (at !== 'Dark') problem(`it leads to ${at}`);
+    if (!await page.evaluate(() => getComputedStyle(document.querySelector('.nav-look')).animationName !== 'none')) problem('the choices don\'t light up');
+    await page.waitForFunction(() => !document.querySelector('.nav-look').classList.contains('found'), null, { timeout: 4000 }).catch(() => problem('the choices stay lit up'));
     await page.locator('#theme-choice button', { hasText: 'Light' }).click();
     if (!await page.evaluate(() => document.documentElement.classList.contains('light'))) problem('a pick there does nothing');
+    if (width < 640) {
+      await page.keyboard.press('Escape');
+      const back = await page.evaluate(() => document.activeElement.textContent.trim());
+      if (back !== 'Theme and text size') problem(`after Escape the focus is on "${back.slice(0, 40)}"`);
+    }
     await page.context().close();
   }
+  // Nothing can be remembered: a pick still counts until the page closes
+  const forgetful = await openSite('a browser that blocks the storage', { forgets: true });
+  await forgetful.page.evaluate(() => { setTheme('light'); setTextSize('large'); setTheme('light'); });
+  const kept = await forgetful.looks();
+  if (!kept.light || !kept.large || kept.theme !== 'Light' || kept.text !== 'Large') forgetful.problem(`a pick doesn't show: ${JSON.stringify(kept)}`);
+  await forgetful.page.context().close();
   // Two windows of the same site
   const a = await openSite('a second window'), b = await a.page.context().newPage();
   await b.goto(a.page.url());
   await b.waitForFunction(() => !document.getElementById('app-container').classList.contains('hidden'), null, { timeout: 60000 });
-  await b.evaluate(() => setTheme('light'));
-  await a.page.waitForFunction(() => document.documentElement.classList.contains('light'), null, { timeout: 2000 }).catch(() => a.problem('it doesn\'t follow a pick in the first one'));
+  for (const [pick, value, cls] of [['setTheme', 'light', 'light'], ['setTextSize', 'large', 'text-large']]) {
+    await b.evaluate(([name, v]) => window[name](v), [pick, value]);
+    await a.page.waitForFunction(c => document.documentElement.classList.contains(c), cls, { timeout: 2000 }).catch(() => a.problem(`it doesn't follow "${value}" in the first one`));
+  }
   await a.page.context().close();
 }
 
@@ -110,6 +131,7 @@ async function chartsFollow() {
     await page.evaluate(t => { switchTab(t); if (t === 'power') goToValueTrend(); }, tab);
     await page.waitForFunction(t => document.querySelector(`#tab-${t} svg:not(.icon) path, #tab-${t} svg:not(.icon) line`), tab, { timeout: 15000 });
     await page.waitForTimeout(300);
+    if (tab === 'playoffs') await page.evaluate(() => document.querySelector('#race-list [data-team]:last-child button').click()); // a picked team has a color of its own
     const { charts, stuck } = await page.evaluate(async t => {
       const box = document.getElementById(`tab-${t}`), marks = [...box.querySelectorAll('svg:not(.icon) :is(text, circle, path, line, rect)')];
       const colors = () => marks.map(m => { const s = getComputedStyle(m); return `${s.fill} ${s.stroke}`; });
@@ -119,6 +141,13 @@ async function chartsFollow() {
       return { charts: marks.length, stuck: [...new Set(marks.flatMap((m, i) => parts(dark[i]).filter((c, k) => !plain(c) && c === parts(light[i])[k]).map(c => `<${m.tagName}> ${c}`)))] };
     }, tab);
     if (!charts) problem(`"${tab}" has no chart to look at`);
+    // Large text makes the numbers of a chart larger, so it's drawn again with more room for them
+    const chart = `#tab-${tab} svg:not(.icon):has(text)`, size = () => page.evaluate(sel => { const s = document.querySelector(sel), t = s.querySelector('text'); return { room: s.getAttribute('viewBox'), text: parseFloat(getComputedStyle(t).fontSize) * s.getBoundingClientRect().width / s.viewBox.baseVal.width }; }, chart);
+    const normal = await size();
+    await page.evaluate(() => setTextSize('large')); await page.waitForTimeout(500);
+    const large = await size();
+    await page.evaluate(() => setTextSize('normal')); await page.waitForTimeout(500);
+    if (large.room === normal.room || large.text < normal.text * 1.1) problem(`"${tab}" keeps its size with large text: ${JSON.stringify({ normal, large })}`);
     if (stuck.length) problem(`"${tab}" keeps the colors of the dark theme: ${stuck.slice(0, 5).join(', ')}`);
   }
   await page.context().close();
@@ -149,12 +178,20 @@ async function readable(width) {
     }
     await page.evaluate(() => { openSearch(); const input = document.querySelector('#search-modal input'); input.value = 'kro'; input.dispatchEvent(new Event('input', { bubbles: true })); }); await page.waitForTimeout(200);
     await faint('the search', '#search-modal');
-    await page.evaluate(() => { closeSearch(); toggleChat(); }); await page.waitForTimeout(100);
+    await page.evaluate(() => { closeSearch(); openShowNotes(); }); await page.waitForTimeout(1500);
+    await page.evaluate(() => document.querySelectorAll('#notes-modal details').forEach(d => { d.open = true; }));
+    await faint('the show notes', '#notes-modal');
+    await page.evaluate(() => { closeShowNotes(); toggleChat(); addChatBubble('user', 'Who wins?'); addChatBubble('assistant', 'Not **you**.'); }); await page.waitForTimeout(100);
     await faint('the chat', '#chat-panel');
     await page.evaluate(() => { toggleChat(); toggleNavMenu(true); appNote('Something is <strong>new</strong>.', 'Refresh', () => {}); document.getElementById('offline-note').hidden = false; document.getElementById('offline-note').textContent = 'No connection'; });
     for (const [what, sel] of [['the menu', '#main-nav'], ['the note at the bottom', '#app-note'], ['the header', 'header'], ['the offline note', '#page > p']]) await faint(what, sel);
   }
   await page.context().close();
+  if (only.length && !only.includes('home')) return;
+  const summer = await openSite(`light theme at ${width}px, offseason`, { width, saved: { 'dh-theme': 'light' }, query: '?offseason=1' });
+  await summer.page.waitForTimeout(600);
+  (await summer.page.evaluate(() => { document.querySelectorAll('#tab-home details').forEach(d => { d.open = true; }); return faintText(document.getElementById('tab-home')); })).forEach(text => summer.problem(`"home" ${text}`));
+  await summer.page.context().close();
 }
 
 // The colors that text and pages use, in both themes: each text on each surface it can lie on. The dark ones are fixed
@@ -164,7 +201,12 @@ async function palette() {
   const read = () => page.evaluate(names => Object.fromEntries(names.map(n => [n, getComputedStyle(document.documentElement).getPropertyValue(`--${n}`).trim()])), [...Object.keys(DARK), 'emerald-200', 'emerald-300', 'rose-200', 'rose-300', 'amber-200', 'amber-300', 'sky-200']);
   const dark = await read();
   Object.entries(DARK).forEach(([n, want]) => { if (dark[n] !== want) problem(`"${n}" is ${dark[n]} in the dark theme instead of ${want}`); });
+  // The bars of the titles in the Trophy Room are gold and not blue like others
+  const bars = () => page.evaluate(() => { switchTab('dashboard'); return getComputedStyle(document.querySelector('#tab-dashboard .meter > span')).backgroundColor; });
+  const gold = [await bars()];
   await page.evaluate(() => setTheme('light'));
+  gold.push(await bars());
+  if (gold.join() !== 'rgb(252, 211, 77),rgb(183, 121, 31)') problem(`the bars of the titles are ${gold.join(' and ')}`);
   const luminance = c => { const [r, g, b] = c.split(' ').map(v => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   for (const [theme, colors] of [['dark', dark], ['light', await read()]]) {
     for (const text of Object.keys(colors).filter(n => /^(white|accent|slate|emerald|rose|amber|sky)/.test(n))) {

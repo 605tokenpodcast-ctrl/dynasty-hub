@@ -6,8 +6,9 @@
 const TROPHY_ROWS = 10; // managers in the ranking before the button for the rest
 const NOTE_LINK = 'whitespace-nowrap tabular-nums underline decoration-slate-500/60 decoration-dotted underline-offset-4 hover:text-accent'; // a year or score in small gray text
 
-// A league in the first column of a table. On a phone a long name takes two lines and leaves the room to the column next to it
-const leagueCell = league => leagueLink(league, { cls: 'name-link max-w-[7rem] tight:max-w-[6rem] sm:max-w-none' });
+// A league in the first column of a table. On a phone a long name takes two lines and leaves the room to the column next to it,
+// also one like "Winner_take_all"
+const leagueCell = league => leagueLink(league, { label: escHtml(league).replace(/_/g, '_<wbr>'), cls: 'name-link max-w-[7rem] tight:max-w-[6rem] sm:max-w-none' });
 
 // Every season a manager ended first, second, third or last, newest first: { owner: { owner, champ, runner, third, sacko } }
 function managerFinishes() {
@@ -47,7 +48,7 @@ function trophyRow(r, place, most) {
             <summary class="flex items-center gap-2 px-4 py-3 text-sm text-slate-200 tight:gap-1.5 tight:px-3 sm:gap-3 lg:py-4 hover:bg-raised/40 group-open:bg-raised/40">
                 <span class="min-w-0 flex-1 break-words">${managerLink(r.owner)}</span>
                 <span class="order-first w-5 shrink-0 text-right text-sm font-semibold tabular-nums text-slate-400">${place}</span>
-                <span class="hidden w-1/5 sm:block stacked:lg:hidden">${meter(r.champ.length / most, 'bg-amber-300')}</span>
+                <span class="hidden w-1/5 sm:block stacked:lg:hidden">${meter(r.champ.length / most, 'bg-gold')}</span>
                 ${count('Titles', r.champ, 'w-8 font-semibold')}
                 ${count('2nd', r.runner, 'w-6 tight:w-5')}
                 ${count('3rd', r.third, 'w-6 tight:w-5')}

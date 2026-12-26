@@ -228,10 +228,10 @@ try {
   if (extras.hitRows < 5 || !extras.hitsOk) failures.push(`rookie hit rates: ${extras.hitRows} rows, consistent ${extras.hitsOk}`);
   // Rivalry page: the record, game log, playoff meetings and trades all match the saved data for the busiest pairs
   const rivalry = await page.evaluate(async () => {
-    const off = [];
+    const off = [], opened = () => new Promise(r => requestAnimationFrame(() => setTimeout(r))); // a link draws its page after the next paint
     const pairs = Object.entries(pairIndex()).sort((a, b) => b[1].length - a[1].length).slice(0, 3).map(([k]) => k.split('||'));
     for (const [a, b] of pairs) {
-      goToRivalry(a, b);
+      goToRivalry(a, b); await opened();
       const games = pairGames(a, b), s = seriesSummary(games), deals = tradesBetween(a, b);
       for (let i = 0; i < 50 && !(document.getElementById('rivalry-trade-tally') || {}).textContent?.includes('won'); i++) await new Promise(r => setTimeout(r, 100));
       const count = id => { // every row, also the ones behind "Show all"
@@ -257,7 +257,7 @@ try {
     const off = [], wait = () => new Promise(r => setTimeout(r, 80)), list = document.getElementById('matchups-owner');
     const named = () => new URLSearchParams(location.search).get('owner');
     switchTab('matchups'); setMatchupView('close'); await wait();
-    if (!/^[a-z-]+$/.test(named())) off.push(`the Nail-Biters view is owner=${named()} in the address`);
+    if (!named() || !/^[a-z-]+$/.test(named())) off.push(`the Nail-Biters view is owner=${named()} in the address`);
     const manager = [...list.options].map(o => o.value).find(v => v && v !== NAIL_BITERS);
     for (const owner of ['__nailbiters__', named()]) {
       pickOption('matchups-owner', manager); pickMatchups(); await wait();
@@ -373,7 +373,8 @@ try {
     const off = [];
     const input = document.getElementById('search-input'), titles = () => searchResults.map(r => r.title);
     const type = text => { closeSearch(); openSearch(); input.value = text; renderSearch(); return titles(); };
-    const enter = () => input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    const opened = () => new Promise(r => requestAnimationFrame(() => setTimeout(r))); // a page is drawn after the next paint
+    const enter = () => { input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return opened(); };
     openSearch();
     if (!document.querySelectorAll('#search-results [role="option"]').length) off.push('nothing to tap before typing');
     await new Promise(r => setTimeout(r, 500)); // past players are added a moment after the box opens
@@ -383,18 +384,18 @@ try {
     const players = Object.keys(buildJourneyIndex()).filter(k => !/\(/.test(k) && !idx.players[k]);
     if (players.length > 15) off.push(`${players.length} players can't be found, like ${players.slice(0, 5).join(', ')}`);
     if (type('josh allen')[0] !== 'Josh Allen') off.push(`"josh allen" found ${titles()[0]}`);
-    enter();
+    await enter();
     if (currentActiveTab !== 'journey' || !/Josh Allen/.test(document.getElementById('journey-content').innerText) || !location.search.includes('player=Josh+Allen')) off.push(`a player opened ${currentActiveTab} ${location.search}`);
-    type('kronik'); enter();
+    type('kronik'); await enter();
     if (currentActiveTab !== 'owners') off.push(`a manager opened ${currentActiveTab}`);
     if (!/^Kronik vs JayLeno$/.test(type('kronik vs jayl')[0])) off.push(`"kronik vs jayl" found ${titles()[0]}`);
-    enter();
+    await enter();
     if (currentActiveTab !== 'h2h' || document.getElementById('h2h-mgr-2').value !== 'JayLeno') off.push(`a rivalry opened ${currentActiveTab}`);
     if (type('hail mary')[0] !== 'Hail Mary Jane Congregation') off.push(`"hail mary" found ${titles()[0]}`);
-    enter();
+    await enter();
     if (currentActiveTab !== 'power' || document.getElementById('power-league-selector').value !== 'Hail Mary Jane Congregation') off.push(`a league opened ${currentActiveTab}`);
     // Every page and section it lists exists
-    idx.pages.filter(p => !p.go).forEach(p => { goToPage(p.tab, p.el); if (p.el && !document.getElementById(p.el)) off.push(`section ${p.el} is missing`); });
+    for (const p of idx.pages.filter(p => !p.go)) { goToPage(p.tab, p.el); await opened(); if (p.el && !document.getElementById(p.el)) off.push(`section ${p.el} is missing`); }
     type('zzzz');
     if (!/Nothing matches/.test(document.getElementById('search-results').innerText)) off.push('no message for a search with no match');
     closeSearch();
@@ -481,6 +482,7 @@ try {
     if (window.__xss) off.push('an unescaped team name ran script');
     const button = cards.map(c => c.querySelector('button')).find(Boolean), league = button.dataset.league;
     button.click();
+    await new Promise(r => requestAnimationFrame(() => setTimeout(r))); // the page is drawn after the next paint
     if (currentActiveTab !== 'playoffs' || document.getElementById('playoffs-league').value !== league || document.getElementById('race-season').value !== String(state.season)) off.push(`"How it was won" opened ${currentActiveTab}`);
     return off;
   }, year);
@@ -552,7 +554,7 @@ try {
     if (/Coach of the Year|Season MVP|Trades \(/.test(text('review-content'))) bad.push('season review shows lineup or trade sections');
     if (!/Champion|Still alive|Lost in/.test(text('review-content'))) bad.push('season review does not show who made the playoffs');
     if (!/last playoff spot goes to the most points/.test(text('review-content'))) bad.push('season review does not explain the last playoff spot');
-    openSeasonReview('Sioux Falls Fantasy Addicts'); // 2026: one team without a point all season
+    openSeasonReview('Sioux Falls Fantasy Addicts'); await wait(); // 2026: one team without a point all season
     const worst = (text('review-content').match(/WORST WEEK\s+([\d.]+)/i) || [])[1];
     if (!(parseFloat(worst) > 0)) bad.push(`season review's worst week is ${worst}`);
     const keith = [...document.querySelectorAll('#trophy-room-grid > div')].find(c => c.textContent.trim().startsWith('Keith'));

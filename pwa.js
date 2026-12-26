@@ -88,7 +88,7 @@ async function installApp() {
     chatStore('installOffer', 'no'); // either way they've seen it
 }
 
-// A small note at the bottom of the screen. html is always text from this file.
+// A small note at the bottom of the screen. html is markup, so escape any name in it
 function appNote(html, action = '', run = null, dismissed = null) {
     let box = document.getElementById('app-note');
     if (!box) {

@@ -15,12 +15,6 @@ const race = {
     run: 0           // counts renders, so a slow one can't land on top of a newer one
 };
 
-// The league and season in a link (?tab=playoffs&league=&season=), for the next time the page renders
-function pickTitleRace(params) {
-    pickOption('playoffs-league', params.get('league'));
-    race.want = params.get('season') || matchupCurrentSeason();
-}
-
 // One league season's race: { league, season, owners, points: [{ week, label, playoff, title }], champ, ... }, or null
 // when it can't be worked out (a Fleaflicker season in progress: the rest of its schedule isn't saved, and RSO leagues:
 // they give their last playoff spots to the most points, which the simulation doesn't do).
@@ -156,10 +150,7 @@ function raceOrder(k) {
 
 // Opens the page on one season (from the champions on the offseason home page)
 function goToRace(league, season) {
-    pickOption('playoffs-league', league);
-    race.want = String(season);
-    switchTab('playoffs');
-    window.scrollTo(0, 0);
+    openLink('playoffs', { league, season });
 }
 
 // The simulations take a moment, so they run after the rest of the page is on screen. Until then the section is a

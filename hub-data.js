@@ -14,7 +14,7 @@ function playerMetaByNorm() {
     return playerMetaNorm;
 }
 
-// parseLineupList: moved to utils.js
+// parseLineupList and lineupOf: moved to utils.js
 
 // parseNameList: moved to utils.js
 
@@ -147,7 +147,7 @@ function buildHubData() {
             (played.has([league, season, weekNum, owner].join('||')) ? lineups : uncounted.lineups).push({
                 league, season, week: String(r[1]), weekNum, team: String(r[2] || '').trim(), owner,
                 score, optimal: Math.max(parseFloat(r[4]) || 0, score),
-                starters: parseLineupList(r[5]), bench: parseLineupList(r[6])
+                ...lineupOf(r)
             });
         });
         sectionRows(league, 'moves').forEach(r => {

@@ -37,6 +37,34 @@ function setMyName(owner) {
         btn.querySelectorAll('.you').forEach(sign => sign.remove());
         if (!btn.childElementCount && btn.textContent.includes(owner)) btn.innerHTML = withYouSign(escHtml(btn.textContent));
     });
+    renderedTabs.delete('analytics'); // its charts start on this name
+}
+
+// --- One league for the whole site ---
+// A league picked in any League list (a select with name="league") is the one every page opens on, until another one is
+// picked. An address or a link that names a league comes first, for that view only. app.js does the picking and following.
+let pickedLeague = null, namedLeague = null; // read from this device once
+const siteLeague = () => pickedLeague ??= chatStore('siteLeague') || ''; // a league or 'ALL', and '' as long as nobody has picked one
+const lastNamedLeague = () => namedLeague ??= chatStore('siteLeagueNamed') || ''; // for what can't show all of them at once
+
+// everywhere: for the whole site, and not only for what shows one league at a time
+function setSiteLeague(league, { everywhere = true } = {}) {
+    if (everywhere) chatStore('siteLeague', pickedLeague = league);
+    if (league === 'ALL') return;
+    chatStore('siteLeagueNamed', namedLeague = league);
+    if (currentActiveTab !== 'analytics') renderedTabs.delete('analytics'); // Schedule swap has it in a list of its own
+}
+
+// Sets a League list. One that doesn't have the league shows all of them, or else the last one that was picked by name
+const showLeague = (id, league) => [league, 'ALL', lastNamedLeague()].some(l => pickOption(id, l));
+
+// Fills a League list, in the same order everywhere. all: with "All leagues" first. A list that was filled before keeps its league
+function fillLeagueList(id, leagues, { all = true } = {}) {
+    const sel = document.getElementById(id), before = sel.value, order = Object.keys(globalMasterData);
+    sel.replaceChildren(...(all ? [new Option('All leagues', 'ALL')] : []), ...[...leagues].sort((a, b) => order.indexOf(a) - order.indexOf(b)).map(l => new Option(l, l)));
+    if (pickOption(id, before)) return;
+    const league = leagueInAddress(new URLSearchParams(window.location.search), id) || siteLeague();
+    if (league) showLeague(id, league);
 }
 
 // These open the details panel (tabs/details.js), the last three a page. label: escaped text or markup to show instead of the name

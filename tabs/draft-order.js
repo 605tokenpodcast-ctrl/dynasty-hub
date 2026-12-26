@@ -208,17 +208,14 @@ const DRAFT_ORDER_LAST = { playoff_finish: 'the 3rd-place team, the runner-up an
 function initDraftOrderSection() {
     if (!matchupGames) buildMatchupGames();
     const leagues = draftOrderLeagues().map(x => x.league);
-    const sel = document.getElementById('draft-order-league'), saved = sel.value || chatStore('draftOrderLeague');
-    sel.innerHTML = draftOptions(leagues);
-    pickOption('draft-order-league', saved);
-    document.getElementById('picks-league').innerHTML = `<option value="">All leagues</option>${draftOptions(leagues)}`;
+    fillLeagueList('draft-order-league', leagues, { all: false });
+    fillLeagueList('picks-league', leagues);
     document.getElementById('draft-order-section').classList.toggle('hidden', !leagues.length);
     if (leagues.length) renderDraftOrder();
 }
 
 function renderDraftOrder() {
     const league = document.getElementById('draft-order-league').value, d = nextRookieDraft(league);
-    chatStore('draftOrderLeague', league);
     rookieDraft = d;
     document.getElementById('draft-order-title').textContent = `${d.year} rookie draft`;
     document.getElementById('draft-order-sub').textContent = draftOrderSummary(d);

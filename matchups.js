@@ -352,7 +352,7 @@ function initMatchupsTab(ownerParam) {
     const season = matchupCurrentSeason(), games = matchupGames.filter(g => g.season === season), names = list => [...new Set(list)].filter(Boolean).sort((a, b) => a.localeCompare(b));
     const fill = (id, options) => document.getElementById(id).replaceChildren(...options.map(([label, value]) => new Option(label, value)));
     fill('matchups-owner', [['Pick a manager', ''], ['Nail-Biters', NAIL_BITERS], ...names(games.flatMap(g => [g.o1, g.o2])).map(o => [o, o])]);
-    fill('matchups-league', [['All leagues', ''], ...names(games.map(g => g.league)).map(l => [l, l])]);
+    fillLeagueList('matchups-league', new Set(games.map(g => g.league)));
     matchupAuto = '';
     pickMatchupOwner(ownerParam);
     fillMatchupWeeks();
@@ -397,9 +397,9 @@ function renderMatchups(fromLive = false) {
     const sel = document.getElementById('matchups-owner'), box = document.getElementById('matchups-grid');
     // Whoever this device belongs to, or the last one looked at here
     if (!fromLive && sel.value === matchupAuto) matchupAuto = [chatStore('chatWho'), chatStore('matchupsOwner'), NAIL_BITERS].find(o => o && pickOption('matchups-owner', o));
-    const owner = sel.value, close = owner === NAIL_BITERS, league = close ? document.getElementById('matchups-league').value : '';
+    const owner = sel.value, close = owner === NAIL_BITERS, league = close ? document.getElementById('matchups-league').value : 'ALL';
     const season = matchupCurrentSeason(), week = Number(document.getElementById('matchups-week').value);
-    const games = matchupGames.filter(g => g.season === season && g.week === week && (close ? !league || g.league === league : g.o1 === owner || g.o2 === owner));
+    const games = matchupGames.filter(g => g.season === season && g.week === week && (close ? league === 'ALL' || g.league === league : g.o1 === owner || g.o2 === owner));
     const views = games.map(g => matchupView(g, owner)).sort((a, b) => MATCHUP_ROUNDS.indexOf(a.round) - MATCHUP_ROUNDS.indexOf(b.round));
     const counts = views.filter(m => m.round !== CONSOLATION), rest = views.filter(m => m.round === CONSOLATION), { on, preview } = offseasonState();
     const text = `${on && !preview ? `The ${season} season is over. ` : ''}${!owner ? '' : close ? closeGamesText(counts.length ? counts : rest) : managerGamesText(views)}`;
@@ -420,7 +420,7 @@ function renderMatchups(fromLive = false) {
     if (close) [counts, rest].forEach(part => part.sort((a, b) => byCloseness(a) - byCloseness(b)));
     box.innerHTML = !owner ? emptyNote('Pick a manager to see their games.')
         : !close ? `${views.length ? list('matchups', views, views.length) : ''}${idleLeaguesHtml(owner, season, week, games)}`
-            : !views.length ? emptyNote(`No games in Week ${week || 1}${league ? ` of ${league}` : ''}.${league && isHistoryOnly(league) ? ' Its scores are added after the games.' : ''}`)
+            : !views.length ? emptyNote(`No games in Week ${week || 1}${league === 'ALL' ? '' : ` of ${league}`}.${league !== 'ALL' && isHistoryOnly(league) ? ' Its scores are added after the games.' : ''}`)
                 : `${counts.length ? list('matchups', counts, counts[0].round ? counts.length : MATCHUPS_FIRST, 'games') : ''}
                 ${rest.length ? `<div class="space-y-4 ${counts.length ? 'pt-10' : ''}">
                     <div><h2 class="section-title">Consolation games</h2><p class="section-sub">Teams that are out of the title race play on for pride. These games don't count for any record or award.</p></div>

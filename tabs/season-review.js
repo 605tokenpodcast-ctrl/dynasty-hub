@@ -7,19 +7,13 @@ const REVIEW_TABLE = 'card overflow-hidden max-[389px]:[&_:is(td,th):not(:first-
 const REVIEW_ROUNDS = { Championship: 'Final', Semifinal: 'Semifinals', Quarterfinal: 'Quarterfinals' };
 
 function onReviewLeagueChange() {
-    populateSeasonSelect('review-season', 'review-league', false);
+    fillSeasons('review');
     renderSeasonReview();
 }
 
 // Opens the page on one league, on its newest season unless one is given
 function openSeasonReview(league, season = '') {
-    ensureAnalyticsTab(); // fills the two lists
-    pickOption('review-league', league);
-    document.getElementById('review-season').value = ''; // not the year someone looked at before
-    populateSeasonSelect('review-season', 'review-league', false);
-    pickOption('review-season', String(season));
-    switchTab('review');
-    window.scrollTo(0, 0);
+    openLink('review', { league, season });
 }
 
 // The arrows next to the season. The list starts with the newest one, so a step down the list is a year back
@@ -261,13 +255,7 @@ function reviewWeekHtml({ league, season }, week) {
 
 // The Weekly Awards page on one league's week
 function goToReviewAwards(league, season, week) {
-    pickOption('weeklyawards-league', league);
-    populateSeasonSelect('weeklyawards-season', 'weeklyawards-league', false);
-    pickOption('weeklyawards-season', String(season));
-    populateAwardWeeks();
-    pickOption('weeklyawards-week', String(week));
-    switchTab('weeklyawards');
-    window.scrollTo(0, 0);
+    openLink('weeklyawards', { league, season, week });
 }
 
 // --- The trades, the most one-sided first ---

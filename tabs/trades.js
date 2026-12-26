@@ -211,8 +211,7 @@ let tradesShown = 0;
 
 function renderTrades() {
     allTrades = everyTrade().map(t => ({ ...t, drafted: t.row[4].includes('Resulted in drafting:'), search: tradeSearchText(t) }));
-    const leagues = [...new Set(allTrades.map(t => t.league))].sort((a, b) => a.localeCompare(b));
-    document.getElementById('trades-league').innerHTML = `<option value="ALL">All leagues</option>${leagues.map(l => `<option value="${escHtml(l)}">${escHtml(l)}</option>`).join('')}`;
+    fillLeagueList('trades-league', new Set(allTrades.map(t => t.league)));
     document.getElementById('trades-help').innerHTML = expander('How trade grades work', tradeGradesHelp());
     filterTrades();
 }

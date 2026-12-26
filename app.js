@@ -1,4 +1,4 @@
-// app.js: loads the data, starts the site and moves between its pages: the menu, switchTab, addresses that name what a page
+// app.js: loads the data, starts the site and moves between its pages: the menu, openPage, addresses that name what a page
 // shows, Broadcast Mode, and which page renders when (TAB_RENDERERS). The pages themselves are in tabs/ and matchups.js.
 // Classic script, loaded last (see index.html), so everything the other scripts declare is there.
 
@@ -155,7 +155,32 @@ window.addEventListener('DOMContentLoaded', async () => {
         };
         Object.entries(PAGE_SECTIONS).forEach(([tab, sections]) => { document.querySelector(`#tab-${tab} > .section-bar`).innerHTML = sectionBarHtml(sections); });
 
+        // Opens a page that someone picked. Drawing it can take a slow phone a moment, so the menu, its title and a loading
+        // line answer first, and it's drawn once they are on the screen. A page that was drawn before is there right away.
+        // then: what to do when it's all there, like going to one of its sections
+        function openPage(tabId, then, skipUrlUpdate = false) {
+            const opening = showPage(tabId, skipUrlUpdate), there = renderedTabs.has(currentActiveTab);
+            const finish = () => {
+                if (opening !== pageOpenings) return; // someone has gone on to another page
+                drawPage();
+                focusPageTitle();
+                then();
+            };
+            if (there && !DRAWN_EACH_TIME.includes(currentActiveTab)) return finish();
+            if (!there) addLoadingLine();
+            window.scrollTo(0, 0);
+            requestAnimationFrame(() => setTimeout(finish)); // after the next paint
+        }
+
+        // The same in one go
         function switchTab(tabId, skipUrlUpdate = false) {
+            showPage(tabId, skipUrlUpdate);
+            drawPage();
+            if (!skipUrlUpdate) focusPageTitle();
+        }
+
+        let pageOpenings = 0;
+        function showPage(tabId, skipUrlUpdate) {
             if (!PAGES.includes(tabId)) tabId = 'home'; // an old or mistyped link
             closePanel();
             toggleNavMenu(false);
@@ -163,20 +188,32 @@ window.addEventListener('DOMContentLoaded', async () => {
             // Before rendering: some tabs update the URL while they render, which must not replace this entry
             if (!skipUrlUpdate) updateUrlParams(true);
             PAGES.forEach(t => document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabId));
+            document.querySelectorAll('.page-loading').forEach(line => line.remove()); // of a page that was left too soon
             markMenu(tabId);
-            ensureTabRendered(tabId);
-            if (tabId === 'matchups') renderMatchups();
-            else stopMatchupRefresh();
-            if (tabId === 'h2h') calculateH2H();
-            if (tabId === 'playoffs') renderPlayoffOdds();
-            else stopRace();
-            if (['analytics', 'weeklyawards', 'awardcenter', 'review'].includes(tabId)) ensureAnalyticsTab();
-            if (tabId === 'analytics') renderAnalytics();
-            if (tabId === 'weeklyawards') renderWeeklyAwardsTab();
-            if (tabId === 'awardcenter') renderAwardsCenter();
-            if (tabId === 'review') renderSeasonReview();
+            if (tabId !== 'matchups') stopMatchupRefresh();
+            if (tabId !== 'playoffs') stopRace();
+            return ++pageOpenings;
+        }
+
+        function drawPage() {
+            const tabId = currentActiveTab, line = document.querySelector(`#tab-${tabId} > .page-loading`);
+            if (line) line.remove(); // before anything is drawn: a chart needs to know how wide it is
+            if (SEASON_PAGES.includes(tabId)) ensureAnalyticsTab();
+            if (!renderedTabs.has(tabId) || DRAWN_EACH_TIME.includes(tabId)) {
+                renderedTabs.add(tabId);
+                TAB_RENDERERS[tabId]();
+            }
             redrawStaleCharts();
-            if (!skipUrlUpdate) focusPageTitle();
+            updateUrlParams(); // with what the page only knows now
+        }
+
+        // Right below the title of the open page. What comes after it stays hidden as long as it's there (tailwind.css)
+        function addLoadingLine() {
+            const page = document.getElementById(`tab-${currentActiveTab}`), line = '<p class="page-loading">Loading the page.</p>';
+            let head = page.querySelector('h1');
+            while (head && head.parentElement !== page) head = head.parentElement;
+            if (head) head.insertAdjacentHTML('afterend', line);
+            else page.insertAdjacentHTML('afterbegin', line); // Home writes its title itself
         }
 
         // Keyboards and screen readers carry on from the top of the page that was just opened
@@ -202,12 +239,20 @@ window.addEventListener('DOMContentLoaded', async () => {
         window.addEventListener('popstate', () => {
             if (!Object.keys(globalMasterData).length) return;
             const params = new URLSearchParams(window.location.search), tab = params.get('tab') || 'home';
-            pickFromLink(tab, params);
             closeSearch();
             closeShowNotes();
-            switchTab(tab, true);
+            pickFromLink(tab, params);
+            switchTab(tab, true); // in one go: right after this the browser scrolls to where someone was
             focusPageTitle();
         });
+
+        // A link inside the site that names what the page shows, with the names of LINK_FIELDS: openLink('review', { league, season })
+        function openLink(tab, named) {
+            const { href } = addressOf(tab, named);
+            if (href !== window.location.href) window.history.pushState({}, '', href);
+            pickFromLink(tab, new URLSearchParams(window.location.search));
+            openPage(tab, () => window.scrollTo(0, 0), true);
+        }
 
         // Escape closes what is on top, and only that. (A <dialog> closes by itself.)
         document.addEventListener('keydown', e => {
@@ -265,11 +310,12 @@ window.addEventListener('DOMContentLoaded', async () => {
         }
 
         // What a page's address names, so that a copied link and the back button show the same thing again:
-        // name in the address -> id of its list or text field
+        // name in the address -> id of its list or text field. A second League list on a page has a name of its own (futures,
+        // hits), which is only there when it shows something else than the first one
         const LINK_FIELDS = {
             h2h: { m1: 'h2h-mgr-1', m2: 'h2h-mgr-2' },
             journey: { player: 'journey-search' },
-            matchups: { owner: 'matchups-owner' },
+            matchups: { owner: 'matchups-owner', league: 'matchups-league' },
             power: { league: 'power-league-selector' },
             playoffs: { league: 'playoffs-league', season: 'race-season' },
             weeklyawards: { league: 'weeklyawards-league', season: 'weeklyawards-season', week: 'weeklyawards-week' },
@@ -278,38 +324,91 @@ window.addEventListener('DOMContentLoaded', async () => {
             analytics: { league: 'analytics-league', season: 'analytics-season' },
             wrapped: { owner: 'wrapped-manager', season: 'wrapped-season' },
             exposure: { owner: 'exposure-mgr-filter' },
+            trades: { league: 'trades-league' },
+            picks: { league: 'draft-order-league', futures: 'picks-league' },
+            drafts: { league: 'drafts-league', owner: 'drafts-owner', season: 'drafts-season', hits: 'drafts-hit-league' },
             awardcenter: { league: 'awardcenter-league', season: 'awardcenter-season' },
             records: { league: 'records-league-filter' },
             review: { league: 'review-league', season: 'review-season' },
             leagues: { league: 'league-selector' }
         };
-        document.querySelector('main').addEventListener('change', () => updateUrlParams());
+        // A list that isn't on screen in this view of the page
+        const isSetAside = el => !!el.closest('.field[hidden], .field.hidden');
+        document.querySelector('main').addEventListener('change', e => {
+            if (e.target.name === 'league') pickSiteLeague(e.target);
+            updateUrlParams();
+        });
+
+        // named: what the page shows, with the names of LINK_FIELDS. Anything else in the address stays
+        function addressOf(tab, named) {
+            const url = new URL(window.location);
+            new Set(['tab', ...Object.values(LINK_FIELDS).flatMap(Object.keys)]).forEach(name => url.searchParams.delete(name));
+            Object.entries({ tab: tab === 'home' ? '' : tab, ...named }).forEach(([name, value]) => { if (value) url.searchParams.set(name, value); });
+            return url;
+        }
 
         // newEntry adds a browser history entry (a tab switch) instead of replacing the current one
         function updateUrlParams(newEntry = false) {
-            const url = new URL(window.location), named = url.searchParams, fields = LINK_FIELDS[currentActiveTab] || {};
-            if (currentActiveTab === 'home') named.delete('tab');
-            else named.set('tab', currentActiveTab);
-            new Set(Object.values(LINK_FIELDS).flatMap(Object.keys)).forEach(name => {
-                const value = fields[name] && document.getElementById(fields[name]).value.trim();
-                if (value) named.set(name, value);
-                else named.delete(name);
+            const named = {};
+            Object.entries(LINK_FIELDS[currentActiveTab] || {}).forEach(([name, id]) => {
+                const field = document.getElementById(id);
+                if (field.name === 'league' && name !== 'league' && [undefined, field.value].includes(named.league)) return;
+                if (!isSetAside(field) || id === 'matchups-owner') named[name] = field.value.trim(); // that one also stands for Nail-Biters
             });
-            if (currentActiveTab === 'playoffs' && document.getElementById('race-season').selectedIndex < 1) named.delete('season'); // the newest one goes without saying
-            if (newEntry && url.href !== window.location.href) window.history.pushState({}, '', url);
-            else window.history.replaceState({}, '', url);
+            if (currentActiveTab === 'playoffs' && document.getElementById('race-season').selectedIndex < 1) named.season = ''; // the newest one goes without saying
+            const { href } = addressOf(currentActiveTab, named);
+            if (newEntry && href !== window.location.href) window.history.pushState({}, '', href);
+            else window.history.replaceState({}, '', href);
         }
 
-        // Sets a page's lists to what an address names. switchTab then draws the page (again)
+        // Sets a page's lists to what an address names. If that changes something, the page is drawn again when it opens
         function pickFromLink(tab, params) {
-            const fields = LINK_FIELDS[tab];
-            if (tab === 'playoffs') pickTitleRace(params);
+            const { league, ...fields } = LINK_FIELDS[tab] || {}, shown = () => [draftMode, ...Object.values(fields).map(id => document.getElementById(id).value)].join('|'), before = shown();
+            if (params.get('league')) setPageLeague(tab, params.get('league'), params);
+            else followLeague(tab);
+            if (tab === 'playoffs') race.want = params.get('season') || matchupCurrentSeason();
             else if (tab === 'matchups') pickMatchupOwner(params.get('owner'));
             else if (tab === 'journey') document.getElementById('journey-search').value = params.get('player') || '';
-            else if (['analytics', 'weeklyawards', 'awardcenter', 'review'].includes(tab)) {
-                if (analyticsReady) pickLeagueFromLink(params, tab); // otherwise initAnalyticsTab does it
-            } else if (fields) Object.entries(fields).forEach(([name, id]) => pickOption(id, params.get(name)));
-            if (fields) renderedTabs.delete(tab);
+            else if (tab === 'drafts') pickDraftsFromLink(params);
+            else if (SEASON_PAGES.includes(tab)) {
+                if (analyticsReady) pickSeasonFromLink(params, tab); // otherwise initAnalyticsTab does it
+            } else Object.entries(fields).forEach(([name, id]) => pickOption(id, params.get(name)));
+            if (shown() !== before) renderedTabs.delete(tab);
+        }
+
+        // The league that an address names for a League list of its page
+        function leagueInAddress(params, id) {
+            const [name] = Object.entries(LINK_FIELDS[params.get('tab')] || {}).find(([, field]) => field === id) || [];
+            return name && (params.get(name) || params.get('league'));
+        }
+
+        // Shows a league in the League lists of a page, or what an address names for each of them. If that changes one, the page
+        // is drawn again when it opens
+        function setPageLeague(tab, league, params = new URLSearchParams()) {
+            const lists = [...document.querySelectorAll(`#tab-${CSS.escape(tab)} select[name="league"]`)], shown = () => lists.map(sel => sel.value).join('|'), before = shown();
+            lists.forEach(sel => showLeague(sel.id, leagueInAddress(params, sel.id) || league));
+            if (shown() === before) return;
+            if (SEASON_PAGES.includes(tab)) fillSeasons(tab);
+            renderedTabs.delete(tab);
+        }
+
+        // A page that is opened without naming a league shows the one picked for the whole site (ui.js), or all of them
+        function followLeague(tab) {
+            setPageLeague(tab, siteLeague() || 'ALL');
+        }
+
+        // Someone picked a league in this list. A second list on the page follows right away, while the first one stays where
+        // it is on the screen. The other pages follow when they open
+        function pickSiteLeague(sel) {
+            const league = sel.value, first = !siteLeague(), top = sel.getBoundingClientRect().top;
+            setSiteLeague(league);
+            document.querySelectorAll(`#tab-${currentActiveTab} select[name="league"]`).forEach(other => {
+                const was = other.value;
+                [league, 'ALL'].some(l => pickOption(other.id, l));
+                if (other.value !== was && !isSetAside(other)) other.onchange();
+            });
+            window.scrollBy(0, sel.getBoundingClientRect().top - top);
+            if (first && league !== 'ALL' && !document.getElementById('app-note')) appNote(`The other pages show <strong>${escHtml(league)}</strong> too now, until you pick another league or all of them.`);
         }
 
         function copyDeepLink() {
@@ -333,15 +432,14 @@ window.addEventListener('DOMContentLoaded', async () => {
             hitRateCache = null;
             draftGradeCache = null;
             searchIndexCache = null;
-            Object.keys(marketTopCache).forEach(k => delete marketTopCache[k]);
+            [marketTopCache, leagueProfileCache, undraftedPickYearsCache, seasonPointsCache, tradeStartsCache, tradeRosterCache, tradePickCache]
+                .forEach(cache => Object.keys(cache).forEach(k => delete cache[k]));
             document.getElementById('upload-screen').classList.add('hidden');
             document.getElementById('app-container').classList.remove('hidden');
 
             const leagueNames = Object.keys(globalMasterData).filter(k => Array.isArray(globalMasterData[k]));
-            Object.keys(leagueProfileCache).forEach(k => delete leagueProfileCache[k]);
             allSeasonsCache = null;
             openWeekCache = null;
-            Object.keys(undraftedPickYearsCache).forEach(k => delete undraftedPickYearsCache[k]);
             playerMetaNorm = null;
             journeyIndex = null;
             recordsSnapshot = [];
@@ -359,20 +457,13 @@ window.addEventListener('DOMContentLoaded', async () => {
             });
             luckSeason.value = allSeasons()[0] || 'ALL';
 
-            // Populate all league dropdowns
-            ['league-selector', 'power-league-selector', 'awards-league-filter', 'luck-league-filter', 'records-league-filter'].forEach(id => {
-                const sel = document.getElementById(id);
-                if (!sel) return;
-                const keepFirst = id !== 'league-selector';
-                const firstOpt = keepFirst ? sel.options[0] : null;
-                sel.innerHTML = '';
-                if (firstOpt) sel.appendChild(firstOpt);
-                leagueNames.forEach(name => {
-                    if (id === 'records-league-filter' && isAwardExcluded(name)) return;
-                    if (['power-league-selector', 'awards-league-filter'].includes(id) && isHistoryOnly(name)) return; // rosters and lineups only
-                    sel.appendChild(new Option(name, name));
-                });
-            });
+            // The League lists of the pages that don't fill their own
+            const live = leagueNames.filter(lg => !isHistoryOnly(lg)); // with rosters and lineups
+            fillLeagueList('league-selector', leagueNames, { all: false });
+            fillLeagueList('power-league-selector', live);
+            fillLeagueList('awards-league-filter', live);
+            fillLeagueList('luck-league-filter', leagueNames);
+            fillLeagueList('records-league-filter', leagueNames.filter(lg => !isAwardExcluded(lg)));
 
             const params = new URLSearchParams(window.location.search);
             // Shared state other tabs rely on; each tab's own content renders the first time it is
@@ -390,6 +481,23 @@ window.addEventListener('DOMContentLoaded', async () => {
             pickFromLink(tabParam, params);
             switchTab(tabParam || currentActiveTab, true);
             if (params.get('notes')) openShowNotes();
+            prepareTables();
+        }
+
+        // Every lineup since 2015 goes into the tables that the heavy pages use, which takes a slow phone a second or two. So
+        // once the first page is up they're built a league at a time, whenever the browser has nothing else to do. A page that
+        // someone opens before that builds what it's missing
+        function prepareTables() {
+            const data = globalMasterData, leagues = Object.keys(data).filter(k => Array.isArray(data[k]));
+            const steps = [buildHubData, ...leagues.map(league => () => tradeStartsIndex(league)), ...leagues.map(league => () => leaguePlayerSeasonPoints(league)),
+                buildDraftGrades, rookieHitPicks, ...leagues.map(() => addToJourneys)];
+            const whenIdle = window.requestIdleCallback || (run => setTimeout(run, 100)); // Safari has no such thing
+            const next = () => {
+                if (!steps.length || data !== globalMasterData) return;
+                steps.shift()();
+                whenIdle(next);
+            };
+            whenIdle(next);
         }
 
         // The Analytics, Weekly Awards, Annual Awards and Season Review dropdowns need the shared stats layer
@@ -401,11 +509,17 @@ window.addEventListener('DOMContentLoaded', async () => {
             initAnalyticsTab();
         }
 
-        // Pages that are built the first time they open instead of all at once. Their filters render them again, so once per
-        // data load is enough. switchTab renders the others each time: matchups, h2h, playoffs, analytics, weeklyawards,
-        // awardcenter and review
+        // Pages are built the first time they open instead of all at once. Their filters render them again, so once per data
+        // load is enough
         const TAB_RENDERERS = {
             home: () => { renderOffseasonHome(); renderHome(); },
+            matchups: () => renderMatchups(),
+            playoffs: () => renderPlayoffOdds(),
+            weeklyawards: () => renderWeeklyAwardsTab(),
+            awardcenter: () => renderAwardsCenter(),
+            analytics: () => renderAnalytics(),
+            h2h: () => calculateH2H(),
+            review: () => renderSeasonReview(),
             dashboard: () => {
                 renderTrophyRoom();
                 renderSackoWall();
@@ -426,9 +540,4 @@ window.addEventListener('DOMContentLoaded', async () => {
             leagues: () => renderSelectedLeague()
         };
         const renderedTabs = new Set();
-
-        function ensureTabRendered(tabId) {
-            if (renderedTabs.has(tabId) || !TAB_RENDERERS[tabId]) return;
-            renderedTabs.add(tabId);
-            TAB_RENDERERS[tabId]();
-        }
+        const DRAWN_EACH_TIME = ['matchups', 'playoffs', 'weeklyawards', 'review']; // the scores, the odds or the Gazette may be newer

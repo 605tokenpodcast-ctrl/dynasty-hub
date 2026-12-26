@@ -15,7 +15,7 @@
     <link rel="preload" href="fonts/barlow-semi-condensed-600.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/barlow-semi-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
     <!-- Built from styles/tailwind.css by `npm run build:css` (the build-css workflow keeps it current) -->
-    <link rel="stylesheet" href="styles.css?v=20261226e">
+    <link rel="stylesheet" href="styles.css?v=20261226f">
     <!-- Markdown for the Gazette and chat replies; async so they never hold up the page (chatFormat has a fallback) -->
     <script async src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
     <script async src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
@@ -168,7 +168,7 @@
                                 <button type="button" data-value="close" onclick="setMatchupView('close')">Nail-Biters</button>
                             </div>
                             <label id="matchups-owner-field" class="field"><span>Manager</span><select id="matchups-owner" onchange="pickMatchups()" class="control"></select></label>
-                            <label id="matchups-league-field" class="field" hidden><span>League</span><select id="matchups-league" onchange="renderMatchups()" class="control"></select></label>
+                            <label id="matchups-league-field" class="field" hidden><span>League</span><select id="matchups-league" name="league" onchange="renderMatchups()" class="control"></select></label>
                             <label class="field"><span>Week</span><select id="matchups-week" onchange="renderMatchups()" class="control"></select></label>
                         </div>
                     </div>
@@ -196,7 +196,7 @@
                                 </div>
                                 <input type="hidden" id="power-mode" value="weekly">
                             </div>
-                            <label class="field field-wide"><span>League</span><select id="power-league-selector" onchange="renderPowerRankings()" class="control"><option value="ALL">All leagues</option></select></label>
+                            <label class="field field-wide"><span>League</span><select id="power-league-selector" name="league" onchange="renderPowerRankings()" class="control"></select></label>
                         </div>
                     </div>
                     <div id="power-rankings-container" class="space-y-6"></div>
@@ -210,7 +210,7 @@
                             <p class="page-sub">Every team's chance to make the playoffs and win the title.</p>
                         </div>
                         <div class="toolbar">
-                            <label class="field"><span>League</span><select id="playoffs-league" onchange="renderPlayoffOdds()" class="control"></select></label>
+                            <label class="field"><span>League</span><select id="playoffs-league" name="league" onchange="renderPlayoffOdds()" class="control"></select></label>
                             <label class="field"><span>Season</span><select id="race-season" onchange="renderPlayoffOdds()" class="control"></select></label>
                         </div>
                     </div>
@@ -227,7 +227,7 @@
                             <p class="page-sub">Each week's best, worst and luckiest results. Open a card to see the full list or share it.</p>
                         </div>
                         <div class="toolbar">
-                            <label class="field field-wide"><span>League</span><select id="weeklyawards-league" onchange="onWeeklyAwardsLeagueChange()" class="control"><option value="ALL">All leagues</option></select></label>
+                            <label class="field field-wide"><span>League</span><select id="weeklyawards-league" name="league" onchange="onWeeklyAwardsLeagueChange()" class="control"></select></label>
                             <label class="field"><span>Season</span><select id="weeklyawards-season" onchange="onWeeklyAwardsSeasonChange()" class="control"></select></label>
                             <label class="field"><span>Week</span><select id="weeklyawards-week" onchange="renderWeeklyAwardsTab()" class="control"></select></label>
                         </div>
@@ -260,7 +260,7 @@
                             <p class="page-sub">Who had the biggest weeks of the <span id="high-scores-season">current</span> season, and who left the most points on the bench.</p>
                         </div>
                         <div class="toolbar">
-                            <label class="field"><span>League</span><select id="awards-league-filter" onchange="renderWeeklyAwards()" class="control"><option value="ALL">All leagues</option></select></label>
+                            <label class="field"><span>League</span><select id="awards-league-filter" name="league" onchange="renderWeeklyAwards()" class="control"></select></label>
                         </div>
                     </div>
                     <div id="high-scores" class="space-y-8"></div>
@@ -274,7 +274,7 @@
                             <p class="page-sub">All-play is the record a team would have if it had played every other team every week. Luck is how many more or fewer wins its real schedule brought.</p>
                         </div>
                         <div class="toolbar">
-                            <label class="field"><span>League</span><select id="luck-league-filter" onchange="renderLuckIndex()" class="control"><option value="ALL">All leagues</option></select></label>
+                            <label class="field"><span>League</span><select id="luck-league-filter" name="league" onchange="renderLuckIndex()" class="control"></select></label>
                             <label class="field"><span>Season</span><select id="luck-season-filter" onchange="renderLuckIndex()" class="control"><option value="ALL">All seasons</option></select></label>
                         </div>
                     </div>
@@ -290,7 +290,7 @@
                             <p class="page-sub">Seven tools that look past the standings: who is really good, who got an easy schedule, and who leaves points on the bench.</p>
                         </div>
                         <div class="toolbar">
-                            <label class="field"><span>League</span><select id="analytics-league" onchange="onAnalyticsLeagueChange()" class="control"><option value="ALL">All leagues</option></select></label>
+                            <label class="field"><span>League</span><select id="analytics-league" name="league" onchange="onAnalyticsLeagueChange()" class="control"></select></label>
                             <label class="field"><span>Season</span><select id="analytics-season" onchange="renderAnalytics()" class="control"></select></label>
                         </div>
                     </div>
@@ -434,7 +434,7 @@
                         </div>
                         <div class="toolbar">
                             <label class="field field-wide"><span>Search</span><input type="search" id="trade-search" placeholder="Player, manager or pick" oninput="filterTradesSoon()" autocomplete="off" class="control sm:w-64"></label>
-                            <label class="field"><span>League</span><select id="trades-league" onchange="filterTrades()" class="control"></select></label>
+                            <label class="field"><span>League</span><select id="trades-league" name="league" onchange="filterTrades()" class="control"></select></label>
                             <button type="button" onclick="toggleLineageOnly()" id="lineage-filter-btn" aria-pressed="false" class="btn self-end whitespace-normal px-3 text-[0.8125rem] leading-tight sm:whitespace-nowrap sm:text-sm">Only trades with drafted picks</button>
                         </div>
                     </div>
@@ -495,7 +495,7 @@
                                 <h2 id="draft-order-title" class="section-title">The next rookie draft</h2>
                                 <p id="draft-order-sub" class="section-sub"></p>
                             </div>
-                            <label class="field w-full sm:w-64"><span>League</span><select id="draft-order-league" onchange="renderDraftOrder()" class="control"></select></label>
+                            <label class="field w-full sm:w-64"><span>League</span><select id="draft-order-league" name="league" onchange="renderDraftOrder()" class="control"></select></label>
                         </div>
                         <div id="draft-order-view" class="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr]">
                             <div class="card overflow-hidden">
@@ -515,7 +515,7 @@
                                 <h2 class="section-title">Future picks by manager</h2>
                                 <p class="section-sub">Ranked by first-round picks. Open a row to see every pick by league and year.</p>
                             </div>
-                            <label class="field w-full sm:w-64"><span>League</span><select id="picks-league" onchange="renderDraftPicksMatrix()" class="control"></select></label>
+                            <label class="field w-full sm:w-64"><span>League</span><select id="picks-league" name="league" onchange="renderDraftPicksMatrix()" class="control"></select></label>
                         </div>
                         <div id="picks-table"></div>
                         <p class="note">Trade value is what a pick goes for in trades today, counted as the middle of its round. <a href="?tab=drafts" data-go="drafts" data-to="drafts-hit-rates" class="link">How often each pick becomes a starter</a></p>
@@ -536,7 +536,7 @@
                                     <button type="button" data-value="owner" onclick="setDraftMode('owner')" aria-pressed="false">One manager</button>
                                 </div>
                             </div>
-                            <label class="field"><span>League</span><select id="drafts-league" onchange="renderDraftHistory()" class="control"></select></label>
+                            <label class="field"><span>League</span><select id="drafts-league" name="league" onchange="renderDraftHistory()" class="control"></select></label>
                             <label class="field hidden"><span>Manager</span><select id="drafts-owner" onchange="renderDraftHistory()" class="control"></select></label>
                             <label class="field"><span>Season</span><select id="drafts-season" onchange="renderDraftHistory()" class="control"></select></label>
                         </div>
@@ -590,7 +590,7 @@
                                 <h2 class="section-title">Rookie pick hit rates</h2>
                                 <p class="section-sub">How often a rookie pick turns into a starter. A hit started 8 or more games in one of the player's first 3 seasons, for any team in that league. A miss never started more than 3 in any of them. Consolation games and bye weeks don't count.</p>
                             </div>
-                            <label class="field w-full sm:w-64"><span>League</span><select id="drafts-hit-league" onchange="renderDraftHitRates()" class="control"></select></label>
+                            <label class="field w-full sm:w-64"><span>League</span><select id="drafts-hit-league" name="league" onchange="renderDraftHitRates()" class="control"></select></label>
                         </div>
                         <div id="drafts-hit-tables" class="space-y-4"></div>
                     </section>
@@ -659,7 +659,7 @@
                             <p class="page-sub">Who won what each season, the best coaches across every league, and the career awards.</p>
                         </div>
                         <div class="toolbar">
-                            <label class="field"><span>League</span><select id="awardcenter-league" onchange="onAwardsLeagueChange()" class="control"><option value="ALL">All leagues</option></select></label>
+                            <label class="field"><span>League</span><select id="awardcenter-league" name="league" onchange="onAwardsLeagueChange()" class="control"></select></label>
                             <label class="field"><span>Season</span><select id="awardcenter-season" onchange="renderAwardsCenter()" class="control"></select></label>
                         </div>
                     </div>
@@ -701,7 +701,7 @@
                             <p class="page-sub">The biggest games, best seasons and longest streaks in league history.</p>
                         </div>
                         <div class="toolbar">
-                            <label class="field"><span>League</span><select id="records-league-filter" onchange="renderRecords()" class="control"><option value="ALL">All leagues</option></select></label>
+                            <label class="field"><span>League</span><select id="records-league-filter" name="league" onchange="renderRecords()" class="control"></select></label>
                         </div>
                     </div>
                     <nav aria-label="On this page" class="section-bar"></nav>
@@ -718,7 +718,7 @@
                             <p class="page-sub">The permanent record of one league's season.</p>
                         </div>
                         <div class="toolbar">
-                            <label class="field field-wide"><span>League</span><select id="review-league" onchange="onReviewLeagueChange()" class="control"></select></label>
+                            <label class="field field-wide"><span>League</span><select id="review-league" name="league" onchange="onReviewLeagueChange()" class="control"></select></label>
                             <div class="field field-wide">
                                 <span id="review-season-label">Season</span>
                                 <div class="flex gap-2">
@@ -742,7 +742,7 @@
                             <p class="page-sub">Everything saved for a league, for checking the numbers on the other pages.</p>
                         </div>
                         <div class="toolbar">
-                            <label class="field field-wide"><span>League</span><select id="league-selector" onchange="renderSelectedLeague()" class="control"></select></label>
+                            <label class="field field-wide"><span>League</span><select id="league-selector" name="league" onchange="renderSelectedLeague()" class="control"></select></label>
                             <label class="field field-wide"><span>Search</span><input type="search" id="sheet-search" placeholder="Manager, player or week" oninput="renderSelectedLeague()" autocomplete="off" class="control sm:w-64"></label>
                         </div>
                     </div>
@@ -849,14 +849,14 @@
 
     <!-- Plain scripts that share one scope, so the order matters (tests/scripts.mjs checks it) -->
     <script src="config.js?v=20261225d"></script>
-    <script src="utils.js?v=20261226b"></script>
+    <script src="utils.js?v=20261226f"></script>
     <script src="values.js?v=20261225a"></script>
     <script src="league-rules.js?v=20261225c"></script>
-    <script src="hub-data.js?v=20261226d"></script>
+    <script src="hub-data.js?v=20261226f"></script>
     <script src="awards.js?v=20261226d"></script>
-    <script src="matchups.js?v=20261226c"></script>
-    <script src="trade-grades.js?v=20261226d"></script>
-    <script src="ui.js?v=20261226e"></script>
+    <script src="matchups.js?v=20261226f"></script>
+    <script src="trade-grades.js?v=20261226f"></script>
+    <script src="ui.js?v=20261226f"></script>
     <script src="tabs/sacko-wall.js?v=20261225a"></script>
     <script src="tabs/title-belt.js?v=20261225c"></script>
     <script src="tabs/player-exposure.js?v=20261226c"></script>
@@ -865,32 +865,32 @@
     <script src="tabs/weekly-awards.js?v=20261226d"></script>
     <script src="tabs/luck-index.js?v=20261225a"></script>
     <script src="tabs/trade-synergy.js?v=20261225a"></script>
-    <script src="tabs/draft-picks-matrix.js?v=20261225a"></script>
-    <script src="tabs/player-journey.js?v=20261226d"></script>
+    <script src="tabs/draft-picks-matrix.js?v=20261226f"></script>
+    <script src="tabs/player-journey.js?v=20261226f"></script>
     <script src="tabs/records.js?v=20261226d"></script>
     <script src="tabs/bench-regret.js?v=20261226c"></script>
-    <script src="tabs/season-review.js?v=20261226e"></script>
-    <script src="tabs/awards-center.js?v=20261226d"></script>
+    <script src="tabs/season-review.js?v=20261226f"></script>
+    <script src="tabs/awards-center.js?v=20261226f"></script>
     <script src="tabs/award-history.js?v=20261225a"></script>
     <script src="tabs/season-wrapped.js?v=20261226d"></script>
-    <script src="tabs/playoff-odds.js?v=20261226c"></script>
-    <script src="tabs/title-race.js?v=20261225c"></script>
-    <script src="tabs/analytics.js?v=20261226d"></script>
+    <script src="tabs/playoff-odds.js?v=20261226f"></script>
+    <script src="tabs/title-race.js?v=20261226f"></script>
+    <script src="tabs/analytics.js?v=20261226f"></script>
     <script src="tabs/manager-badges.js?v=20261225a"></script>
-    <script src="tabs/trades.js?v=20261226d"></script>
-    <script src="tabs/draft-history.js?v=20261226d"></script>
-    <script src="tabs/h2h.js?v=20261226e"></script>
+    <script src="tabs/trades.js?v=20261226f"></script>
+    <script src="tabs/draft-history.js?v=20261226f"></script>
+    <script src="tabs/h2h.js?v=20261226f"></script>
     <script src="tabs/show-notes.js?v=20261226b"></script>
     <script src="tabs/power-rankings.js?v=20261226c"></script>
-    <script src="tabs/draft-order.js?v=20261225a"></script>
+    <script src="tabs/draft-order.js?v=20261226f"></script>
     <script src="tabs/league-sheets.js?v=20261225a"></script>
     <script src="tabs/managers.js?v=20261226c"></script>
     <script src="tabs/home.js?v=20261226e"></script>
-    <script src="tabs/offseason.js?v=20261226e"></script>
+    <script src="tabs/offseason.js?v=20261226f"></script>
     <script src="tabs/details.js?v=20261226c"></script>
-    <script src="tabs/search.js?v=20261226e"></script>
-    <script src="pwa.js?v=20261225a"></script>
+    <script src="tabs/search.js?v=20261226f"></script>
+    <script src="pwa.js?v=20261226f"></script>
     <script src="chat.js?v=20261226d"></script>
-    <script src="app.js?v=20261226e"></script>
+    <script src="app.js?v=20261226f"></script>
 </body>
 </html>

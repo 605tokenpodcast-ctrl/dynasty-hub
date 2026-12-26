@@ -208,11 +208,27 @@ function findPlayoffStreaks(standings) {
 }
 
 // "Josh Allen (QB) 30.00; Bijan Robinson (RB) 20.00" -> [{ name, pos, pts }]
+const lineupPlayers = new Map(); // "Josh Allen (QB)" -> { name, pos }: the lineups repeat every player hundreds of times
 function parseLineupList(text) {
-    return String(text || '').split('; ').map(s => {
-        const m = s.match(/^(.*) \(([^()]+)\) (-?[\d.]+)$/);
-        return m ? { name: m[1].trim(), pos: m[2], pts: parseFloat(m[3]) || 0 } : null;
-    }).filter(Boolean);
+    const list = [];
+    String(text || '').split('; ').forEach(s => {
+        const at = s.lastIndexOf(' '), label = s.slice(0, at);
+        let p = lineupPlayers.get(label);
+        if (p === undefined) {
+            const m = label.match(/^(.*) \(([^()]+)\)$/);
+            lineupPlayers.set(label, p = m && { name: m[1].trim(), pos: m[2] });
+        }
+        if (p) list.push({ name: p.name, pos: p.pos, pts: parseFloat(s.slice(at + 1)) || 0 });
+    });
+    return list;
+}
+
+// The starters and the bench of a row of the lineups. Several pages go through every lineup, so each row is read only once
+const lineupLists = new WeakMap();
+function lineupOf(row) {
+    let l = lineupLists.get(row);
+    if (!l) lineupLists.set(row, l = { starters: parseLineupList(row[5]), bench: parseLineupList(row[6]) });
+    return l;
 }
 
 // "Bench Guy (WR), Other Guy (RB)" -> [{ name, pos }]

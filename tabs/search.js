@@ -154,54 +154,42 @@ function goToPage(tab, elementId = '') {
         toggleNavMenu(false);
         return markMenu(tab);
     }
-    switchTab(tab);
-    spotlight(elementId ? document.getElementById(elementId) : null);
+    followLeague(tab);
+    openPage(tab, () => {
+        const section = elementId ? document.getElementById(elementId) : null;
+        if (section && !section.checkVisibility()) { // not for the league that is picked, but maybe for all of them
+            setPageLeague(tab, 'ALL');
+            drawPage();
+        }
+        spotlight(section);
+    });
 }
 
 function goToManager(owner) {
-    switchTab('owners');
-    if (!searchIndex().managers[owner].now.size) toggleInactiveOwners(true); // their row is hidden until then
-    const row = [...document.getElementById('owners-grid').children].find(c => c.dataset.owner === owner);
-    row.open = true;
-    spotlight(row);
+    openPage('owners', () => {
+        if (!searchIndex().managers[owner].now.size) toggleInactiveOwners(true); // their row is hidden until then
+        const row = [...document.getElementById('owners-grid').children].find(c => c.dataset.owner === owner);
+        row.open = true;
+        spotlight(row);
+    });
 }
 
-function goToPlayer(name) {
-    const built = renderedTabs.has('journey');
-    document.getElementById('journey-search').value = name;
-    switchTab('journey');
-    if (built) renderPlayerJourney();
-    window.scrollTo(0, 0);
+function goToPlayer(player) {
+    openLink('journey', { player });
 }
 
 // A league's view on one of the tabs that have a league picker, on its newest season
 function goToLeague(league, tab = 'power') {
-    if (tab === 'review') return openSeasonReview(league);
-    const built = renderedTabs.has(tab);
-    if (tab === 'power') pickOption('power-league-selector', league);
-    if (tab === 'records') pickOption('records-league-filter', league);
-    if (tab === 'playoffs') pickTitleRace(new URLSearchParams({ league }));
-    switchTab(tab);
-    if (built && tab === 'power') renderPowerRankings();
-    if (built && tab === 'records') renderRecords();
-    if (tab === 'drafts' && pickOption('drafts-league', league)) setDraftMode('league');
-    window.scrollTo(0, 0);
+    openLink(tab, { league });
 }
 
 function goToMatchups(owner) {
-    pickMatchupOwner(owner);
-    switchTab('matchups');
-    window.scrollTo(0, 0);
+    openLink('matchups', { owner });
 }
 
 // On the manager's newest season: someone who left has nothing to show for this one
 function goToWrapped(owner) {
-    ensureTabRendered('wrapped');
-    pickOption('wrapped-manager', owner);
-    pickOption('wrapped-season', String(Math.max(...searchIndex().managers[owner].seasons)));
-    renderWrapped();
-    switchTab('wrapped');
-    window.scrollTo(0, 0);
+    openLink('wrapped', { owner, season: Math.max(...searchIndex().managers[owner].seasons) });
 }
 
 // --- What a search finds ---

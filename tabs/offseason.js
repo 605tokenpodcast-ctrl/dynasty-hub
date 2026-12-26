@@ -270,8 +270,8 @@ function moversCard(title, id, movers) {
 
 // Power Rankings, on the chart of every team's value over time
 function goToValueTrend() {
-    switchTab('power');
+    chatStore('powerMode', 'trend');
     document.getElementById('power-mode').value = 'trend';
-    onPowerModeChange();
-    window.scrollTo(0, 0);
+    renderedTabs.delete('power');
+    goToPage('power');
 }

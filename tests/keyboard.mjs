@@ -46,9 +46,10 @@ try {
   await expectFocus('nav-toggle', 'once the menu is closed');
 
   // Another page: its title has the focus, also after Back
-  await page.evaluate(() => goToPage('luck'));
+  const opened = () => page.waitForFunction(() => !document.querySelector('.page-loading'));
+  await page.evaluate(() => goToPage('luck')); await opened();
   await expectFocus(await page.innerText('#tab-luck h1'), 'after opening a page');
-  await page.evaluate(() => goToPage('records'));
+  await page.evaluate(() => goToPage('records')); await opened();
   await page.goBack();
   await expectFocus(await page.innerText('#tab-luck h1'), 'after Back');
 

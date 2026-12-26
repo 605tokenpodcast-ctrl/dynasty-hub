@@ -8,72 +8,77 @@
 // became the player) | 'trade' | 'add' | 'drop', who, and what journeyHow and journeyPicksHtml say about it }.
 // One of starts: { starts, pts, weeks: on the roster, played: started at least once }. A week that doesn't count
 // (weekCounts), such as a consolation game or a bye, adds to weeks and played only
-let journeyIndex = null;
+let journeyIndex = null; // { players, spellings, todo: the leagues that aren't in it yet }
 function buildJourneyIndex() {
-    if (journeyIndex) return journeyIndex;
-    const idx = {}, bySpelling = new Map(); // each spelling is normalized once: the lineups repeat every name hundreds of times
+    while (!journeyIndex || journeyIndex.todo.length) addToJourneys();
+    return journeyIndex.players;
+}
+
+// The next league
+function addToJourneys() {
+    // Each spelling is normalized once: the lineups repeat every name hundreds of times
+    if (!journeyIndex) journeyIndex = { players: {}, spellings: new Map(), todo: Object.keys(globalMasterData).filter(k => Array.isArray(globalMasterData[k])) };
+    const { players, spellings, todo } = journeyIndex, league = todo.shift();
+    if (!league) return;
     const entry = (name, pos) => {
         const clean = String(name || '').trim();
         if (!clean) return null;
-        let e = bySpelling.get(clean);
+        let e = spellings.get(clean);
         if (!e) {
             const k = normalizePlayerName(clean);
-            e = idx[k] = idx[k] || { name: clean, key: searchKey(clean), pos: '', spellings: new Set(), events: [], starts: {}, rostered: [] };
+            e = players[k] = players[k] || { name: clean, key: searchKey(clean), pos: '', spellings: new Set(), events: [], starts: {}, rostered: [] };
             e.spellings.add(clean);
-            bySpelling.set(clean, e);
+            spellings.set(clean, e);
         }
         if (pos && !e.pos && !/flex/i.test(pos)) e.pos = pos;
         return e;
     };
-    Object.keys(globalMasterData).forEach(league => {
-        if (!Array.isArray(globalMasterData[league])) return;
-        sectionRows(league, 'drafts').forEach(r => {
-            const m = String(r[5] || '').match(/^(.*?)\s*\(([^()]+)\)$/), season = parseInt(r[0], 10) || 2000;
-            const e = m && entry(m[1], m[2]);
-            if (e) e.events.push({ league, season, ts: new Date(season, 4, 1).getTime(), kind: 'draft', who: getMasterOwner(r[4]),
-                type: String(r[1] || '').toLowerCase(), round: r[2], pick: r[3], from: r[6] ? getMasterOwner(r[6]) : '' });
+    sectionRows(league, 'drafts').forEach(r => {
+        const m = String(r[5] || '').match(/^(.*?)\s*\(([^()]+)\)$/), season = parseInt(r[0], 10) || 2000;
+        const e = m && entry(m[1], m[2]);
+        if (e) e.events.push({ league, season, ts: new Date(season, 4, 1).getTime(), kind: 'draft', who: getMasterOwner(r[4]),
+            type: String(r[1] || '').toLowerCase(), round: r[2], pick: r[3], from: r[6] ? getMasterOwner(r[6]) : '' });
+    });
+    sectionRows(league, 'trades').forEach(r => {
+        if (!r[3] || !r[4]) return;
+        const sides = tradeSidesOf(r[4]);
+        sides.forEach(side => side.items.forEach(item => {
+            const p = tradeItemPlayer(item), e = p && entry(p.name, p.pos), pick = parsePickSlot(item);
+            if (e) e.events.push({ league, season: parseInt(r[0], 10) || 0, ts: tradeTimestamp(r), kind: pick ? 'pick' : 'trade', who: side.owner,
+                others: sides.filter(x => x !== side).map(x => x.owner).join(' & '), when: r[1] ? shortDate(r[1]) : r[0], row: r, slot: pick });
+        }));
+    });
+    sectionRows(league, 'moves').forEach((r, i) => {
+        const season = parseInt(r[0], 10) || 2000, day = new Date(r[2]).getTime() || new Date(season, 8, 1).getTime();
+        const move = { league, season, ts: day - i, who: getMasterOwner(r[3]), // the moves of one day are listed newest first
+            when: r[2] ? shortDate(r[2]) : `${season} ${r[1]}`, waiver: /waiver/i.test(r[4]), bid: parseFloat(r[7]) || 0 };
+        [['add', r[5]], ['drop', r[6]]].forEach(([kind, list]) => parseNameList(list).forEach(p => {
+            const e = entry(p.name, p.pos);
+            if (e) e.events.push({ ...move, kind });
+        }));
+    });
+    sectionRows(league, 'lineups').forEach(r => {
+        const owner = getMasterOwner(r[2]), k = `${league}||${r[0]}||${owner}`, counts = weekCounts(league, Number(r[0]), weekNumber(r[1]), owner);
+        const { starters, bench } = lineupOf(r);
+        const add = (list, started) => list.forEach(p => {
+            const e = entry(p.name, p.pos);
+            if (!e) return;
+            const st = e.starts[k] = e.starts[k] || { league, season: Number(r[0]), owner, starts: 0, pts: 0, weeks: 0, played: false };
+            st.weeks++;
+            if (!started) return;
+            st.played = true;
+            if (counts) { st.starts++; st.pts += p.pts; }
         });
-        sectionRows(league, 'trades').forEach(r => {
-            if (!r[3] || !r[4]) return;
-            const sides = tradeSidesOf(r[4]);
-            sides.forEach(side => side.items.forEach(item => {
-                const p = tradeItemPlayer(item), e = p && entry(p.name, p.pos), pick = parsePickSlot(item);
-                if (e) e.events.push({ league, season: parseInt(r[0], 10) || 0, ts: tradeTimestamp(r), kind: pick ? 'pick' : 'trade', who: side.owner,
-                    others: sides.filter(x => x !== side).map(x => x.owner).join(' & '), when: r[1] ? shortDate(r[1]) : r[0], row: r, slot: pick });
-            }));
-        });
-        sectionRows(league, 'moves').forEach((r, i) => {
-            const season = parseInt(r[0], 10) || 2000, day = new Date(r[2]).getTime() || new Date(season, 8, 1).getTime();
-            const move = { league, season, ts: day - i, who: getMasterOwner(r[3]), // the moves of one day are listed newest first
-                when: r[2] ? shortDate(r[2]) : `${season} ${r[1]}`, waiver: /waiver/i.test(r[4]), bid: parseFloat(r[7]) || 0 };
-            [['add', r[5]], ['drop', r[6]]].forEach(([kind, list]) => parseNameList(list).forEach(p => {
-                const e = entry(p.name, p.pos);
-                if (e) e.events.push({ ...move, kind });
-            }));
-        });
-        sectionRows(league, 'lineups').forEach(r => {
-            const owner = getMasterOwner(r[2]), k = `${league}||${r[0]}||${owner}`, counts = weekCounts(league, Number(r[0]), weekNumber(r[1]), owner);
-            const add = (list, started) => parseLineupList(list).forEach(p => {
-                const e = entry(p.name, p.pos);
-                if (!e) return;
-                const st = e.starts[k] = e.starts[k] || { league, season: Number(r[0]), owner, starts: 0, pts: 0, weeks: 0, played: false };
-                st.weeks++;
-                if (!started) return;
-                st.played = true;
-                if (counts) { st.starts++; st.pts += p.pts; }
-            });
-            add(r[5], true);
-            add(r[6], false);
-        });
-        sectionRows(league, 'rosters').forEach(r => {
-            String(r[3] || '').split(',').map(x => x.trim()).filter(Boolean).forEach(p => {
-                const m = p.match(/^(.+?)\s*\(([A-Z/]+)\s*-\s*([A-Z]+)\)$/); // one league writes a defense as D/ST
-                const e = entry(m ? m[1] : p, m ? m[2] : '');
-                if (e) e.rostered.push({ league, owner: getMasterOwner(r[0]), nfl: m ? m[3] : '' });
-            });
+        add(starters, true);
+        add(bench, false);
+    });
+    sectionRows(league, 'rosters').forEach(r => {
+        String(r[3] || '').split(',').map(x => x.trim()).filter(Boolean).forEach(p => {
+            const m = p.match(/^(.+?)\s*\(([A-Z/]+)\s*-\s*([A-Z]+)\)$/); // one league writes a defense as D/ST
+            const e = entry(m ? m[1] : p, m ? m[2] : '');
+            if (e) e.rostered.push({ league, owner: getMasterOwner(r[0]), nfl: m ? m[3] : '' });
         });
     });
-    return (journeyIndex = idx);
 }
 
 // A player's NFL team. meta: their row in playerMetaByNorm(), for players on nobody's team
@@ -89,14 +94,14 @@ const journeyOwners = e => new Set(e.events.map(x => x.who).concat(Object.values
 
 // Every week of a player with a saved lineup, as items journeyStays can put between the events
 function journeyWeeks(e) {
-    const weeks = [], names = [...e.spellings];
-    [...new Set(Object.values(e.starts).map(s => s.league))].forEach(league => sectionRows(league, 'lineups').forEach(r => [r[5], r[6]].forEach((list, bench) => {
-        if (!names.some(n => String(list || '').includes(`${n} (`))) return; // parsing every lineup would take a moment
-        parseLineupList(list).filter(p => e.spellings.has(p.name)).forEach(p => {
+    const weeks = [];
+    [...new Set(Object.values(e.starts).map(s => s.league))].forEach(league => sectionRows(league, 'lineups').forEach(r => {
+        const { starters, bench } = lineupOf(r);
+        [starters, bench].forEach(list => list.filter(p => e.spellings.has(p.name)).forEach(p => {
             const season = Number(r[0]), week = weekNumber(r[1]), who = getMasterOwner(r[2]);
-            weeks.push({ kind: 'week', league, season, week, ts: nflWeekSunday(season, week), who, pts: p.pts, started: !bench, counts: weekCounts(league, season, week, who) });
-        });
-    })));
+            weeks.push({ kind: 'week', league, season, week, ts: nflWeekSunday(season, week), who, pts: p.pts, started: list === starters, counts: weekCounts(league, season, week, who) });
+        }));
+    }));
     return weeks;
 }
 

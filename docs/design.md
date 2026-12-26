@@ -31,6 +31,13 @@ and write class names out in full: Tailwind only finds whole names (`'text-' + c
 - Space: `space-y-8` to `space-y-10` between sections, `space-y-4` inside one, `gap-4` between cards.
 - The most useful thing comes first. How something is worked out goes in an `expander` at the end of its section.
 
+### How a page opens
+
+- A page that someone picks opens with `openPage(tab, then)` (`app.js`, `goToPage` and `openLink` use it): its title, its filters and "Loading the page." show right away, and the rest is drawn once they are on the screen. So the title and the filters stand in `index.html`. What comes after that, like going to a section, belongs in `then`.
+- `switchTab(tab)` does the same in one go: for the first page, for Back, and in the tests.
+- A page is drawn the first time it opens, and after that by its own filters only. Whatever else changes what it shows takes it out of `renderedTabs`. The pages where every visit can bring something new, like scores, are in `DRAWN_EACH_TIME`.
+- Going through every lineup since 2015 takes a slow phone a while. `lineupOf(row)` reads each one only once. A table that several pages need goes in `prepareTables` (`app.js`), a league at a time: it's then built in the background, while nobody is waiting for it.
+
 ## Colors and type
 
 | Use | Class |
@@ -169,4 +176,5 @@ doesn't:
 - A changed script or style: a new `?v=` in `index.html`.
 
 Then `npm run build:css`, `npm run test:layout` (or `node tests/layout.mjs <page>`), `npm run test:keyboard`,
-`npm run test:yours`, `npm run test:league` and `npm run test:page`, and look at it at 360, 390, 820 and 1440px.
+`npm run test:yours`, `npm run test:league`, `npm run test:opening` and `npm run test:page`, and look at it at 360, 390,
+820 and 1440px.

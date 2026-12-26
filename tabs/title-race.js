@@ -149,7 +149,9 @@ function raceOrder(k) {
 }
 
 // Opens the page on one season (from the champions on the offseason home page)
-const goToRace = (league, season) => openLink('playoffs', { league, season });
+function goToRace(league, season) {
+    openLink('playoffs', { league, season });
+}
 
 // The simulations take a moment, so they run after the rest of the page is on screen. Until then the section is a
 // screen high, so that a link to it can scroll there

@@ -266,7 +266,7 @@ function renderElo(league) {
         id: 'elo', rows, rank: true, first, noun: 'managers', sorted: 1, detail: eloDetail, cols: [
             { label: 'Manager', value: r => r.owner, html: (r, i) => lines ? `<span class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2">${colorDot(i < first ? SERIES_COLORS[i] : 'transparent')}${name(r)}</span>` : name(r) },
             { label: 'Rating', num: true, value: r => r.rating, html: r => strongHtml(Math.round(r.rating)) },
-            { label: 'Peak', full: 'Highest rating ever', num: true, value: r => r.peak.rating, html: r => Math.round(r.peak.rating) }
+            { label: 'Peak', full: 'Highest rating ever', num: true, from: 'xs', value: r => r.peak.rating, html: r => Math.round(r.peak.rating) }
         ]
     });
     box.innerHTML = `
@@ -369,7 +369,7 @@ function renderScheduleSwap(league, season) {
     const box = document.getElementById('schedule-swap'), s = season === 'ALL' ? lastPlayedSeason(league) : Number(season);
     let lg = league, control = '';
     if (league === 'ALL') { // it compares the teams of one league, so it has a list of its own then
-        const leagues = [...new Set(buildHubData().games.filter(g => g.season === s).map(g => g.league))].sort();
+        const played = new Set(buildHubData().games.filter(g => g.season === s).map(g => g.league)), leagues = Object.keys(globalMasterData).filter(l => played.has(l));
         lg = leagues.includes(lastNamedLeague()) ? lastNamedLeague() : leagues.find(l => !hasMedianGame(l, s)) || leagues[0];
         if (lg) control = `<label class="field w-full sm:w-64"><span>League</span><select id="swap-league" onchange="pickSwapLeague(this.value)" class="control">${leagues.map(l => `<option${l === lg ? ' selected' : ''}>${escHtml(l)}</option>`).join('')}</select></label>`;
     }
@@ -380,10 +380,10 @@ function renderScheduleSwap(league, season) {
     if (!rows.length) { box.innerHTML = `${toolHead(head)}${emptyNote(`No finished weeks in the ${s} season yet.`)}`; return; }
     const [far] = rows.flatMap(row => row.all.map(x => ({ ...x, row, gap: Math.abs(winShare(x.record) - winShare(row.real)) }))).sort((a, b) => b.gap - a.gap);
     if (far.gap) head.answer = `With ${escHtml(possessive(far.with))} schedule, ${teamLink(lg, s, far.row.owner)} would have gone ${recordHtml(far.record)} instead of ${recordHtml(far.row.real)}.`;
-    const worst = r => r.all[r.all.length - 1].record;
+    const worst = r => r.all[r.all.length - 1].record, ties = rows.some(r => r.all.some(x => x.record.t)); // a record like 10-3-1 needs more room than a tablet has
     box.innerHTML = `
         ${toolHead(head)}
-        <div class="card overflow-hidden md:hidden">${dataTable({
+        <div class="card overflow-hidden ${ties ? 'lg:hidden' : 'md:hidden'}">${dataTable({
             id: 'schedule-swap', rows, first: 5, noun: 'teams', sorted: 1, detail: swapDetail, cols: [
                 { label: 'Team', value: r => r.owner, html: r => nameCell(teamLink(lg, s, r.owner)) },
                 { label: 'Real', full: 'Real record', num: true, value: r => winShare(r.real), html: r => strongHtml(recordHtml(r.real)) },
@@ -391,7 +391,7 @@ function renderScheduleSwap(league, season) {
                 { label: 'Worst', full: 'With the worst schedule', num: true, value: r => winShare(worst(r)), html: r => recordHtml(worst(r)) }
             ]
         })}</div>
-        ${swapGridHtml(rows, lg, s)}
+        ${swapGridHtml(rows, lg, s, ties ? 'lg:block' : 'md:block')}
         ${expander('How the swap works', `
             <p>Take any two teams. The first keeps its own score every week, and plays the opponents the second one had. In the week they played each other, that game stays as it was. Playoff games are left out.</p>
             ${hasMedianGame(lg, s) ? `<p>${escHtml(lg)} also counts a second result each week, against the league median. That one is the same whatever the schedule, so the records here don't have it.</p>` : ''}`)}`;
@@ -437,16 +437,16 @@ function swapDetail(r) {
         <dl>${[...groups].map(([record, owners]) => `<div class="flex gap-4 py-1"><dt class="w-12 shrink-0 font-semibold tabular-nums text-white">${record}</dt><dd class="min-w-0 break-words text-slate-300">${owners.map(escHtml).join(', ')}</dd></div>`).join('')}</dl>`;
 }
 
-// On wider screens: everyone's record with everyone's schedule in one grid
-function swapGridHtml(rows, league, season) {
+// On wider screens: everyone's record with everyone's schedule in one grid. from: the class that shows it, like lg:block
+function swapGridHtml(rows, league, season, from) {
     return `
-        <div class="card hidden overflow-hidden md:block">
+        <div class="card hidden overflow-hidden ${from}">
             <table class="w-full table-fixed border-collapse text-center text-[0.8125rem] tabular-nums">
                 <thead><tr><th scope="col" class="w-40 px-4 pb-3 text-left align-bottom text-xs font-medium text-slate-400">Team, and its record with the schedule of</th>${rows.map(r => `
                     <th scope="col" class="h-32 pb-3 align-bottom text-xs font-medium text-slate-300"><span class="inline-block rotate-180 [writing-mode:vertical-rl]">${escHtml(r.owner)}</span></th>`).join('')}</tr></thead>
                 <tbody>${rows.map(r => `<tr class="border-t border-line"><th scope="row" class="px-4 text-left text-sm">${teamLink(league, season, r.owner)}</th>${rows.map(b => {
                     const { record } = r.all.find(x => x.with === b.owner), own = b === r;
-                    return `<td title="${escHtml(r.owner)} with ${escHtml(own ? 'their own' : possessive(b.owner))} schedule: ${fmtRecord(record)}" class="h-10 border-l border-line ${own ? 'font-bold text-white outline outline-2 -outline-offset-2 outline-slate-200' : 'text-slate-200'}" style="background:rgba(57,135,229,${(winShare(record) * 0.55).toFixed(2)})">${fmtRecord(record)}</td>`;
+                    return `<td title="${escHtml(r.owner)} with ${escHtml(own ? 'their own' : possessive(b.owner))} schedule: ${fmtRecord(record)}" class="h-10 whitespace-nowrap border-l border-line tracking-tight ${own ? 'font-bold text-white outline outline-2 -outline-offset-2 outline-slate-200' : 'text-slate-200'}" style="background:rgba(57,135,229,${(winShare(record) * 0.55).toFixed(2)})">${fmtRecord(record)}</td>`;
                 }).join('')}</tr>`).join('')}</tbody>
             </table>
             <p class="note border-t border-line px-4 py-3">The bluer, the more wins. The outlined record is the real one.</p>
@@ -490,7 +490,7 @@ function renderConsistency(league, season) {
         ${chartAndTable(chart, `<div id="consistency-list">${dataTable({
             id: 'consistency', rows: teams, rank: true, first: 5, noun: 'teams', sorted: 2, detail: consistencyDetail, cols: [
                 { label: 'Team', value: t => t.owner, html: t => nameCell(toolTeam(t, s), league === 'ALL' && escHtml(t.league)) },
-                { label: 'Average', full: 'Average points a week', num: true, value: t => t.mean, html: t => t.mean.toFixed(1) },
+                { label: 'Average', full: 'Average points a week', num: true, from: 'xs', value: t => t.mean, html: t => t.mean.toFixed(1) },
                 { label: 'Swing', full: 'Swing, and its share of the average', num: true, asc: true, value: t => t.sd / t.mean, html: t => `${strongHtml(`±${t.sd.toFixed(1)}`)}<span class="note block">${pct(t.sd / t.mean)}</span>` }
             ]
         })}</div>`)}
@@ -640,7 +640,7 @@ function renderLineupIQ(league, season) {
         <div class="card overflow-hidden">${dataTable({ ...table, id: 'lineup-iq', sorted: 1, detail: r => lineupIqDetail(r, league, season), cols: [
             team,
             { label: 'IQ', full: 'Lineup IQ', num: true, value: r => r.iq, html: r => strongHtml(pct1(r.iq)) },
-            { label: 'On bench', full: 'Points left on the bench', num: true, value: r => r.left, html: r => pointsText(r.left) },
+            { label: 'On bench', full: 'Points left on the bench', num: true, from: 'xs', value: r => r.left, html: r => pointsText(r.left) },
             { label: 'Perfect weeks', num: true, from: 'md', value: r => r.perfect, html: r => `${r.perfect} of ${r.weeks}` },
             { label: 'Best player', from: 'md', value: r => r.mvpName, html: r => `${playerLink(r.mvpName)}<span class="note block">${pointsText(r.mvpPts)} points, ${share(r)} of the team's</span>` }
         ] })}</div>
@@ -798,7 +798,7 @@ function renderPickupReport(league, season) {
             id: 'pickups', rows, rank: true, first: 5, noun: 'teams', sorted: 1, detail: r => pickupDetail(r, season), cols: [
                 { label: 'Team', value: r => r.owner, html: r => nameCell(toolTeam(r, season), all && escHtml(r.league)) },
                 { label: 'Points', full: 'Points from pickups', num: true, value: r => r.pts, html: r => strongHtml(pointsText(r.pts)) },
-                { label: 'Pickups', num: true, value: r => r.adds, html: r => r.adds },
+                { label: 'Pickups', num: true, from: 'xs', value: r => r.adds, html: r => r.adds },
                 { label: 'Best pickup', from: 'md', fold: false, value: r => r.best.pts, html: r => r.best.pts ? `${playerLink(r.best.player.name)}<span class="note block">${pointsText(r.best.pts)} points</span>` : '–' },
                 { label: 'Trades', num: true, from: 'sm', value: r => r.trades, html: r => r.trades }
             ]

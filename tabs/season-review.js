@@ -12,7 +12,9 @@ function onReviewLeagueChange() {
 }
 
 // Opens the page on one league, on its newest season unless one is given
-const openSeasonReview = (league, season = '') => openLink('review', { league, season });
+function openSeasonReview(league, season = '') {
+    openLink('review', { league, season });
+}
 
 // The arrows next to the season. The list starts with the newest one, so a step down the list is a year back
 function stepReviewSeason(step) {
@@ -252,7 +254,9 @@ function reviewWeekHtml({ league, season }, week) {
 }
 
 // The Weekly Awards page on one league's week
-const goToReviewAwards = (league, season, week) => openLink('weeklyawards', { league, season, week });
+function goToReviewAwards(league, season, week) {
+    openLink('weeklyawards', { league, season, week });
+}
 
 // --- The trades, the most one-sided first ---
 function reviewTradesHtml(st) {

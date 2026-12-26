@@ -155,27 +155,35 @@ function goToPage(tab, elementId = '') {
         return markMenu(tab);
     }
     followLeague(tab);
-    switchTab(tab);
-    spotlight(elementId ? document.getElementById(elementId) : null);
+    openPage(tab, () => spotlight(elementId ? document.getElementById(elementId) : null));
 }
 
 function goToManager(owner) {
-    switchTab('owners');
-    if (!searchIndex().managers[owner].now.size) toggleInactiveOwners(true); // their row is hidden until then
-    const row = [...document.getElementById('owners-grid').children].find(c => c.dataset.owner === owner);
-    row.open = true;
-    spotlight(row);
+    openPage('owners', () => {
+        if (!searchIndex().managers[owner].now.size) toggleInactiveOwners(true); // their row is hidden until then
+        const row = [...document.getElementById('owners-grid').children].find(c => c.dataset.owner === owner);
+        row.open = true;
+        spotlight(row);
+    });
 }
 
-const goToPlayer = player => openLink('journey', { player });
+function goToPlayer(player) {
+    openLink('journey', { player });
+}
 
 // A league's view on one of the tabs that have a league picker, on its newest season
-const goToLeague = (league, tab = 'power') => openLink(tab, { league });
+function goToLeague(league, tab = 'power') {
+    openLink(tab, { league });
+}
 
-const goToMatchups = owner => openLink('matchups', { owner });
+function goToMatchups(owner) {
+    openLink('matchups', { owner });
+}
 
 // On the manager's newest season: someone who left has nothing to show for this one
-const goToWrapped = owner => openLink('wrapped', { owner, season: Math.max(...searchIndex().managers[owner].seasons) });
+function goToWrapped(owner) {
+    openLink('wrapped', { owner, season: Math.max(...searchIndex().managers[owner].seasons) });
+}
 
 // --- What a search finds ---
 

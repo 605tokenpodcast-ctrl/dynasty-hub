@@ -163,6 +163,11 @@ summary::-webkit-details-marker { display: none; }
     .section-bar.stuck { @apply border-line; }
     @media (min-width: 640px) and (max-height: 500px) { .section-bar { position: static; } } /* a phone on its side: the header takes enough */
 
+    /* A page that is still being drawn: its title, this line, and nothing of what comes below (openPage in app.js). The line
+       waits a moment, so that a page that's drawn faster than that doesn't flicker */
+    .page-loading { @apply text-sm text-slate-400; animation: fade-in 0.2s 0.15s both; }
+    .page-loading ~ * { display: none !important; }
+
     /* --- Small labels --- */
     .tag { @apply inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-line bg-raised/70 px-2 py-0.5 text-xs font-medium text-slate-200; }
     .tag-gold { @apply border-amber-400/30 bg-amber-400/10 text-amber-200; }
@@ -298,6 +303,7 @@ dialog[open] { display: flex; flex-direction: column; }
     #notes-modal { @apply m-auto w-full max-w-3xl rounded-xl border; max-height: 85vh; }
 }
 @keyframes sheet-in { from { transform: translateY(2rem); opacity: 0; } }
+@keyframes fade-in { from { opacity: 0; } }
 @keyframes drawer-in { from { transform: translateX(2rem); opacity: 0; } }
 
 /* Broadcast Mode (StreamYard): only the page itself */

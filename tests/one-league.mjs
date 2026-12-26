@@ -66,7 +66,7 @@ async function openSite(what, query = '') {
     [...box.querySelectorAll('label.field select')].filter(sel => sel.checkVisibility() && sel.closest('.field').firstElementChild.textContent === 'League').forEach(sel => sel.onchange());
     return before === await quiet();
   }, tab).then(same => { if (!same) problem(`${when}, the page "${tab}" was not drawn for the league in its list`); });
-  return { page, load, open, shown, expect, fresh, problem };
+  return { page, load, open, drawn, shown, expect, fresh, problem };
 }
 
 // Nothing picked yet: all leagues wherever there is that choice, and looking around doesn't pick one
@@ -78,6 +78,12 @@ async function beforeAPick() {
     if (lists.length !== listsWithAll(tab)) problem(`the page "${tab}" has ${lists.length} League lists instead of ${listsWithAll(tab)}`);
     if (!ONE_ONLY.includes(tab) && !lists.includes('ALL')) problem(`the page "${tab}" opens on ${lists.join(' and ')}`);
     if (lists.some(l => !l)) problem(`a League list on the page "${tab}" shows nothing`);
+    const mixed = await page.evaluate(() => {
+      const order = Object.keys(globalMasterData), leagues = sel => [...sel.options].map(o => o.value).filter(l => l !== 'ALL');
+      return [...document.querySelectorAll(`#tab-${currentActiveTab} label.field`)].filter(f => f.firstElementChild.textContent === 'League').map(f => leagues(f.querySelector('select')))
+        .filter(list => list.some((l, i) => i && order.indexOf(l) < order.indexOf(list[i - 1]))).map(list => list.join(', '));
+    });
+    if (mixed.length) problem(`a League list on the page "${tab}" has an order of its own: ${mixed.join(' and ')}`);
   }
   // A link inside the site and an address name a league, which picks nothing
   await page.evaluate(l => goToLeague(l, 'records'), OTHER);
@@ -202,7 +208,7 @@ async function whatAPageCannotShow() {
 
 // Draft History has a view for one league and one for a manager. Its address names what it shows, and Back leaves it as it was
 async function draftHistory() {
-  const { page, load, open, shown, problem } = await openSite('Draft History');
+  const { page, open, drawn, shown, problem } = await openSite('Draft History');
   const at = () => page.evaluate(() => ({ mode: draftMode, league: document.getElementById('drafts-league').value, owner: document.getElementById('drafts-owner').value, season: document.getElementById('drafts-season').value, address: location.search, rows: document.querySelectorAll('#tab-drafts [aria-expanded="true"]').length }));
   await open('drafts');
   await page.selectOption('#drafts-league', PICKED);
@@ -231,7 +237,7 @@ async function draftHistory() {
     await context.close();
   }
   // A link to a league's drafts leaves the manager's view, and opens the newest one
-  await page.evaluate(l => goToLeague(l, 'drafts'), OTHER);
+  await page.evaluate(l => goToLeague(l, 'drafts'), OTHER); await drawn();
   const now = await at(), newest = await page.evaluate(() => document.getElementById('drafts-season').options[0].value);
   if (now.mode !== 'league' || now.league !== OTHER || now.season !== newest) problem(`a link to the drafts of ${OTHER} opens ${JSON.stringify(now)}`);
   await page.context().close();

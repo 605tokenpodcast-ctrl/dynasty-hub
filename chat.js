@@ -48,7 +48,7 @@ function addChatBubble(role, text) {
     const box = document.getElementById('chat-messages');
     const el = document.createElement('div');
     el.className = role === 'user'
-        ? 'ml-8 rounded-xl bg-accent-strong px-3.5 py-2.5 text-white'
+        ? 'ml-8 rounded-xl bg-accent-strong px-3.5 py-2.5 text-on-accent'
         : 'mr-4 rounded-xl border border-line bg-well px-3.5 py-2.5 text-slate-200';
     el.innerHTML = role === 'user' ? chatEscape(text).replace(/\n/g, '<br>') : chatFormat(text);
     box.appendChild(el);

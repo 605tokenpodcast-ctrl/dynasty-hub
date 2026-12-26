@@ -55,6 +55,18 @@ and write class names out in full: Tailwind only finds whole names (`'text-' + c
 - `font-display` is for headings and big single numbers. Numbers in columns get `tabular-nums` (`.num` in tables does it).
 - No gradients, glows, colored card backgrounds, thick colored borders or ALL CAPS.
 
+### Dark and light
+
+Someone picks "Dark" or "Light" at the end of the menu (`setTheme` in `display.js`), and `<html>` has the class `light` in
+the light theme. Nothing on a page has to know which one it is: each color above has two values, a dark and a light one, in
+`COLORS` in `tailwind.config.js`.
+
+- The names are those of the dark theme. `text-white` is the main text, so it's nearly black in the light theme, and `text-slate-400` is still the quietest one.
+- White that stays white, on a blue button for example, is `text-on-accent` on `bg-accent-strong`.
+- A color without two values, like `text-purple-300`, looks right in one theme only. Add it to `COLORS` first.
+- In a chart or a `style`, write `rgb(var(--slate-400))` and not a hex color. Then it changes along, without being drawn again.
+- `tests/theme.mjs` opens every page in the light theme and reports text or a dot in a chart that is too faint.
+
 ## Pieces
 
 | For | Use |
@@ -131,7 +143,8 @@ Never hide what a page is for behind a tap, and never put something in a `title`
 
 ### Narrow phones and large text
 
-The class `text-large` on `<html>` makes everything 15% bigger: all sizes are in rem, so the space around the text grows
+Someone picks "Large" next to "Text size" in the menu (`setTextSize` in `display.js`), and `<html>` gets the class
+`text-large`, which makes everything 15% bigger: all sizes are in rem, so the space around the text grows
 too, and a screen then has room for as much as one that is 15% narrower. These variants know that, a plain `max-[379px]:`
 doesn't:
 
@@ -176,5 +189,5 @@ doesn't:
 - A changed script or style: a new `?v=` in `index.html`.
 
 Then `npm run build:css`, `npm run test:layout` (or `node tests/layout.mjs <page>`), `npm run test:keyboard`,
-`npm run test:yours`, `npm run test:league`, `npm run test:opening` and `npm run test:page`, and look at it at 360, 390,
+`npm run test:yours`, `npm run test:league`, `npm run test:opening`, `npm run test:theme` and `npm run test:page`, and look at it in both themes at 360, 390,
 820 and 1440px.

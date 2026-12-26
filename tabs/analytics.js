@@ -135,7 +135,7 @@ function mountChart(box, view, { W, H, label, points, marks, note, step, open })
     const [svg, text] = box.children;
     const pick = i => {
         view.at = i;
-        svg.innerHTML = `<g pointer-events="none" font-size="11" fill="#94a3b8">${marks(i)}</g>`;
+        svg.innerHTML = `<g pointer-events="none" font-size="11" fill="rgb(var(--slate-400))">${marks(i)}</g>`;
         text.innerHTML = note(i);
     };
     const point = e => {
@@ -170,7 +170,7 @@ function textWidth(text, font) {
     pen.font = `${font} Inter, sans-serif`;
     return pen.measureText(text).width;
 }
-const CHART_HALO = 'stroke="#131c2e" stroke-width="4" stroke-linejoin="round" paint-order="stroke"'; // keeps the lines behind a text off it
+const CHART_HALO = 'stroke="rgb(var(--cardbg))" stroke-width="4" stroke-linejoin="round" paint-order="stroke"'; // keeps the lines behind a text off it
 const colorDot = color => `<span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style="background:${color}"></span>`;
 
 // What a chart starts with: the manager this device belongs to (picked on the Home page), or whoever comes first
@@ -211,16 +211,16 @@ function drawDotChart(id) {
     const points = dots.map(d => ({ x: X.at(d.x), y: Y.at(d.y), owner: d.owner })), midX = X.at(c.midX), midY = Y.at(c.midY);
     const back = `
         ${svgText(0, 11, c.yName)}${svgText(W - R, H - 6, c.xName, 'end')}
-        ${Y.ticks.map(v => `<path d="M${L},${Y.at(v).toFixed(1)}H${W - R}" stroke="#26344d"/>${svgText(L - 6, Y.at(v) + 4, c.yText(v), 'end')}`).join('')}
+        ${Y.ticks.map(v => `<path d="M${L},${Y.at(v).toFixed(1)}H${W - R}" stroke="rgb(var(--line))"/>${svgText(L - 6, Y.at(v) + 4, c.yText(v), 'end')}`).join('')}
         ${X.ticks.map(v => svgText(X.at(v), H - B + 16, v, 'middle')).join('')}
-        <path d="M${L},${T}V${H - B}H${W - R}" fill="none" stroke="#475569"/>
-        <path d="M${midX.toFixed(1)},${T}V${H - B}M${L},${midY.toFixed(1)}H${W - R}" stroke="#64748b" stroke-dasharray="5 4"/>
+        <path d="M${L},${T}V${H - B}H${W - R}" fill="none" stroke="rgb(var(--slate-600))"/>
+        <path d="M${midX.toFixed(1)},${T}V${H - B}M${L},${midY.toFixed(1)}H${W - R}" stroke="rgb(var(--slate-500))" stroke-dasharray="5 4"/>
         <g ${CHART_HALO}>${[[W - R - 2, T + 14, 'end'], [L + 4, T + 14], [L + 4, H - B - 8], [W - R - 2, H - B - 8, 'end']].map(([x, y, anchor], n) => svgText(x, y, c.corners[n], anchor)).join('')}</g>`;
     // Everyone in one league gets a name where there's room. With all leagues, only the dots furthest from the middle do
     const far = p => Math.hypot((p.x - midX) / W, (p.y - midY) / H);
     const named = dots.length <= 16 ? points : [...points].sort((a, b) => far(b) - far(a)).slice(0, small ? 5 : 9);
     const names = dotNames(named, points, [L, T + 17, W, H - B - 18]);
-    const circle = (n, i) => `<circle cx="${points[n].x.toFixed(1)}" cy="${points[n].y.toFixed(1)}" r="${n === i ? 7 : 5}" fill="${dots[n].owner === dots[i].owner ? SERIES_COLORS[0] : '#64748b'}" stroke="${n === i ? '#f1f5f9' : '#131c2e'}" stroke-width="2"/>`;
+    const circle = (n, i) => `<circle cx="${points[n].x.toFixed(1)}" cy="${points[n].y.toFixed(1)}" r="${n === i ? 7 : 5}" fill="${dots[n].owner === dots[i].owner ? SERIES_COLORS[0] : 'rgb(var(--slate-500))'}" stroke="${n === i ? 'rgb(var(--slate-100))' : 'rgb(var(--cardbg))'}" stroke-width="2"/>`;
     const onTop = (n, i) => n === i ? 2 : dots[n].owner === dots[i].owner ? 1 : 0;
     const others = i => dots.filter(d => d.owner === dots[i].owner).length - 1;
     mountChart(box, c, {
@@ -235,7 +235,7 @@ function drawDotChart(id) {
 // The names of these points next to them, where they cover no dot and no other name. area: [left, top, right, bottom]
 function dotNames(points, dots, [left, top, right, bottom]) {
     const taken = dots.map(p => [p.x - 6, p.y - 6, p.x + 6, p.y + 6]);
-    return `<g fill="#cbd5e1" ${CHART_HALO}>${points.map(({ x, y, owner }) => {
+    return `<g fill="rgb(var(--slate-300))" ${CHART_HALO}>${points.map(({ x, y, owner }) => {
         const w = textWidth(owner, '11px');
         const spot = [[11, -7], [-11 - w, -7], [-w / 2, -23], [-w / 2, 9]].map(([dx, dy]) => [x + dx, y + dy, x + dx + w, y + dy + 14])
             .find(a => a[0] >= left && a[1] >= top && a[2] <= right && a[3] <= bottom && !taken.some(b => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]));
@@ -331,7 +331,7 @@ function drawEloChart() {
     // Under the chart as many seasons as fit, always with the newest one
     const seasons = Array.from({ length: last - first + 1 }, (_, i) => last - i).filter((s, i) => i % Math.ceil(36 / gap) === 0);
     const back = axisTicks(lo, hi, (hi - lo) / (hi - lo > 250 ? 100 : 50)).map(v => `
-            <path d="M${L},${y(v).toFixed(1)}H${W - R}" ${v === 1500 ? 'stroke="#64748b" stroke-dasharray="5 4"' : 'stroke="#26344d"'}/>${svgText(L - 6, y(v) + 4, v, 'end')}`).join('')
+            <path d="M${L},${y(v).toFixed(1)}H${W - R}" ${v === 1500 ? 'stroke="rgb(var(--slate-500))" stroke-dasharray="5 4"' : 'stroke="rgb(var(--line))"'}/>${svgText(L - 6, y(v) + 4, v, 'end')}`).join('')
         + seasons.map(s => svgText(x(s), H - 6, s, 'middle')).join('');
     const paths = top.map((r, n) => points.filter(p => p.line === n).map((p, k) => `${k ? 'L' : 'M'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(''));
     // Names at the end of the lines, moved apart where they would touch
@@ -343,11 +343,11 @@ function drawEloChart() {
         marks: i => {
             const p = points[i], picked = n => n === p.line;
             const line = n => `<path d="${paths[n]}" fill="none" stroke="${SERIES_COLORS[n]}" stroke-width="${picked(n) ? 3 : 2}" opacity="${picked(n) ? 1 : 0.55}" stroke-linejoin="round" stroke-linecap="round"/>`;
-            return `${back}<path d="M${p.x.toFixed(1)},${T}V${H - B}" stroke="#64748b"/>
+            return `${back}<path d="M${p.x.toFixed(1)},${T}V${H - B}" stroke="rgb(var(--slate-500))"/>
                 ${top.map((r, n) => n).sort((a, b) => picked(a) - picked(b)).map(line).join('')}
-                <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="5.5" fill="${SERIES_COLORS[p.line]}" stroke="#131c2e" stroke-width="2"/>
+                <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="5.5" fill="${SERIES_COLORS[p.line]}" stroke="rgb(var(--cardbg))" stroke-width="2"/>
                 ${ends.map(e => `<path d="M${W - R + 3},${e.y.toFixed(1)}L${W - R + 13},${e.at.toFixed(1)}" stroke="${SERIES_COLORS[e.line]}" stroke-width="1.5"/>
-                    <g font-size="12" ${picked(e.line) ? 'fill="#f8fafc" font-weight="600"' : 'fill="#cbd5e1"'}>${svgText(W - R + 17, e.at + 4, e.owner)}</g>`).join('')}`;
+                    <g font-size="12" ${picked(e.line) ? 'fill="rgb(var(--slate-50))" font-weight="600"' : 'fill="rgb(var(--slate-300))"'}>${svgText(W - R + 17, e.at + 4, e.owner)}</g>`).join('')}`;
         },
         note: i => {
             const p = points[i];

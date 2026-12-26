@@ -31,7 +31,7 @@
 /* --- Every page --- */
 [hidden] { display: none !important; }
 html.text-large { font-size: 115%; } /* the "Text size" choice. Sizes are in rem, so the space around the text grows with it */
-html { scrollbar-gutter: stable; scrollbar-color: #33425f transparent; }
+html { scrollbar-gutter: stable; scrollbar-color: rgb(var(--scrollbar)) transparent; }
 body { text-wrap: pretty; } /* no single word on a line of its own at the end */
 /* What gets the focus scrolls clear of what stays on screen above it: the section buttons, and the header on a computer */
 html { scroll-padding-top: 4rem; }
@@ -40,7 +40,7 @@ html { scroll-padding-top: 4rem; }
 html:has(dialog[open], #main-nav.open, #search-modal:not([class~='hidden'])) { overflow: hidden; }
 @media (max-width: 639px) { html:has(#chat-panel:not([class~='hidden'])) { overflow: hidden; } }
 button, a, summary, select, label { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-:focus-visible { outline: 2px solid #6ba6ff; outline-offset: 2px; }
+:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
 [tabindex='-1']:focus-visible { outline: none; } /* a title or section that only marks where a keyboard carries on */
 summary { list-style: none; cursor: pointer; }
 summary::-webkit-details-marker { display: none; }
@@ -111,12 +111,13 @@ summary::-webkit-details-marker { display: none; }
         background-position: right 0.6rem center;
         background-size: 1.1rem;
     }
+    html.light select.control { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23526077' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
     select.control option { @apply bg-cardbg text-slate-100; }
 
     /* --- Buttons and links --- */
     .btn { @apply inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-line bg-raised px-4 text-sm font-semibold text-slate-100 transition-colors hover:border-slate-500 hover:text-white disabled:cursor-default disabled:opacity-50 sm:h-10; }
     .btn[aria-pressed='true'] { @apply border-accent text-accent; } /* a filter that is on */
-    .btn-primary { @apply border-transparent bg-accent-strong text-white hover:border-transparent hover:bg-blue-700; }
+    .btn-primary { @apply border-transparent bg-accent-strong text-on-accent hover:border-transparent hover:bg-blue-700 hover:text-on-accent; }
     .btn-quiet { @apply border-transparent bg-transparent text-slate-300 hover:border-transparent hover:bg-raised; }
     .btn-sm { @apply h-9 gap-1.5 px-3 text-[0.8125rem] sm:h-8; }
     .btn-icon { @apply w-11 px-0 sm:w-10; }
@@ -144,10 +145,10 @@ summary::-webkit-details-marker { display: none; }
     /* One choice out of a few, side by side: buttons with aria-pressed */
     .seg { @apply inline-flex max-w-full gap-1 overflow-x-auto rounded-lg border border-field bg-well p-1; }
     .seg > button { @apply h-9 flex-1 whitespace-nowrap rounded-md px-3 text-sm font-semibold text-slate-300 transition-colors hover:text-white sm:h-[1.875rem]; }
-    .seg > button[aria-pressed='true'] { @apply bg-accent-strong text-white; }
+    .seg > button[aria-pressed='true'] { @apply bg-accent-strong text-on-accent; }
     /* Jumps to a section of the page (.section-bar), or picks one of many (.pill-row) */
     .pill { @apply inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-cardbg px-4 text-sm font-medium text-slate-200 transition-colors hover:border-slate-500 hover:text-white sm:h-9; }
-    .pill[aria-pressed='true'] { @apply border-transparent bg-accent-strong text-white; }
+    .pill[aria-pressed='true'] { @apply border-transparent bg-accent-strong text-on-accent; }
     .pill-row { @apply -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0; scrollbar-width: none; }
 
     /* The pills that jump to a page's sections (sectionBarHtml in ui.js). They stay on screen from their place on: at the top
@@ -253,6 +254,9 @@ summary::-webkit-details-marker { display: none; }
     .nav-item .icon { @apply text-slate-400; }
     .nav-item[aria-current] { @apply bg-raised font-semibold text-white; }
     .nav-item[aria-current] .icon { @apply text-accent; }
+    /* The two choices at its end, at the bottom of a menu that's taller than its pages */
+    .nav-look { @apply mt-auto grid shrink-0 grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1.5 border-t border-line px-5 py-2.5 text-xs font-medium text-slate-400; }
+    .nav-look > .seg > button { @apply px-2 text-[0.8125rem] xl:h-[1.625rem]; }
     .bar-item { @apply flex flex-1 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-medium text-slate-300; }
     .bar-item[aria-current], .bar-item[aria-expanded='true'] { @apply text-accent; }
 }
@@ -330,8 +334,8 @@ body.broadcast-mode main {
     border-collapse: collapse;
     font-size: 0.8125rem;
 }
-#chat-messages th, #chat-messages td { border: 1px solid #26344d; padding: 0.3rem 0.5rem; text-align: left; }
-#chat-messages th { background: #1c2840; color: #f1f5f9; font-weight: 600; }
+#chat-messages th, #chat-messages td { border: 1px solid rgb(var(--line)); padding: 0.3rem 0.5rem; text-align: left; }
+#chat-messages th { background: rgb(var(--raised)); color: rgb(var(--slate-100)); font-weight: 600; }
 #chat-messages p { margin-bottom: 0.5rem; }
 #chat-messages p:last-child { margin-bottom: 0; }
 #chat-messages ul, #chat-messages ol { margin: 0.4rem 0 0.5rem 1.25rem; list-style-type: disc; }

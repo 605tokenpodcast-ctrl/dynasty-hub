@@ -11,6 +11,7 @@ import { createServer } from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { faintText } from './contrast.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.json': 'application/json', '.js': 'text/javascript', '.woff2': 'font/woff2' };
@@ -88,6 +89,26 @@ function cutLists(box) {
   });
 }
 
+// Runs in the browser: signs that lie on a search box, but below it
+const hiddenSigns = box => [...box.querySelectorAll('svg.absolute')].filter(sign => {
+  if (!sign.checkVisibility()) return false;
+  sign.scrollIntoView({ block: 'center' });
+  sign.style.pointerEvents = 'auto'; // a press goes through it, and so would this look
+  const r = sign.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+  sign.style.pointerEvents = '';
+  return !sign.contains(top);
+}).map(sign => `hides the sign ${sign.querySelector('use').getAttribute('href')} below something else`);
+
+// Runs in the browser: the bar at the top shows the whole name of the site, and its buttons on one line
+function crampedBar() {
+  const bad = [], bar = document.querySelector('header'), name = [...bar.querySelectorAll('a[data-go="home"] span')].filter(el => el.checkVisibility())[0];
+  if (name && name.scrollWidth > name.clientWidth) bad.push(`cuts off the name of the site: ${name.scrollWidth}px in ${name.clientWidth}px`);
+  bar.querySelectorAll('button span').forEach(el => {
+    if (el.checkVisibility() && el.offsetWidth > 1 && el.offsetHeight > 1.6 * parseFloat(getComputedStyle(el).lineHeight)) bad.push(`breaks the button "${el.innerText.trim()}" over two lines`);
+  });
+  return bad;
+}
+
 // Runs in the browser, on a phone: names that a thumb misses. A press 14px above or below the middle of a name lands on that
 // name, or on another one that is as near. One beside it belongs to the table row, and other buttons keep their own presses.
 // scroller: what scrolls the names in view
@@ -139,32 +160,7 @@ function inspect(tab) {
   }
   bad.push(...cramped(box), ...cutLists(box));
 
-  // Text: at least 11px, and enough contrast with what's behind it (4.5:1, or 3:1 for large text)
-  const rgba = c => { const m = c.match(/[\d.]+/g).map(Number); return [m[0], m[1], m[2], m[3] ?? 1]; };
-  const over = (top, under) => [0, 1, 2].map(i => top[i] * top[3] + under[i] * (1 - top[3]));
-  const light = c => { const [r, g, b] = c.map(v => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-  const backs = new Map(), page = rgba(getComputedStyle(document.body).backgroundColor);
-  const back = el => { // the color behind an element, or null where it's a picture or a gradient
-    if (!el || el === document.body) return page;
-    if (!backs.has(el)) {
-      const s = getComputedStyle(el), under = back(el.parentElement);
-      backs.set(el, s.backgroundImage !== 'none' && el.tagName !== 'SELECT' ? null : under && over(rgba(s.backgroundColor), under));
-    }
-    return backs.get(el);
-  };
-  const seen = new Set(), walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
-  while (walker.nextNode()) {
-    const text = walker.currentNode.data.trim(), el = walker.currentNode.parentElement;
-    if (!/[\p{L}\p{N}]/u.test(text) || el.closest('script, style, option, svg, .sr-only, :disabled') || !el.checkVisibility()) continue;
-    const s = getComputedStyle(el), size = parseFloat(s.fontSize), key = `${s.color}|${size}|${s.fontWeight}|${el.className}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    if (size < 11) bad.push(`has ${size}px text: "${text.slice(0, 40)}" in ${name(el)}`);
-    const behind = back(el);
-    if (!behind) continue;
-    const a = light(over(rgba(s.color), behind)), b = light(behind.slice(0, 3)), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-    if (ratio < (size >= 24 || (size >= 18.6 && s.fontWeight >= 700) ? 3 : 4.5)) bad.push(`has faint text (${ratio.toFixed(1)}:1): "${text.slice(0, 40)}" in ${name(el)}`);
-  }
+  bad.push(...faintText(box));
 
   // Icons, links and buttons
   box.querySelectorAll('use').forEach(u => { if (!document.querySelector(u.getAttribute('href'))) bad.push(`uses an icon that isn't in the sprite: ${u.getAttribute('href')}`); });
@@ -262,14 +258,11 @@ try {
     const page = await context.newPage(), problem = text => failures.push(`${width}px${large ? ' with large text' : ''}${who ? `, the ${who} name picked` : ''}: ${text}`);
     page.on('pageerror', e => problem(`page error: ${e.message}`));
     await page.route(/^https?:\/\/(?!localhost)/, r => r.abort()); // no live APIs or workers
-    if (large) await page.addInitScript(() => new MutationObserver((_, seen) => { // before the page draws: as soon as there is an <html>
-      if (!document.documentElement) return;
-      document.documentElement.classList.add('text-large');
-      seen.disconnect();
-    }).observe(document, { childList: true }));
+    if (large) await page.addInitScript(() => localStorage.setItem('dh-text', 'large')); // as if it was picked in the menu before
     await page.goto(`http://localhost:${server.address().port}/`);
     await page.waitForFunction(() => !document.getElementById('app-container').classList.contains('hidden'), null, { timeout: 60000 });
-    await page.evaluate(`window.cramped = ${cramped}; window.cutLists = ${cutLists}; window.missed = ${missed}`);
+    await page.evaluate(`window.cramped = ${cramped}; window.cutLists = ${cutLists}; window.missed = ${missed}; window.hiddenSigns = ${hiddenSigns}; window.crampedBar = ${crampedBar}; window.faintText = ${faintText}`);
+    if (!!large !== await page.evaluate(() => document.documentElement.classList.contains('text-large'))) problem('the text has the other size');
     await page.evaluate(() => document.fonts.ready); // text is measured in the site's own font
     if (who) {
       await page.evaluate(who => {
@@ -286,10 +279,12 @@ try {
       await page.waitForTimeout(300); // sections that fill in a moment later
       const found = await page.evaluate(inspect, tab);
       found.push(...await page.evaluate(openEverything, tab));
+      found.push(...await page.evaluate(t => hiddenSigns(document.getElementById(`tab-${t}`)), tab));
       if (phone) found.push(...await page.evaluate(t => missed(document.getElementById(`tab-${t}`), document.scrollingElement), tab));
       new Set(found.concat(await page.evaluate(inspect, tab))).forEach(text => problem(`${tab} ${text}`));
     }
     if (!only.length || only.includes('ui')) (await page.evaluate(tryPieces)).forEach(problem);
+    if (!only.length || only.includes('bar')) (await page.evaluate(() => crampedBar())).forEach(text => problem(`the bar at the top ${text}`));
     if (!only.length || only.includes('chat')) { // the chat window isn't part of a page
       (await page.evaluate(() => { toggleChat(); const found = cutLists(document.getElementById('chat-panel')); toggleChat(); return found; })).forEach(text => problem(`the chat window ${text}`));
     }

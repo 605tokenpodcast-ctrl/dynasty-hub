@@ -28,6 +28,8 @@ let globalMasterData = {};
 
         // --- Loading ---
 window.addEventListener('DOMContentLoaded', async () => {
+            showDisplay();
+            window.addEventListener('storage', e => { if (['dh-theme', 'dh-text', null].includes(e.key)) showDisplay(); }); // picked in another window
             try {
                 const [masterRes, ktcRes, mgrRes, metaRes, leaguesRes, tradeValuesRes, historyRes] = await Promise.allSettled([
                     fetch('sleeper_leagues_master.json'),

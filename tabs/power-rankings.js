@@ -451,24 +451,24 @@ function drawValueTrend(card, t) {
     const parts = W < 560 ? 2 : 4, dates = [...new Set(Array.from({ length: parts + 1 }, (_, k) => nearest(L + (W - L - R) * k / parts)))];
     box.innerHTML = `
         <svg viewBox="0 0 ${W} ${H}" role="img" tabindex="0" aria-label="${escHtml(`Trade value of every team in ${t.league} from ${shortDate(t.days[0])} to ${shortDate(t.days[last])}. The left and right arrow keys move through the days, up and down through the teams. The table below has the numbers.`)}" class="block h-auto w-full cursor-crosshair rounded [&:focus:not(:focus-visible)]:outline-none" style="touch-action:pan-y">
-            <g font-size="12" fill="#94a3b8">
-                ${roundSteps(lo, hi).map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#26344d"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v / 1000}k</text>`).join('')}
+            <g font-size="12" fill="rgb(var(--slate-400))">
+                ${roundSteps(lo, hi).map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="rgb(var(--line))"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v / 1000}k</text>`).join('')}
                 ${dates.map(i => `<text x="${x(i)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === last ? 'end' : 'middle'}">${dayName(i)}</text>`).join('')}
             </g>
             <g fill="none" stroke-linejoin="round" stroke-linecap="round">
-                ${t.teams.map(team => `<path d="${path(team)}" stroke="#64748b" stroke-width="1.25"/>`).join('')}
-                <path data-part="near" stroke="#cbd5e1" stroke-width="2"/>
+                ${t.teams.map(team => `<path d="${path(team)}" stroke="rgb(var(--slate-500))" stroke-width="1.25"/>`).join('')}
+                <path data-part="near" stroke="rgb(var(--slate-300))" stroke-width="2"/>
                 <path data-part="pick" stroke="${SERIES_COLORS[0]}" stroke-width="2.5"/>
             </g>
-            <line data-part="day" y1="${T}" y2="${H - B}" stroke="#94a3b8"/>
-            <circle data-part="dot" r="5" stroke="#131c2e" stroke-width="2"/>
+            <line data-part="day" y1="${T}" y2="${H - B}" stroke="rgb(var(--slate-400))"/>
+            <circle data-part="dot" r="5" stroke="rgb(var(--cardbg))" stroke-width="2"/>
         </svg>`;
     const svg = box.firstElementChild, picked = () => t.teams.find(team => team.owner === valueTrend.pick[t.league]);
     const set = (part, attrs) => Object.entries(attrs).forEach(([k, v]) => svg.querySelector(`[data-part="${part}"]`).setAttribute(k, v));
     let day = last;
     // Marks a day on the line of the picked team, or of one being pointed at, and says what it was worth
     t.show = (i = last, team = picked()) => {
-        const mine = team === picked(), color = mine ? SERIES_COLORS[0] : '#cbd5e1', v = team.values[i], then = team.values[0];
+        const mine = team === picked(), color = mine ? SERIES_COLORS[0] : 'rgb(var(--slate-300))', v = team.values[i], then = team.values[0];
         day = i;
         set('pick', { d: path(picked()) });
         set('near', { d: mine ? '' : path(team) });

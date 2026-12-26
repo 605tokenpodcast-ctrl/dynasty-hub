@@ -3,7 +3,7 @@
 // Classic script, loaded after utils.js and before app.js (see index.html). Top-level code here only
 // declares functions/state; calls into app.js functions happen at runtime, after every script has loaded.
 
-const RACE_GRAY = '#64748b'; // every team without a color of its own
+const RACE_GRAY = 'rgb(var(--slate-500))'; // every team without a color of its own
 const race = {
     data: null,      // the titleRace() on screen
     mode: 'title',   // 'title' or 'playoff' odds
@@ -72,7 +72,7 @@ function raceStars(r) {
 }
 
 function raceColor(owner) {
-    return owner === race.pick ? '#f8fafc' : RACE_COLORS[race.data.stars.indexOf(owner)] || '';
+    return owner === race.pick ? 'rgb(var(--slate-50))' : RACE_COLORS[race.data.stars.indexOf(owner)] || '';
 }
 
 // How a team's season ended: 'won the title', 'missed the playoffs', 'lost in the semifinals', or '' while it's still alive
@@ -227,11 +227,11 @@ function drawTitleRace() {
     // The scale goes to 100%, or in a title race still being run just far enough for the best odds so far
     const best = Math.max(...pts.flatMap(p => p[race.mode])), top = Math.min(1, Math.max(0.5, Math.ceil(best * 4 + 0.1) / 4));
     const x = k => L + (W - L - R) * k / Math.max(1, last), y = v => T + (1 - v / top) * (H - T - B);
-    const label = (at, height, text, anchor = 'middle') => `<text x="${at.toFixed(1)}" y="${height.toFixed(1)}" text-anchor="${anchor}" font-size="11" fill="#94a3b8">${text}</text>`;
-    const grid = [0, 0.25, 0.5, 0.75, 1].filter(v => v <= top).map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#26344d" stroke-width="1"/>${label(L - 7, y(v) + 4, `${v * 100}%`, 'end')}`).join('');
+    const label = (at, height, text, anchor = 'middle') => `<text x="${at.toFixed(1)}" y="${height.toFixed(1)}" text-anchor="${anchor}" font-size="11" fill="rgb(var(--slate-400))">${text}</text>`;
+    const grid = [0, 0.25, 0.5, 0.75, 1].filter(v => v <= top).map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="rgb(var(--line))" stroke-width="1"/>${label(L - 7, y(v) + 4, `${v * 100}%`, 'end')}`).join('');
     // The playoffs get a light band and are always labeled; the week numbers fill in where there is room
     const start = pts.findIndex(p => p.week >= r.regularWeeks), rounds = last - start;
-    const band = race.mode === 'title' && r.over && rounds > 0 ? `<rect x="${x(start)}" y="${T}" width="${x(last) - x(start)}" height="${H - T - B}" fill="#94a3b8" opacity="0.07"/>${rounds > 1 ? label((x(start) + x(last)) / 2, T + 14, 'Playoffs') : ''}` : '';
+    const band = race.mode === 'title' && r.over && rounds > 0 ? `<rect x="${x(start)}" y="${T}" width="${x(last) - x(start)}" height="${H - T - B}" fill="rgb(var(--slate-400))" opacity="0.07"/>${rounds > 1 ? label((x(start) + x(last)) / 2, T + 14, 'Playoffs') : ''}` : '';
     const text = k => (small && { Semis: 'SF', Final: 'F' }[pts[k].short]) || pts[k].short;
     const taken = [], labels = [];
     [0, ...pts.map((_, k) => k).filter(k => k > start).reverse(), start, ...pts.map((_, k) => k).slice(1)].forEach(k => {
@@ -250,8 +250,8 @@ function drawTitleRace() {
         <defs><clipPath id="race-past"><rect x="0" y="0" height="${H}"/></clipPath></defs>
         ${band}${grid}${labels.join('')}
         <g id="race-future" opacity="0.28">${lines}</g><g clip-path="url(#race-past)">${lines}</g>
-        <line id="race-cursor" y1="${T}" y2="${H - B}" stroke="#cbd5e1" stroke-width="1"/>
-        ${marked.map(o => `<circle data-team="${escHtml(o)}" r="5" fill="${raceColor(o)}" stroke="#131c2e" stroke-width="2"/>`).join('')}</svg>`;
+        <line id="race-cursor" y1="${T}" y2="${H - B}" stroke="rgb(var(--slate-300))" stroke-width="1"/>
+        ${marked.map(o => `<circle data-team="${escHtml(o)}" r="5" fill="${raceColor(o)}" stroke="rgb(var(--cardbg))" stroke-width="2"/>`).join('')}</svg>`;
     const svg = box.firstElementChild, dots = [...svg.querySelectorAll('circle')];
     // Puts the cursor anywhere along the season; between two weeks while the replay runs
     race.moveTo = at => {

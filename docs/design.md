@@ -62,6 +62,7 @@ and write class names out in full: Tailwind only finds whole names (`'text-' + c
 | Who got what in a trade | `tradeLinesHtml(sides)` in a line each, `tradeCardHtml` for the whole trade with both grades |
 | A record inside a sentence | `detailHtml(text)` escapes the sentence and never breaks a line inside "12-2". Between other markup: `recordHtml(r)` |
 | A link to another page or a section on it | `pageLink('records', 'All records', { to: 'bench-regret' })` |
+| Pages that belong together | One entry in the menu, which opens the first of them, and a tab for each at the top: a line in `PAGE_GROUPS` (`app.js`) does both |
 | A few big numbers | `statTile(label, value, note)` in a grid |
 | Who leads in something | `rankCard`: the leader on a phone, the next two as well on wider screens, everyone in the panel (`rankedList`) |
 | A table | `dataTable({ ... })`, see below |
@@ -157,7 +158,7 @@ doesn't:
 
 ## Adding something
 
-- A page: a `tab-<id>` box in `index.html`, a link with `id="nav-<id>"` in the menu, a file in `tabs/`, a line in `TAB_RENDERERS` (`app.js`) and words in `SEARCH_TAB_WORDS` (`tabs/search.js`).
+- A page: a `tab-<id>` box in `index.html`, a file in `tabs/`, a line in `TAB_RENDERERS` (`app.js`), words in `SEARCH_TAB_WORDS` (`tabs/search.js`), and a place in the menu. The menu has 15 entries and fits a phone without scrolling, so see first if the page belongs to one of them: then it goes into that line of `PAGE_GROUPS` (`app.js`) and gets a page tab by itself. A page of its own needs a link with `id="nav-<id>"`. `tests/pages.mjs` knows both lists.
 - A filter that belongs in the page's link: a line in `LINK_FIELDS` (`app.js`). Changing the field updates the address by itself. Something that isn't a field calls `updateUrlParams()`.
 - A section people may look for by name: a line in `SEARCH_SECTIONS` (`tabs/search.js`).
 - A data file: also in `DATA_FILES` (`pwa.js`), or it won't be there offline.

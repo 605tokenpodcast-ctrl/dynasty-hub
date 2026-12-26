@@ -4,11 +4,12 @@
   "description": "Builds styles.css and runs the tests. The site itself needs no build step.",
   "scripts": {
     "build:css": "tailwindcss -i styles/tailwind.css -o styles.css --minify",
-    "test:page": "node tests/scripts.mjs && node tests/layout.mjs && node tests/keyboard.mjs && node tests/yours.mjs && node tests/headers.mjs && node tests/grades.mjs && node tests/playoffs.mjs && node tests/games.mjs && node tests/records.mjs && node tests/consolation.mjs && node tests/title-race.mjs && node tests/offseason.mjs && node tests/search.mjs && node tests/smoke.mjs && node tests/pwa.mjs && node tests/league-bot.mjs",
+    "test:page": "node tests/scripts.mjs && node tests/layout.mjs && node tests/keyboard.mjs && node tests/yours.mjs && node tests/pages.mjs && node tests/headers.mjs && node tests/grades.mjs && node tests/playoffs.mjs && node tests/games.mjs && node tests/records.mjs && node tests/consolation.mjs && node tests/title-race.mjs && node tests/offseason.mjs && node tests/search.mjs && node tests/smoke.mjs && node tests/pwa.mjs && node tests/league-bot.mjs",
     "test:scripts": "node tests/scripts.mjs",
     "test:layout": "node tests/layout.mjs",
     "test:keyboard": "node tests/keyboard.mjs",
     "test:yours": "node tests/yours.mjs",
+    "test:pages": "node tests/pages.mjs",
     "test:headers": "node tests/headers.mjs",
     "test:grades": "node tests/grades.mjs",
     "test:playoffs": "node tests/playoffs.mjs",

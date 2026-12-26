@@ -3,7 +3,7 @@
 // declares functions/state; calls into app.js functions happen at runtime, after every script has loaded.
 
 // --- SEARCH ---
-// Extra words that should find a tab, on top of its name in the menu
+// Extra words that should find a page, on top of its name and the name of its entry in the menu
 const SEARCH_TAB_WORDS = {
     home: 'start front page overview dashboard standings leagues latest trades this week', dashboard: 'championships titles champions podium trophies', power: 'rankings strength team value stock chart risers fallers ktc',
     owners: 'owners profiles badges career timeline', exposure: 'who owns rostered shares', journey: 'player history who had',
@@ -96,9 +96,9 @@ function searchIndex() {
         }
         leagues.push(at);
     });
-    const nav = [...document.querySelectorAll('#main-nav [id^="nav-"]')].map(a => ({ tab: a.dataset.go, label: a.textContent.trim() }));
-    const pages = nav.map(n => ({ ...n, el: '', key: searchKey(n.label), words: searchKey(SEARCH_TAB_WORDS[n.tab]) }))
-        .concat(SEARCH_SECTIONS.filter(([, el]) => el !== 'offseason-home' || offseasonState().on).map(([tab, el, label, words]) => ({ tab, el, label, key: searchKey(label), words: searchKey(words), under: (nav.find(n => n.tab === tab) || {}).label })));
+    // The name of its entry in the menu finds a page too
+    const pages = PAGES.map(tab => ({ tab, el: '', label: pageName(tab), key: searchKey(pageName(tab)), words: searchKey(`${menuEntry(tab)?.textContent || ''} ${SEARCH_TAB_WORDS[tab]}`) }))
+        .concat(SEARCH_SECTIONS.filter(([, el]) => el !== 'offseason-home' || offseasonState().on).map(([tab, el, label, words]) => ({ tab, el, label, key: searchKey(label), words: searchKey(words), under: pageName(tab) })));
     if (!isInstalled()) pages.push({ tab: '', el: 'install', label: 'Install as an app', key: 'install as an app', words: 'download home screen offline phone', note: 'opens full screen and works without a connection', go: installApp });
     return (searchIndexCache = { managers, players, leagues, pages, history: false });
 }

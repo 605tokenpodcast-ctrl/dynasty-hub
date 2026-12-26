@@ -70,6 +70,12 @@ summary::-webkit-details-marker { display: none; }
     .card-title { @apply font-display text-lg font-semibold leading-tight text-white; }
     .eyebrow { @apply text-xs font-semibold text-slate-400; }
 
+    /* --- Pages that share an entry of the menu have a tab for each on top (PAGE_GROUPS in app.js) --- */
+    .page-tabs { @apply -mx-4 -mt-4 flex border-b border-line px-2 sm:mx-0 sm:px-0; }
+    .page-tabs > a { @apply -mb-px flex min-h-[2.75rem] flex-1 items-center justify-center border-b-2 border-transparent px-2 py-1 text-center text-sm font-medium leading-tight text-slate-300 transition-colors hover:text-white sm:flex-none sm:px-4; }
+    .page-tabs > a[aria-current] { @apply border-accent font-semibold text-white; }
+    #app-container .page-tabs + * { @apply mt-6; } /* the title stays where it is from one tab to the next */
+
     /* --- Boxes --- */
     .card { @apply rounded-xl border border-line bg-cardbg; }
     .card-pad { @apply p-4 sm:p-5; }

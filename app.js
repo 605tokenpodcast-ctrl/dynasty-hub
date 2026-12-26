@@ -127,6 +127,18 @@ window.addEventListener('DOMContentLoaded', async () => {
 
         // Every page: the elements in index.html whose id starts with "tab-"
         const PAGES = [...document.querySelectorAll('[id^="tab-"]')].map(el => el.id.slice(4));
+        // Pages that belong together share an entry of the menu, which opens the first of them, and have a tab for each on top
+        const PAGE_GROUPS = [['weeklyawards', 'awardcenter', 'awards'], ['analytics', 'luck'], ['journey', 'exposure'], ['trades', 'synergy'], ['picks', 'drafts']];
+        const pageGroup = tabId => PAGE_GROUPS.find(pages => pages.includes(tabId)) || [tabId];
+        // The link in the menu that stands for a page. Raw Data Sheets has none
+        const menuEntry = tabId => document.getElementById(`nav-${pageGroup(tabId)[0]}`);
+        // A page's name is its heading. The one on Home changes with the season
+        const pageName = tabId => tabId === 'home' ? 'Home' : document.querySelector(`#tab-${tabId} h1`).textContent.trim();
+
+        PAGE_GROUPS.forEach(pages => pages.forEach(open => document.getElementById(`tab-${open}`).insertAdjacentHTML('afterbegin', `
+            <nav aria-label="${menuEntry(open).textContent.trim()}" class="page-tabs hide-on-broadcast">${pages.map(tab => `
+                <a href="?tab=${tab}" data-go="${tab}"${tab === open ? ' aria-current="page"' : ''}>${escHtml(pageName(tab))}</a>`).join('')}
+            </nav>`)));
 
         function switchTab(tabId, skipUrlUpdate = false) {
             if (!PAGES.includes(tabId)) tabId = 'home'; // an old or mistyped link
@@ -159,15 +171,16 @@ window.addEventListener('DOMContentLoaded', async () => {
             title.focus({ preventScroll: true });
         }
 
-        // The open page's name in the menu, the bar on a phone and the browser tab
+        // The open page in the menu, the bar on a phone and the browser tab
         function markMenu(tabId) {
+            const entry = menuEntry(tabId);
             document.querySelectorAll('.nav-item, .bar-item[data-go]').forEach(a => {
                 if (a.dataset.go === tabId) a.setAttribute('aria-current', 'page');
+                else if (a === entry) a.setAttribute('aria-current', 'true'); // it leads to another page of the same group
                 else a.removeAttribute('aria-current');
             });
-            const item = document.getElementById(`nav-${tabId}`);
-            item.scrollIntoView({ block: 'nearest' }); // the menu can be taller than the screen
-            document.title = tabId === 'home' ? 'Dynasty Hub' : `${item.textContent.trim()} · Dynasty Hub`;
+            if (entry) entry.scrollIntoView({ block: 'nearest' }); // the menu can be taller than the screen
+            document.title = tabId === 'home' ? 'Dynasty Hub' : `${pageName(tabId)} · Dynasty Hub`;
         }
 
         // Back / forward buttons move between tabs (each tab switch adds a history entry)

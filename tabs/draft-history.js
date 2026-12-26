@@ -153,21 +153,35 @@ function buildDraftGrades() {
 function initDraftHistoryTab() {
     const drafts = buildDraftGrades();
     const owners = [...new Set(drafts.flatMap(d => d.picks.map(p => p.owner)))].filter(Boolean).sort((a, b) => a.localeCompare(b));
-    document.getElementById('drafts-league').innerHTML = draftOptions(Object.keys(globalMasterData).filter(lg => drafts.some(d => d.league === lg)));
-    document.getElementById('drafts-owner').innerHTML = draftOptions(owners);
-    if (!pickOption('drafts-owner', chatStore('chatWho'))) pickOption('drafts-owner', 'Smokers Haven');
+    const list = document.getElementById('drafts-owner'), before = list.value, link = new URLSearchParams(window.location.search);
+    fillLeagueList('drafts-league', new Set(drafts.map(d => d.league)), { all: false });
+    list.innerHTML = draftOptions(owners);
+    [before, link.get('owner'), chatStore('chatWho'), 'Smokers Haven'].some(o => pickOption('drafts-owner', o));
     renderDraftHistory();
     renderDraftSkill();
     initDraftHitRates();
 }
 
 // season: the one to open. Without it a league opens on its newest draft and a manager on every year
-function setDraftMode(mode, season = '') {
+function pickDraftMode(mode, season = '') {
     draftMode = mode;
     pickSegment('drafts-mode', mode);
     ['league', 'owner'].forEach(m => document.getElementById(`drafts-${m}`).closest('.field').classList.toggle('hidden', m !== mode));
     document.getElementById('drafts-season').innerHTML = season ? draftOptions([season]) : '';
+}
+
+function setDraftMode(mode, season) {
+    pickDraftMode(mode, season);
     renderDraftHistory();
+    updateUrlParams();
+}
+
+// ?league= or ?owner=, and &season= in a link to this page
+function pickDraftsFromLink(params) {
+    const owner = params.get('owner'), season = params.get('season') || '';
+    if (!owner && !params.get('league')) return;
+    pickOption('drafts-owner', owner);
+    if (draftMode !== (owner ? 'owner' : 'league') || document.getElementById('drafts-season').value !== season) pickDraftMode(owner ? 'owner' : 'league', season);
 }
 
 function openDraftBoard(league, season) {
@@ -447,16 +461,13 @@ function rookieHitPicks() {
 }
 
 function initDraftHitRates() {
-    const sel = document.getElementById('drafts-hit-league'), was = sel.value;
-    const leagues = Object.keys(globalMasterData).filter(lg => rookieHitPicks().some(p => p.league === lg));
-    sel.innerHTML = `<option value="">All leagues</option>${draftOptions(leagues)}`;
-    pickOption('drafts-hit-league', was);
+    fillLeagueList('drafts-hit-league', new Set(rookieHitPicks().map(p => p.league)));
     renderDraftHitRates();
 }
 
 function renderDraftHitRates() {
     const league = document.getElementById('drafts-hit-league').value, box = document.getElementById('drafts-hit-tables');
-    const picks = rookieHitPicks().filter(p => !league || p.league === league);
+    const picks = rookieHitPicks().filter(p => league === 'ALL' || p.league === league);
     if (!picks.length) { box.innerHTML = emptyNote('No rookie class has finished a season yet.'); return; }
     const classes = picks.map(p => p.season), first = Math.min(...classes), last = Math.max(...classes), latest = Number(latestSeason());
     const early = picks.filter(p => p.round <= 2);

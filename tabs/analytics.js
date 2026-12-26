@@ -5,34 +5,32 @@
 // declares functions/state; calls into app.js functions happen at runtime, after every script has loaded.
 
 // --- FILTERS (also those of the two award pages and Season Review) ---
+const SEASON_PAGES = ['analytics', 'weeklyawards', 'awardcenter', 'review']; // with a list of the seasons of the picked league
+
 function initAnalyticsTab() {
-    const hub = buildHubData();
-    const leagues = [...new Set(Object.values(hub.seasons).map(s => s.league))].sort();
-    ['analytics-league', 'awardcenter-league', 'weeklyawards-league', 'review-league'].forEach(id => {
-        const sel = document.getElementById(id);
-        if (!sel) return;
-        const first = id === 'review-league' ? null : sel.options[0];
-        sel.innerHTML = '';
-        if (first) sel.appendChild(first);
-        leagues.forEach(l => sel.appendChild(new Option(l, l)));
+    const leagues = [...new Set(Object.values(buildHubData().seasons).map(s => s.league))];
+    SEASON_PAGES.forEach(page => {
+        fillLeagueList(`${page}-league`, leagues, { all: page !== 'review' });
+        fillSeasons(page);
     });
-    populateSeasonSelect('analytics-season', 'analytics-league', true);
-    populateSeasonSelect('awardcenter-season', 'awardcenter-league', false);
-    populateSeasonSelect('weeklyawards-season', 'weeklyawards-league', false);
-    populateSeasonSelect('review-season', 'review-league', false);
-    populateAwardWeeks();
     const params = new URLSearchParams(window.location.search), page = params.get('tab');
-    if (page === 'awardcenter' && params.get('week')) pickLeagueFromLink(params, 'weeklyawards'); // from before the award pages were split
-    else if (['analytics', 'weeklyawards', 'awardcenter', 'review'].includes(page)) pickLeagueFromLink(params, page);
+    if (page === 'awardcenter' && params.get('week')) { // from before the award pages were split
+        if (params.get('league')) setPageLeague('weeklyawards', params.get('league'));
+        pickSeasonFromLink(params, 'weeklyawards');
+    } else if (SEASON_PAGES.includes(page)) pickSeasonFromLink(params, page);
 }
 
-// ?league=&season=&week= in a link to Analytics, one of the two award pages or Season Review
-function pickLeagueFromLink(params, page) {
-    if (pickOption(`${page}-league`, params.get('league'))) populateSeasonSelect(`${page}-season`, `${page}-league`, page === 'analytics');
-    pickOption(`${page}-season`, params.get('season'));
-    if (page !== 'weeklyawards') return;
-    populateAwardWeeks();
-    pickOption('weeklyawards-week', params.get('week'));
+// The seasons of the league in the page's list, and on Weekly Awards the weeks of the season
+function fillSeasons(page) {
+    populateSeasonSelect(`${page}-season`, `${page}-league`, page === 'analytics');
+    if (page === 'weeklyawards') populateAwardWeeks();
+}
+
+// ?season=&week= in a link to one of these pages. Without a season it's the newest one, not the one someone looked at before
+function pickSeasonFromLink(params, page) {
+    if (!pickOption(`${page}-season`, params.get('season'))) document.getElementById(`${page}-season`).value = '';
+    fillSeasons(page);
+    if (page === 'weeklyawards') pickOption('weeklyawards-week', params.get('week'));
 }
 
 function seasonsFor(league) {
@@ -54,7 +52,7 @@ function populateSeasonSelect(seasonId, leagueId, withAll) {
 }
 
 function onAnalyticsLeagueChange() {
-    populateSeasonSelect('analytics-season', 'analytics-league', true);
+    fillSeasons('analytics');
     renderAnalytics();
 }
 
@@ -363,8 +361,6 @@ function drawEloChart() {
 }
 
 // --- SCHEDULE SWAP ---
-let swapLeague = ''; // the league picked in its own dropdown, which it has while the page shows all leagues
-
 function regularSeasonGames(league, season) {
     return buildHubData().games.filter(g => g.league === league && String(g.season) === String(season) && g.weekNum < playoffStartWeek(g.league, g.season));
 }
@@ -372,9 +368,9 @@ function regularSeasonGames(league, season) {
 function renderScheduleSwap(league, season) {
     const box = document.getElementById('schedule-swap'), s = season === 'ALL' ? lastPlayedSeason(league) : Number(season);
     let lg = league, control = '';
-    if (league === 'ALL') {
+    if (league === 'ALL') { // it compares the teams of one league, so it has a list of its own then
         const leagues = [...new Set(buildHubData().games.filter(g => g.season === s).map(g => g.league))].sort();
-        lg = leagues.includes(swapLeague) ? swapLeague : leagues.find(l => !hasMedianGame(l, s)) || leagues[0];
+        lg = leagues.includes(lastNamedLeague()) ? lastNamedLeague() : leagues.find(l => !hasMedianGame(l, s)) || leagues[0];
         if (lg) control = `<label class="field w-full sm:w-64"><span>League</span><select id="swap-league" onchange="pickSwapLeague(this.value)" class="control">${leagues.map(l => `<option${l === lg ? ' selected' : ''}>${escHtml(l)}</option>`).join('')}</select></label>`;
     }
     const rows = lg ? scheduleSwapRows(lg, s) : [], head = {
@@ -402,7 +398,7 @@ function renderScheduleSwap(league, season) {
 }
 
 function pickSwapLeague(league) {
-    swapLeague = league;
+    setSiteLeague(league, { everywhere: false }); // the page itself still shows all of them
     renderScheduleSwap('ALL', document.getElementById('analytics-season').value);
     document.getElementById('swap-league').focus({ preventScroll: true });
 }

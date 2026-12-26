@@ -34,8 +34,8 @@ function populateAwardWeeks() {
 }
 
 function onWeeklyAwardsLeagueChange() {
-    populateSeasonSelect('weeklyawards-season', 'weeklyawards-league', false);
-    onWeeklyAwardsSeasonChange();
+    fillSeasons('weeklyawards');
+    renderWeeklyAwardsTab();
 }
 
 function onWeeklyAwardsSeasonChange() {
@@ -73,7 +73,7 @@ function weeklyAwardsNote(league, season, week, games) {
 
 // --- PAGE: ANNUAL AWARDS (season, cross-league coach and career) ---
 function onAwardsLeagueChange() {
-    populateSeasonSelect('awardcenter-season', 'awardcenter-league', false);
+    fillSeasons('awardcenter');
     renderAwardsCenter();
 }
 
@@ -190,7 +190,7 @@ function coachFormulaHtml(mode) {
 function showAwardSeason(season, boxId) {
     if (!pickOption('awardcenter-season', String(season))) { // the picked league didn't play that year
         document.getElementById('awardcenter-league').value = 'ALL';
-        populateSeasonSelect('awardcenter-season', 'awardcenter-league', false);
+        fillSeasons('awardcenter');
         pickOption('awardcenter-season', String(season));
     }
     renderAwardsCenter();

@@ -257,7 +257,7 @@ try {
     const off = [], wait = () => new Promise(r => setTimeout(r, 80)), list = document.getElementById('matchups-owner');
     const named = () => new URLSearchParams(location.search).get('owner');
     switchTab('matchups'); setMatchupView('close'); await wait();
-    if (!/^[a-z-]+$/.test(named())) off.push(`the Nail-Biters view is owner=${named()} in the address`);
+    if (!named() || !/^[a-z-]+$/.test(named())) off.push(`the Nail-Biters view is owner=${named()} in the address`);
     const manager = [...list.options].map(o => o.value).find(v => v && v !== NAIL_BITERS);
     for (const owner of ['__nailbiters__', named()]) {
       pickOption('matchups-owner', manager); pickMatchups(); await wait();

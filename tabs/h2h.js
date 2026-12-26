@@ -85,12 +85,7 @@ function initH2HDropdowns() {
 }
 
 // Opens the page for two managers. With only one, it's against the rival that manager has played the most.
-function goToRivalry(a, b) {
-    pickOption('h2h-mgr-1', a);
-    pickOption('h2h-mgr-2', b || (rivalList(a)[0] || {}).owner);
-    switchTab('h2h');
-    window.scrollTo(0, 0);
-}
+const goToRivalry = (a, b) => openLink('h2h', { m1: a, m2: b || (rivalList(a)[0] || {}).owner });
 
 function pickRival(owner) {
     pickOption('h2h-mgr-2', owner);

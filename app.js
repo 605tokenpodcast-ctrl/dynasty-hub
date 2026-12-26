@@ -170,12 +170,13 @@ window.addEventListener('DOMContentLoaded', async () => {
             if (tabId === 'h2h') calculateH2H();
             if (tabId === 'playoffs') renderPlayoffOdds();
             else stopRace();
-            if (['analytics', 'weeklyawards', 'awardcenter', 'review'].includes(tabId)) ensureAnalyticsTab();
+            if (SEASON_PAGES.includes(tabId)) ensureAnalyticsTab();
             if (tabId === 'analytics') renderAnalytics();
             if (tabId === 'weeklyawards') renderWeeklyAwardsTab();
             if (tabId === 'awardcenter') renderAwardsCenter();
             if (tabId === 'review') renderSeasonReview();
             redrawStaleCharts();
+            updateUrlParams(); // with what the page only knows now
             if (!skipUrlUpdate) focusPageTitle();
         }
 
@@ -201,13 +202,26 @@ window.addEventListener('DOMContentLoaded', async () => {
         // Back / forward buttons move between tabs (each tab switch adds a history entry)
         window.addEventListener('popstate', () => {
             if (!Object.keys(globalMasterData).length) return;
-            const params = new URLSearchParams(window.location.search), tab = params.get('tab') || 'home';
-            pickFromLink(tab, params);
             closeSearch();
             closeShowNotes();
+            openAddress();
+        });
+
+        // Opens the page that the address names, on what it names
+        function openAddress() {
+            const params = new URLSearchParams(window.location.search), tab = params.get('tab') || 'home';
+            pickFromLink(tab, params);
             switchTab(tab, true);
             focusPageTitle();
-        });
+        }
+
+        // A link inside the site that names what the page shows, with the names of LINK_FIELDS: openLink('review', { league, season })
+        function openLink(tab, named) {
+            const { href } = addressOf(tab, named);
+            if (href !== window.location.href) window.history.pushState({}, '', href);
+            openAddress();
+            window.scrollTo(0, 0);
+        }
 
         // Escape closes what is on top, and only that. (A <dialog> closes by itself.)
         document.addEventListener('keydown', e => {
@@ -269,7 +283,7 @@ window.addEventListener('DOMContentLoaded', async () => {
         const LINK_FIELDS = {
             h2h: { m1: 'h2h-mgr-1', m2: 'h2h-mgr-2' },
             journey: { player: 'journey-search' },
-            matchups: { owner: 'matchups-owner' },
+            matchups: { owner: 'matchups-owner', league: 'matchups-league' },
             power: { league: 'power-league-selector' },
             playoffs: { league: 'playoffs-league', season: 'race-season' },
             weeklyawards: { league: 'weeklyawards-league', season: 'weeklyawards-season', week: 'weeklyawards-week' },
@@ -278,38 +292,83 @@ window.addEventListener('DOMContentLoaded', async () => {
             analytics: { league: 'analytics-league', season: 'analytics-season' },
             wrapped: { owner: 'wrapped-manager', season: 'wrapped-season' },
             exposure: { owner: 'exposure-mgr-filter' },
+            trades: { league: 'trades-league' },
+            picks: { league: 'draft-order-league' },
+            drafts: { league: 'drafts-league', owner: 'drafts-owner', season: 'drafts-season' },
             awardcenter: { league: 'awardcenter-league', season: 'awardcenter-season' },
             records: { league: 'records-league-filter' },
             review: { league: 'review-league', season: 'review-season' },
             leagues: { league: 'league-selector' }
         };
-        document.querySelector('main').addEventListener('change', () => updateUrlParams());
+        // A list that isn't on screen in this view of the page
+        const isSetAside = el => !!el.closest('.field[hidden], .field.hidden');
+        document.querySelector('main').addEventListener('change', e => {
+            if (e.target.name === 'league') pickSiteLeague(e.target);
+            updateUrlParams();
+        });
+
+        // named: what the page shows, with the names of LINK_FIELDS. Anything else in the address stays
+        function addressOf(tab, named) {
+            const url = new URL(window.location);
+            new Set(['tab', ...Object.values(LINK_FIELDS).flatMap(Object.keys)]).forEach(name => url.searchParams.delete(name));
+            Object.entries({ tab: tab === 'home' ? '' : tab, ...named }).forEach(([name, value]) => { if (value) url.searchParams.set(name, value); });
+            return url;
+        }
 
         // newEntry adds a browser history entry (a tab switch) instead of replacing the current one
         function updateUrlParams(newEntry = false) {
-            const url = new URL(window.location), named = url.searchParams, fields = LINK_FIELDS[currentActiveTab] || {};
-            if (currentActiveTab === 'home') named.delete('tab');
-            else named.set('tab', currentActiveTab);
-            new Set(Object.values(LINK_FIELDS).flatMap(Object.keys)).forEach(name => {
-                const value = fields[name] && document.getElementById(fields[name]).value.trim();
-                if (value) named.set(name, value);
-                else named.delete(name);
+            const named = {};
+            Object.entries(LINK_FIELDS[currentActiveTab] || {}).forEach(([name, id]) => {
+                const field = document.getElementById(id);
+                if (!isSetAside(field) || id === 'matchups-owner') named[name] = field.value.trim(); // that one also stands for Nail-Biters
             });
-            if (currentActiveTab === 'playoffs' && document.getElementById('race-season').selectedIndex < 1) named.delete('season'); // the newest one goes without saying
-            if (newEntry && url.href !== window.location.href) window.history.pushState({}, '', url);
-            else window.history.replaceState({}, '', url);
+            if (currentActiveTab === 'playoffs' && document.getElementById('race-season').selectedIndex < 1) named.season = ''; // the newest one goes without saying
+            const { href } = addressOf(currentActiveTab, named);
+            if (newEntry && href !== window.location.href) window.history.pushState({}, '', href);
+            else window.history.replaceState({}, '', href);
         }
 
-        // Sets a page's lists to what an address names. switchTab then draws the page (again)
+        // Sets a page's lists to what an address names. If that changes something, switchTab draws the page again
         function pickFromLink(tab, params) {
-            const fields = LINK_FIELDS[tab];
-            if (tab === 'playoffs') pickTitleRace(params);
+            const { league, ...fields } = LINK_FIELDS[tab] || {}, shown = () => Object.values(fields).map(id => document.getElementById(id).value).join('|'), before = shown();
+            if (params.get('league')) setPageLeague(tab, params.get('league'));
+            else followLeague(tab);
+            if (tab === 'playoffs') race.want = params.get('season') || matchupCurrentSeason();
             else if (tab === 'matchups') pickMatchupOwner(params.get('owner'));
             else if (tab === 'journey') document.getElementById('journey-search').value = params.get('player') || '';
-            else if (['analytics', 'weeklyawards', 'awardcenter', 'review'].includes(tab)) {
-                if (analyticsReady) pickLeagueFromLink(params, tab); // otherwise initAnalyticsTab does it
-            } else if (fields) Object.entries(fields).forEach(([name, id]) => pickOption(id, params.get(name)));
-            if (fields) renderedTabs.delete(tab);
+            else if (tab === 'drafts') pickDraftsFromLink(params);
+            else if (SEASON_PAGES.includes(tab)) {
+                if (analyticsReady) pickSeasonFromLink(params, tab); // otherwise initAnalyticsTab does it
+            } else Object.entries(fields).forEach(([name, id]) => pickOption(id, params.get(name)));
+            if (shown() !== before) renderedTabs.delete(tab);
+        }
+
+        // Shows a league in the League lists of a page. If that changes one, switchTab draws the page again
+        function setPageLeague(tab, league) {
+            const lists = [...document.querySelectorAll(`#tab-${CSS.escape(tab)} select[name="league"]`)], shown = () => lists.map(sel => sel.value).join('|'), before = shown();
+            lists.forEach(sel => showLeague(sel.id, league));
+            if (shown() === before) return;
+            if (SEASON_PAGES.includes(tab)) fillSeasons(tab);
+            renderedTabs.delete(tab);
+        }
+
+        // A page that is opened without naming a league shows the one picked for the whole site (ui.js)
+        function followLeague(tab) {
+            if (siteLeague()) setPageLeague(tab, siteLeague());
+        }
+
+        // Someone picked a league in this list. A second list on the page follows right away, while the first one stays where
+        // it is on the screen. The other pages follow when they open
+        function pickSiteLeague(sel) {
+            const league = sel.value, first = !siteLeague(), top = sel.getBoundingClientRect().top;
+            setSiteLeague(league);
+            document.querySelectorAll(`#tab-${currentActiveTab} select[name="league"]`).forEach(other => {
+                const was = other.value;
+                [league, 'ALL'].some(l => pickOption(other.id, l));
+                if (other.value !== was && !isSetAside(other)) other.onchange();
+            });
+            window.scrollBy(0, sel.getBoundingClientRect().top - top);
+            if (first && league !== 'ALL') appNote(`The other pages show <strong>${escHtml(league)}</strong> too now, until you pick another league or all of them.`);
         }
 
         function copyDeepLink() {
@@ -359,20 +418,13 @@ window.addEventListener('DOMContentLoaded', async () => {
             });
             luckSeason.value = allSeasons()[0] || 'ALL';
 
-            // Populate all league dropdowns
-            ['league-selector', 'power-league-selector', 'awards-league-filter', 'luck-league-filter', 'records-league-filter'].forEach(id => {
-                const sel = document.getElementById(id);
-                if (!sel) return;
-                const keepFirst = id !== 'league-selector';
-                const firstOpt = keepFirst ? sel.options[0] : null;
-                sel.innerHTML = '';
-                if (firstOpt) sel.appendChild(firstOpt);
-                leagueNames.forEach(name => {
-                    if (id === 'records-league-filter' && isAwardExcluded(name)) return;
-                    if (['power-league-selector', 'awards-league-filter'].includes(id) && isHistoryOnly(name)) return; // rosters and lineups only
-                    sel.appendChild(new Option(name, name));
-                });
-            });
+            // The League lists of the pages that don't fill their own
+            const live = leagueNames.filter(lg => !isHistoryOnly(lg)); // with rosters and lineups
+            fillLeagueList('league-selector', leagueNames, { all: false });
+            fillLeagueList('power-league-selector', live);
+            fillLeagueList('awards-league-filter', live);
+            fillLeagueList('luck-league-filter', leagueNames);
+            fillLeagueList('records-league-filter', leagueNames.filter(lg => !isAwardExcluded(lg)));
 
             const params = new URLSearchParams(window.location.search);
             // Shared state other tabs rely on; each tab's own content renders the first time it is

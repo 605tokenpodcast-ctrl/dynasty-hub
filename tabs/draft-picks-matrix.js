@@ -3,8 +3,8 @@
 // declares functions/state; calls into app.js functions happen at runtime, after every script has loaded.
 
 function renderDraftPicksMatrix() {
-    const league = document.getElementById('picks-league').value, managers = {}; // '' is every league
-    draftOrderLeagues().filter(x => !league || x.league === league).forEach(x => x.rows.forEach(r => {
+    const league = document.getElementById('picks-league').value, managers = {};
+    draftOrderLeagues().filter(x => league === 'ALL' || x.league === league).forEach(x => x.rows.forEach(r => {
         const m = managers[r.owner] = managers[r.owner] || { owner: r.owner, picks: 0, firsts: 0, value: 0, leagues: [] };
         const value = r.picks.reduce((sum, p) => sum + scoreDraftPickKTC(p.text, x.league), 0);
         m.picks += r.picks.length;

@@ -5,10 +5,8 @@
 // declares functions/state; calls into app.js functions happen at runtime, after every script has loaded.
 
 function initPlayoffsTab() {
-    const sel = document.getElementById('playoffs-league'), season = matchupCurrentSeason(), before = sel.value || chatStore('playoffsLeague');
-    const leagues = [...new Set(matchupGames.filter(g => g.season === season).map(g => g.league))].filter(lg => !isAwardExcluded(lg) && !isHistoryOnly(lg));
-    sel.replaceChildren(...leagues.map(lg => new Option(lg, lg)));
-    pickOption('playoffs-league', before);
+    const season = matchupCurrentSeason(), leagues = [...new Set(matchupGames.filter(g => g.season === season).map(g => g.league))];
+    fillLeagueList('playoffs-league', leagues.filter(lg => !isAwardExcluded(lg) && !isHistoryOnly(lg)), { all: false });
     document.getElementById('playoffs-help').innerHTML = expander('How the odds work', `
         <p>Every game that is left is played ${PLAYOFF_SIMS.toLocaleString()} times. Each time, a team scores around its average this season, with the ups and downs it has shown so far. Early on every average is pulled toward the league's, so one big week doesn't decide everything. Teams with the same record are ranked by points.</p>
         <p><strong class="text-white">Clinched</strong> and <strong class="text-white">out</strong> mean that almost all of the ${PLAYOFF_SIMS.toLocaleString()} ended that way. That isn't a mathematical guarantee.</p>
@@ -27,7 +25,6 @@ function renderPlayoffOdds() {
     if (!matchupGames) return;
     const league = document.getElementById('playoffs-league').value, season = fillRaceSeasons(league);
     const sim = season === matchupCurrentSeason() ? simulateLeague(league) : null, st = seasonOf(league, season);
-    chatStore('playoffsLeague', league);
     if (currentActiveTab === 'playoffs') updateUrlParams();
     document.getElementById('playoffs-now').innerHTML = sim ? playoffTableHtml(sim)
         : st && (st.complete || st.bracket.alive.length === 1) ? champSeasonHtml(st) : st && regularSeasonDone(st) ? playoffsLeftHtml(st) : noOddsHtml(league, season);

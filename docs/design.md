@@ -14,7 +14,7 @@ and write class names out in full: Tailwind only finds whole names (`'text-' + c
             <p class="page-sub">One sentence on what this page answers.</p>
         </div>
         <div class="toolbar">
-            <label class="field"><span>League</span><select id="..." class="control"></select></label>
+            <label class="field"><span>League</span><select id="..." name="league" onchange="..." class="control"></select></label>
         </div>
     </div>
     <section class="space-y-4">
@@ -72,6 +72,7 @@ and write class names out in full: Tailwind only finds whole names (`'text-' + c
 | Everything about one thing | `openPanel({ title, sub, body })`: a drawer on a computer, a sheet on a phone, with Back |
 | One choice out of two to four | `.seg` with buttons (`data-value`, `aria-pressed`), then `pickSegment(box, value)` |
 | One choice out of many | a `.field` with a `select.control` |
+| A league | The same with `name="league"`, filled with `fillLeagueList(id, leagues)`. That's all it takes for one league choice on the whole site: the page opens on the league picked last on any page, and a pick here counts for the others. The value for "All leagues" is `ALL`; a list that can't show all of them gets `{ all: false }` |
 | Buttons | `.btn`, plus `-primary` (one per page at most), `-quiet`, `-sm`, `-icon`. One that stays on gets `aria-pressed` |
 | A status | `.tag`, plus `-gold`, `-good`, `-bad`, `-info`, `-live`. `resultTag('W')` for results |
 | A share | `meter(0.4)` next to the number |
@@ -102,7 +103,7 @@ rows of whatever used the same `id` last.
 1. The page shows the answer: the ranking, the winner, the number.
 2. A row or card opens in place for the reasons behind it: the breakdown, the games, the players.
 3. A name opens the details panel, whatever the page.
-4. A link leads to the page that has it all, with its filters already set (`goToLeague`, `goToRivalry`, `goToMatchups`, ...).
+4. A link leads to the page that has it all, with its filters already set (`goToLeague`, `goToRivalry`, `goToMatchups`, ...). They all use `openLink('review', { league, season })`, which works like an address with those names in it. A league in it is for that view: it doesn't change the one picked for the whole site.
 
 Never hide what a page is for behind a tap, and never put something in a `title` tooltip only: phones don't have those.
 
@@ -160,7 +161,7 @@ doesn't:
 ## Adding something
 
 - A page: a `tab-<id>` box in `index.html`, a file in `tabs/`, a line in `TAB_RENDERERS` (`app.js`), words in `SEARCH_TAB_WORDS` (`tabs/search.js`), and a place in the menu. The menu has 15 entries and fits a phone without scrolling, so see first if the page belongs to one of them: then it goes into that line of `PAGE_GROUPS` (`app.js`) and gets a page tab by itself. A page of its own needs a link with `id="nav-<id>"`. `tests/pages.mjs` knows both lists.
-- A filter that belongs in the page's link: a line in `LINK_FIELDS` (`app.js`). Changing the field updates the address by itself. Something that isn't a field calls `updateUrlParams()`.
+- A filter that belongs in the page's link: a line in `LINK_FIELDS` (`app.js`). Changing the field updates the address by itself. Something that isn't a field calls `updateUrlParams()`. A League list always belongs there, or the same link would show everyone their own league.
 - A section people may look for by name: a line in `SEARCH_SECTIONS` (`tabs/search.js`), and in `PAGE_SECTIONS` (`app.js`) if its page has buttons for its sections.
 - A data file: also in `DATA_FILES` (`pwa.js`), or it won't be there offline.
 - An icon: copy its shapes from [Lucide](https://lucide.dev) into a new `<symbol id="i-name" viewBox="0 0 24 24">` in the sprite.
@@ -168,4 +169,4 @@ doesn't:
 - A changed script or style: a new `?v=` in `index.html`.
 
 Then `npm run build:css`, `npm run test:layout` (or `node tests/layout.mjs <page>`), `npm run test:keyboard`,
-`npm run test:yours` and `npm run test:page`, and look at it at 360, 390, 820 and 1440px.
+`npm run test:yours`, `npm run test:league` and `npm run test:page`, and look at it at 360, 390, 820 and 1440px.

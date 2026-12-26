@@ -49,6 +49,7 @@
         <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
         <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
         <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+        <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></symbol>
         <symbol id="i-link" viewBox="0 0 24 24"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></symbol>
         <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
         <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
@@ -145,7 +146,9 @@
             <div id="app-container" class="hidden">
 
                 <!-- HOME (tabs/home.js; the offseason part is tabs/offseason.js) -->
-                <div id="tab-home" class="flex flex-col gap-10">
+                <div id="tab-home" class="space-y-10">
+                    <div id="home-head" class="space-y-8"></div>
+                    <nav aria-label="On this page" class="section-bar"></nav>
                     <div id="offseason-home" class="hidden space-y-8"></div>
                     <div id="home-content" class="space-y-10"></div>
                 </div>
@@ -281,27 +284,17 @@
                 <!-- ANALYTICS -->
                 <!-- Search and links scroll to the ids of the sections. tabs/analytics.js fills them, headings included -->
                 <div id="tab-analytics" class="hidden space-y-10">
-                    <div class="space-y-6">
-                        <div class="page-head">
-                            <div>
-                                <h1 class="page-title">Analytics</h1>
-                                <p class="page-sub">Seven tools that look past the standings: who is really good, who got an easy schedule, and who leaves points on the bench.</p>
-                            </div>
-                            <div class="toolbar">
-                                <label class="field"><span>League</span><select id="analytics-league" onchange="onAnalyticsLeagueChange()" class="control"><option value="ALL">All leagues</option></select></label>
-                                <label class="field"><span>Season</span><select id="analytics-season" onchange="renderAnalytics()" class="control"></select></label>
-                            </div>
+                    <div class="page-head">
+                        <div>
+                            <h1 class="page-title">Analytics</h1>
+                            <p class="page-sub">Seven tools that look past the standings: who is really good, who got an easy schedule, and who leaves points on the bench.</p>
                         </div>
-                        <div class="pill-row">
-                            <button type="button" onclick="spotlight(document.getElementById('elo-chart'))" class="pill">Elo ratings</button>
-                            <button type="button" onclick="spotlight(document.getElementById('schedule-swap'))" class="pill">Schedule swap</button>
-                            <button type="button" onclick="spotlight(document.getElementById('consistency-chart'))" class="pill">Consistency</button>
-                            <button type="button" onclick="spotlight(document.getElementById('contender-chart'))" class="pill">Contender or rebuilder</button>
-                            <button type="button" onclick="spotlight(document.getElementById('lineup-iq'))" class="pill">Lineup IQ</button>
-                            <button type="button" onclick="spotlight(document.getElementById('best-ball'))" class="pill">Best ball</button>
-                            <button type="button" onclick="spotlight(document.getElementById('pickup-report'))" class="pill">Waiver wire</button>
+                        <div class="toolbar">
+                            <label class="field"><span>League</span><select id="analytics-league" onchange="onAnalyticsLeagueChange()" class="control"><option value="ALL">All leagues</option></select></label>
+                            <label class="field"><span>Season</span><select id="analytics-season" onchange="renderAnalytics()" class="control"></select></label>
                         </div>
                     </div>
+                    <nav aria-label="On this page" class="section-bar"></nav>
                     <section id="elo-chart" class="space-y-4 rounded-xl"></section>
                     <section id="schedule-swap" class="space-y-4 rounded-xl"></section>
                     <section id="consistency-chart" class="space-y-4 rounded-xl"></section>
@@ -362,8 +355,10 @@
                         </div>
                         <div id="rival-strip"></div>
                     </div>
+                    <div id="h2h-answer"></div>
+                    <nav aria-label="On this page" class="section-bar"></nav>
                     <div id="h2h-results-box" class="space-y-8"></div>
-                    <section id="h2h-career-card" class="space-y-4">
+                    <section id="h2h-career-card" class="space-y-4 rounded-xl">
                         <div>
                             <h2 class="section-title">Career comparison</h2>
                             <p id="h2h-career-sub" class="section-sub"></p>
@@ -529,31 +524,25 @@
 
                 <!-- DRAFT HISTORY AND GRADES -->
                 <div id="tab-drafts" class="hidden space-y-10">
-                    <div class="space-y-4">
-                        <div class="page-head">
-                            <div>
-                                <h1 class="page-title">Draft History</h1>
-                                <p class="page-sub">Every draft on record, graded pick by pick.</p>
-                            </div>
-                            <div class="toolbar">
-                                <div class="field field-wide"><span>Show</span>
-                                    <div id="drafts-mode" class="seg w-full">
-                                        <button type="button" data-value="league" onclick="setDraftMode('league')" aria-pressed="true">One league</button>
-                                        <button type="button" data-value="owner" onclick="setDraftMode('owner')" aria-pressed="false">One manager</button>
-                                    </div>
-                                </div>
-                                <label class="field"><span>League</span><select id="drafts-league" onchange="renderDraftHistory()" class="control"></select></label>
-                                <label class="field hidden"><span>Manager</span><select id="drafts-owner" onchange="renderDraftHistory()" class="control"></select></label>
-                                <label class="field"><span>Season</span><select id="drafts-season" onchange="renderDraftHistory()" class="control"></select></label>
-                            </div>
+                    <div class="page-head">
+                        <div>
+                            <h1 class="page-title">Draft History</h1>
+                            <p class="page-sub">Every draft on record, graded pick by pick.</p>
                         </div>
-                        <div class="pill-row">
-                            <button type="button" onclick="spotlight(document.getElementById('drafts-skill'))" class="pill">Best drafters</button>
-                            <button type="button" onclick="spotlight(document.getElementById('drafts-steals'))" class="pill">Steals and busts</button>
-                            <button type="button" onclick="spotlight(document.getElementById('drafts-hit-rates'))" class="pill">Rookie hit rates</button>
+                        <div class="toolbar">
+                            <div class="field field-wide"><span>Show</span>
+                                <div id="drafts-mode" class="seg w-full">
+                                    <button type="button" data-value="league" onclick="setDraftMode('league')" aria-pressed="true">One league</button>
+                                    <button type="button" data-value="owner" onclick="setDraftMode('owner')" aria-pressed="false">One manager</button>
+                                </div>
+                            </div>
+                            <label class="field"><span>League</span><select id="drafts-league" onchange="renderDraftHistory()" class="control"></select></label>
+                            <label class="field hidden"><span>Manager</span><select id="drafts-owner" onchange="renderDraftHistory()" class="control"></select></label>
+                            <label class="field"><span>Season</span><select id="drafts-season" onchange="renderDraftHistory()" class="control"></select></label>
                         </div>
                     </div>
-                    <div class="space-y-4">
+                    <nav aria-label="On this page" class="section-bar"></nav>
+                    <div id="drafts-boards" class="space-y-4 rounded-xl">
                         <div id="drafts-view" class="space-y-8"></div>
                         <details class="expander">
                             <summary>How draft grades work</summary>
@@ -617,13 +606,9 @@
                             <p class="page-sub">Every title, belt and last place since 2015.</p>
                         </div>
                     </div>
-                    <div class="pill-row hide-on-broadcast lg:hidden">
-                        <button type="button" onclick="spotlight(document.getElementById('league-champions'))" class="pill">Champions by league</button>
-                        <button type="button" onclick="spotlight(document.getElementById('title-belt-grid'))" class="pill">Title Belts</button>
-                        <button type="button" onclick="spotlight(document.getElementById('sacko-wall'))" class="pill">The Sacko</button>
-                    </div>
+                    <nav aria-label="On this page" class="section-bar lg:hidden"></nav>
                     <div class="grid gap-10 lg:grid-cols-6 lg:items-start lg:gap-x-6">
-                        <section class="min-w-0 space-y-4 lg:col-span-3">
+                        <section id="most-titles" class="min-w-0 space-y-4 rounded-xl lg:col-span-3">
                             <div>
                                 <h2 class="section-title">Most titles</h2>
                                 <p class="section-sub">Open a manager to see the leagues and years.</p>
@@ -678,21 +663,17 @@
                             <label class="field"><span>Season</span><select id="awardcenter-season" onchange="renderAwardsCenter()" class="control"></select></label>
                         </div>
                     </div>
-                    <section class="space-y-4">
-                        <div class="pill-row">
-                            <button type="button" onclick="spotlight(document.getElementById('overall-coach'))" class="pill">Best coach</button>
-                            <button type="button" onclick="spotlight(document.getElementById('award-history'))" class="pill">Past winners</button>
-                            <button type="button" onclick="spotlight(document.getElementById('career-awards'))" class="pill">Career</button>
-                        </div>
+                    <nav aria-label="On this page" class="section-bar"></nav>
+                    <section id="season-awards" class="space-y-4 rounded-xl">
                         <div>
                             <h2 id="annual-awards-title" class="section-title"></h2>
                             <p id="annual-awards-note" class="section-sub"></p>
                         </div>
                         <div id="annual-awards-grid" class="grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4 xl:grid-cols-3 stacked:sm:grid-cols-2"></div>
                     </section>
-                    <section id="overall-coach" class="space-y-4"></section>
-                    <section id="regular-coach" class="space-y-4"></section>
-                    <section id="award-history" class="space-y-4">
+                    <section id="overall-coach" class="space-y-4 rounded-xl"></section>
+                    <section id="regular-coach" class="space-y-4 rounded-xl"></section>
+                    <section id="award-history" class="space-y-4 rounded-xl">
                         <div class="section-head">
                             <div>
                                 <h2 class="section-title">Past winners</h2>
@@ -702,7 +683,7 @@
                         </div>
                         <div id="award-history-list" class="space-y-3"></div>
                     </section>
-                    <section id="career-awards" class="space-y-4">
+                    <section id="career-awards" class="space-y-4 rounded-xl">
                         <div>
                             <h2 class="section-title">Career awards</h2>
                             <p class="section-sub">Every season together, in the league picked above or in all of them.</p>
@@ -723,15 +704,7 @@
                             <label class="field"><span>League</span><select id="records-league-filter" onchange="renderRecords()" class="control"><option value="ALL">All leagues</option></select></label>
                         </div>
                     </div>
-                    <div class="pill-row">
-                        <button type="button" onclick="spotlight(document.getElementById('records-watch'))" class="pill">Record watch</button>
-                        <button type="button" onclick="spotlight(document.getElementById('records-games'))" class="pill">Single games</button>
-                        <button type="button" onclick="spotlight(document.getElementById('records-seasons'))" class="pill">Seasons</button>
-                        <button type="button" onclick="spotlight(document.getElementById('records-streaks'))" class="pill">Streaks</button>
-                        <button type="button" onclick="spotlight(document.getElementById('records-titles'))" class="pill">Titles</button>
-                        <button type="button" onclick="spotlight(document.getElementById('records-rivalries'))" class="pill">Rivalries</button>
-                        <button type="button" onclick="spotlight(document.getElementById('bench-regret'))" class="pill">Bench regrets</button>
-                    </div>
+                    <nav aria-label="On this page" class="section-bar"></nav>
                     <section id="records-watch" class="space-y-4 rounded-xl"></section>
                     <div id="records-grid" class="space-y-8"></div>
                     <section id="bench-regret" class="space-y-4 rounded-xl"></section>
@@ -756,6 +729,8 @@
                             </div>
                         </div>
                     </div>
+                    <div id="review-story"></div>
+                    <nav aria-label="On this page" class="section-bar"></nav>
                     <div id="review-content" class="space-y-10"></div>
                 </div>
 

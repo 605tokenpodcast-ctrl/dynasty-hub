@@ -62,6 +62,7 @@ and write class names out in full: Tailwind only finds whole names (`'text-' + c
 | Who got what in a trade | `tradeLinesHtml(sides)` in a line each, `tradeCardHtml` for the whole trade with both grades |
 | A record inside a sentence | `detailHtml(text)` escapes the sentence and never breaks a line inside "12-2". Between other markup: `recordHtml(r)` |
 | A link to another page or a section on it | `pageLink('records', 'All records', { to: 'bench-regret' })` |
+| A page of more than three screens | Buttons that jump to its sections: an empty `<nav aria-label="On this page" class="section-bar"></nav>` right in the page's box, under the title, and a line in `PAGE_SECTIONS` (`app.js`). They stay on screen, mark the section you are in and lead back to the top, all by themselves. A section that isn't there gets no button |
 | Pages that belong together | One entry in the menu, which opens the first of them, and a tab for each at the top: a line in `PAGE_GROUPS` (`app.js`) does both |
 | A few big numbers | `statTile(label, value, note)` in a grid |
 | Who leads in something | `rankCard`: the leader on a phone, the next two as well on wider screens, everyone in the panel (`rankedList`) |
@@ -113,7 +114,7 @@ Never hide what a page is for behind a tap, and never put something in a `title`
 
 ## Phones first
 
-- Design for 390px wide, check 360px and 320px, then use the extra room and check 1280px (a laptop). Nothing scrolls sideways except a `.seg` or `.pill-row`.
+- Design for 390px wide, check 360px and 320px, then use the extra room and check 1280px (a laptop). Nothing scrolls sideways except a `.seg`, a `.pill-row` or a `.section-bar`.
 - Things to tap are at least 36px high, 44px for main controls (`.btn` and `.control` already are). Text fields use at least 16px text, or iPhones zoom in.
 - A name (`.name-link`, `button.link`) has 36px of height for a finger by itself, 14px up from its middle and 22px down, without taking more room on the page. So put names at least 28px apart. Another button right below a name keeps its own room.
 - No boxes that scroll inside the page: use `moreList`, `first` or an `expander`.
@@ -160,7 +161,7 @@ doesn't:
 
 - A page: a `tab-<id>` box in `index.html`, a file in `tabs/`, a line in `TAB_RENDERERS` (`app.js`), words in `SEARCH_TAB_WORDS` (`tabs/search.js`), and a place in the menu. The menu has 15 entries and fits a phone without scrolling, so see first if the page belongs to one of them: then it goes into that line of `PAGE_GROUPS` (`app.js`) and gets a page tab by itself. A page of its own needs a link with `id="nav-<id>"`. `tests/pages.mjs` knows both lists.
 - A filter that belongs in the page's link: a line in `LINK_FIELDS` (`app.js`). Changing the field updates the address by itself. Something that isn't a field calls `updateUrlParams()`.
-- A section people may look for by name: a line in `SEARCH_SECTIONS` (`tabs/search.js`).
+- A section people may look for by name: a line in `SEARCH_SECTIONS` (`tabs/search.js`), and in `PAGE_SECTIONS` (`app.js`) if its page has buttons for its sections.
 - A data file: also in `DATA_FILES` (`pwa.js`), or it won't be there offline.
 - An icon: copy its shapes from [Lucide](https://lucide.dev) into a new `<symbol id="i-name" viewBox="0 0 24 24">` in the sprite.
 - A rule in `styles/tailwind.css`: never `.hidden`, `.flex` or another class that an `@apply` uses in its selector, or it's copied to all of them. Write `[class~='hidden']`.

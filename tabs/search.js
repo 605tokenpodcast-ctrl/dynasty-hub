@@ -17,7 +17,7 @@ const SEARCH_TAB_WORDS = {
 
 // Sections inside a tab that people look for by name: [tab, element to scroll to, label, extra words]
 const SEARCH_SECTIONS = [
-    ['home', 'offseason-home', 'Offseason home', 'countdown rookie draft date nfl draft kickoff champions risers fallers latest trades'],
+    ['home', 'home-head', 'Offseason home', 'countdown rookie draft date nfl draft kickoff champions risers fallers latest trades'],
     ['dashboard', 'league-champions', 'Champions by league', 'who won winners every year title history'],
     ['dashboard', 'title-belt-grid', 'The Title Belts', 'lineal belt holder defenses'],
     ['dashboard', 'sacko-wall', 'The Sacko', 'last place'],
@@ -98,7 +98,7 @@ function searchIndex() {
     });
     // The name of its entry in the menu finds a page too
     const pages = PAGES.map(tab => ({ tab, el: '', label: pageName(tab), key: searchKey(pageName(tab)), words: searchKey(`${menuEntry(tab)?.textContent || ''} ${SEARCH_TAB_WORDS[tab]}`) }))
-        .concat(SEARCH_SECTIONS.filter(([, el]) => el !== 'offseason-home' || offseasonState().on).map(([tab, el, label, words]) => ({ tab, el, label, key: searchKey(label), words: searchKey(words), under: pageName(tab) })));
+        .concat(SEARCH_SECTIONS.filter(([, el]) => el !== 'home-head' || offseasonState().on).map(([tab, el, label, words]) => ({ tab, el, label, key: searchKey(label), words: searchKey(words), under: pageName(tab) })));
     if (!isInstalled()) pages.push({ tab: '', el: 'install', label: 'Install as an app', key: 'install as an app', words: 'download home screen offline phone', note: 'opens full screen and works without a connection', go: installApp });
     return (searchIndexCache = { managers, players, leagues, pages, history: false });
 }
@@ -135,9 +135,13 @@ function spotlight(el) {
     if (el.tabIndex < 0) el.tabIndex = -1; // so that it can have the focus
     el.focus({ preventScroll: true });
     requestAnimationFrame(() => {
-        const header = document.querySelector('header'), covered = Math.max(0, header.offsetHeight + parseFloat(getComputedStyle(header).top));
-        const top = el.getBoundingClientRect().top + window.scrollY - covered - 16;
+        // What stays on screen above it: the header on a computer, and the page's section buttons
+        const header = document.querySelector('header'), bar = document.querySelector(`#tab-${currentActiveTab} > .section-bar`);
+        const covered = Math.max(0, header.offsetHeight + parseFloat(getComputedStyle(header).top)) + (bar && getComputedStyle(bar).position === 'sticky' ? bar.offsetHeight : 0);
+        const top = el.getBoundingClientRect().top + window.scrollY - covered - 12;
         window.scrollTo(0, Math.max(0, top));
+        sectionJump = { id: el.id, y: window.scrollY }; // ui.js
+        updateSectionBar();
         el.classList.add('ring-2', 'ring-accent', 'ring-offset-4', 'ring-offset-darkbg');
         setTimeout(() => el.classList.remove('ring-2', 'ring-accent', 'ring-offset-4', 'ring-offset-darkbg'), 2200);
     });

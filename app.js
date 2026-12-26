@@ -140,6 +140,21 @@ window.addEventListener('DOMContentLoaded', async () => {
                 <a href="?tab=${tab}" data-go="${tab}"${tab === open ? ' aria-current="page"' : ''}>${escHtml(pageName(tab))}</a>`).join('')}
             </nav>`)));
 
+        // What the buttons for a page's sections say and where they lead, in the order of the page: [id, label]. A page has them
+        // if it has an empty <nav class="section-bar"> in index.html. One that isn't on the page right now gets no button
+        const PAGE_SECTIONS = {
+            home: [['offseason-champions', 'Champions'], ['offseason-countdown', 'Rookie drafts'], ['offseason-movers', 'Risers and fallers'], ['offseason-trades', 'Trades'], ['offseason-coaches', 'Best coaches'],
+                ['home-you', 'Your teams'], ['home-standings', 'Leagues'], ['home-awards', 'Awards'], ['home-latest', 'Trades'], ['home-coach', 'Best coach'], ['home-more', 'More']],
+            analytics: [['elo-chart', 'Elo ratings'], ['schedule-swap', 'Schedule swap'], ['consistency-chart', 'Consistency'], ['contender-chart', 'Contender or rebuilder'], ['lineup-iq', 'Lineup IQ'], ['best-ball', 'Best ball'], ['pickup-report', 'Waiver wire']],
+            h2h: [['rivalry-games', 'Game by game'], ['rivalry-meetings', 'Playoffs'], ['rivalry-places', 'Leagues'], ['rivalry-trades', 'Trades'], ['rivalry-all', 'Every game'], ['h2h-career-card', 'Careers']],
+            drafts: [['drafts-boards', 'Drafts'], ['drafts-skill', 'Best drafters'], ['drafts-steals', 'Steals and busts'], ['drafts-hit-rates', 'Rookie hit rates']],
+            dashboard: [['most-titles', 'Most titles'], ['league-champions', 'Champions by league'], ['title-belt-grid', 'Title Belts'], ['sacko-wall', 'The Sacko']],
+            awardcenter: [['season-awards', 'Season'], ['overall-coach', 'Best coach'], ['award-history', 'Past winners'], ['career-awards', 'Career']],
+            records: [['records-watch', 'Record watch'], ['records-games', 'Single games'], ['records-seasons', 'Seasons'], ['records-streaks', 'Streaks'], ['records-titles', 'Titles'], ['records-rivalries', 'Rivalries'], ['bench-regret', 'Bench regrets']],
+            review: [['review-playoffs', 'Playoffs'], ['review-standings', 'Standings'], ['review-awards', 'Awards'], ['review-weeks', 'Weeks'], ['review-trades', 'Trades'], ['review-gazette', 'Gazette']]
+        };
+        Object.entries(PAGE_SECTIONS).forEach(([tab, sections]) => { document.querySelector(`#tab-${tab} > .section-bar`).innerHTML = sectionBarHtml(sections); });
+
         function switchTab(tabId, skipUrlUpdate = false) {
             if (!PAGES.includes(tabId)) tabId = 'home'; // an old or mistyped link
             closePanel();
@@ -236,6 +251,11 @@ window.addEventListener('DOMContentLoaded', async () => {
             pageWidthChanged();
         });
         if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { fitSearchPanel(); fitChatPanel(); });
+
+        // The buttons for the page's sections (ui.js) follow the scrolling, and a page that gets longer or shorter: another
+        // page, a new filter, something that arrived late
+        window.addEventListener('scroll', queueSectionBar, { passive: true });
+        new ResizeObserver(queueSectionBar).observe(document.getElementById('app-container'));
 
         function toggleBroadcastMode() {
             const on = document.body.classList.toggle('broadcast-mode'), exit = document.getElementById('exit-broadcast-btn');

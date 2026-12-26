@@ -452,7 +452,7 @@ try {
     { season: String(year), status: 'pre_draft', start_time: req.url().includes('1388685966092296192') ? soon : null },
     { season: String(year - 1), status: 'complete', start_time: Date.UTC(year - 1, 4, 3, 23) }] }));
   const offseason = await spring.evaluate(async year => {
-    const off = [], state = offseasonState(), text = id => document.getElementById(id).textContent, box = document.getElementById('offseason-home');
+    const off = [], state = offseasonState(), text = id => document.getElementById(id).textContent, box = document.getElementById('tab-home');
     // RSO leagues: their results are added by hand, so they never hold the page back and only show up with a champion
     const played = Object.values(buildHubData().seasons).filter(st => st.ranked.some(t => t.w + t.l > 0) && (st.champ || !isHistoryOnly(st.league))), season = Math.max(...played.map(st => st.season));
     const on = now => { const s = offseasonState(now); return s.on && !s.preview && s.season === season; };

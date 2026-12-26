@@ -33,10 +33,10 @@ function homeGames(st) {
 
 function renderHome() {
     const seasons = homeSeasons(), offseason = offseasonState().on, week = Math.max(0, ...showNotesWeeks(showNotesSeason()));
+    if (!offseason) document.getElementById('home-head').innerHTML = homeHeadHtml(seasons);
     document.getElementById('home-content').innerHTML = `
-        ${offseason ? '' : homeHeadHtml(seasons)}
         <section id="home-you" class="card card-pad space-y-4"></section>
-        <section class="space-y-4">
+        <section id="home-standings" class="space-y-4 rounded-xl">
             <div>
                 <h2 class="section-title">Leagues</h2>
                 <p class="section-sub">Pick a league for its standings, champions and records.${seasons.some(st => inPlayoffs(st) && homeGames(st).length) ? ' Percentages are the odds of winning this week.' : ''}</p>
@@ -46,14 +46,14 @@ function renderHome() {
         ${offseason ? '' : `
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
             ${week ? homeAwardsHtml(showNotesSeason(), week) : ''}
-            <section class="card card-pad flex flex-col gap-4">
+            <section id="home-latest" class="card card-pad flex flex-col gap-4">
                 <h2 class="section-title">Latest trades</h2>
                 <div id="home-trades" class="divided"><p class="note">Grading the latest trades.</p></div>
                 <p class="mt-auto">${pageLink('trades', 'All trades')}</p>
             </section>
         </div>
         ${homeCoachHtml()}`}
-        <section class="space-y-4">
+        <section id="home-more" class="space-y-4 rounded-xl">
             <h2 class="section-title">More to explore</h2>
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">${HOME_PAGES.map(([tab, mark, title, text]) => `
                 <a href="?tab=${tab}" data-go="${tab}" class="card card-link flex items-start gap-3 p-4">
@@ -191,7 +191,7 @@ function homeAwardsHtml(season, week) {
     const rows = [['🥊', 'Top score', A.belt], ['🚽', 'Lowest score', A.toilet], ['😱', 'Biggest upset', A.upset], ['🤡', 'Lineup blunder', A.blunder], ['🎣', 'Waiver hero', A.hero]]
         .filter(([, , list]) => list[0]);
     return `
-        <section class="card card-pad flex flex-col gap-4">
+        <section id="home-awards" class="card card-pad flex flex-col gap-4">
             <h2 class="section-title">Week ${week} awards</h2>
             <ul class="divided">${rows.map(([mark, title, [e]]) => `
                 <li class="flex items-start gap-3 py-3 first:pt-0">
@@ -227,7 +227,7 @@ function homeCoachHtml() {
     const S = overallCoachStandings(Number(latestSeason()), 'overall'), rows = S.rows.slice(0, 5);
     if (!rows.length) return '';
     return `
-        <section class="card card-pad space-y-4">
+        <section id="home-coach" class="card card-pad space-y-4">
             <div>
                 <h2 class="section-title">${S.complete ? 'Best' : 'The race for best'} coach of ${S.season}</h2>
                 <p class="section-sub">Standings, points, playoffs and titles across every league a manager plays in. ${S.complete ? '' : 'Decided once every league has its champion.'}</p>

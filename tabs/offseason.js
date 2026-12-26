@@ -27,10 +27,10 @@ function renderOffseasonHome() {
     if (!state.on) { box.innerHTML = ''; return; }
     const seasons = Object.values(buildHubData().seasons).filter(st => st.season === season && st.ranked.length && (st.champ || !isHistoryOnly(st.league)))
         .sort((a, b) => a.league.localeCompare(b.league));
+    document.getElementById('home-head').innerHTML = offseasonHeadHtml(state, seasons);
     box.innerHTML = `
-        ${offseasonHeadHtml(state, seasons)}
         <div id="offseason-tiles" class="flex flex-wrap gap-3 *:flex-1 *:basis-36"></div>
-        <section class="space-y-4">
+        <section id="offseason-champions" class="space-y-4 rounded-xl">
             <div>
                 <h2 class="section-title">The ${season} champions</h2>
                 <p class="section-sub">Pick a league to see how the title was won.</p>
@@ -38,8 +38,8 @@ function renderOffseasonHome() {
             <div id="offseason-champs" class="card divided md:grid md:grid-cols-2 md:gap-3 md:border-0 md:bg-transparent lg:grid-cols-3">${seasons.map(championCard).join('')}</div>
             <p>${pageLink('dashboard', 'Every champion and Sacko')}</p>
         </section>
-        <section id="offseason-countdown" class="space-y-4"></section>
-        <section id="offseason-movers" class="space-y-4">${moversHead('Loading the value history.')}</section>
+        <section id="offseason-countdown" class="space-y-4 rounded-xl"></section>
+        <section id="offseason-movers" class="space-y-4 rounded-xl">${moversHead('Loading the value history.')}</section>
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <section id="offseason-trades" class="card card-pad flex flex-col gap-4">
                 <h2 class="section-title">Latest trades</h2>

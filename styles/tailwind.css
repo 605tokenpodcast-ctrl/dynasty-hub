@@ -30,6 +30,7 @@
 
 /* --- Every page --- */
 [hidden] { display: none !important; }
+html.text-large { font-size: 115%; } /* the "Text size" choice. Sizes are in rem, so the space around the text grows with it */
 html { scrollbar-gutter: stable; scrollbar-color: #33425f transparent; }
 body { text-wrap: pretty; } /* no single word on a line of its own at the end */
 @media (min-width: 640px) { html { scroll-padding-top: 5.5rem; } } /* clear of the header, which stays on screen there */
@@ -81,21 +82,17 @@ summary::-webkit-details-marker { display: none; }
     /* A button or link that makes its whole card clickable. The card needs "relative"; other links in it "relative z-10" */
     .stretch::after { @apply absolute inset-0 rounded-xl; content: ''; }
 
-    /* --- Filters: a label above each control, two per row on a phone --- */
-    .toolbar { @apply grid grid-cols-2 gap-x-2 gap-y-3 sm:flex sm:flex-wrap sm:items-end lg:shrink-0; }
-    .toolbar > .field:only-child, .toolbar > .field-wide { @apply col-span-2; }
+    /* --- Filters: a label above each control, two per row on a phone. A narrow phone has no room for two lists side by side:
+       a manager's name would end in "…". One per row there --- */
+    .toolbar { @apply grid grid-cols-2 gap-x-2 gap-y-3 narrow:grid-cols-1 sm:flex sm:flex-wrap sm:items-end lg:shrink-0; }
+    .toolbar > .field:only-child, .toolbar > .field-wide { @apply col-span-2 narrow:col-span-1; }
     /* The two lists in the chat window. On a narrow phone each label moves beside its list: every line counts there,
        above the keyboard */
-    .field-rows { @apply grid grid-cols-2 gap-2; }
-    /* A narrow phone has no room for two lists side by side: a manager's name would end in "…". One per row there */
-    @media (max-width: 379px) {
-        .toolbar, .field-rows { @apply grid-cols-1; }
-        .toolbar > .field:only-child, .toolbar > .field-wide { @apply col-span-1; }
-        .field-rows > .field { @apply flex items-center gap-3; }
-        .field-rows > .field > span { @apply mb-0 w-24 shrink-0; }
-    }
+    .field-rows { @apply grid grid-cols-2 gap-2 narrow:grid-cols-1; }
     .field { @apply block min-w-0; }
     .field > span { @apply mb-1 block text-xs font-medium text-slate-400; }
+    .field-rows > .field { @apply narrow:flex narrow:items-center narrow:gap-3; }
+    .field-rows > .field > span { @apply narrow:mb-0 narrow:w-24 narrow:shrink-0; }
     .control { @apply h-11 w-full min-w-0 rounded-lg border border-field bg-well px-3 text-base font-medium text-slate-100 placeholder:font-normal placeholder:text-slate-400 hover:border-slate-500 sm:h-10 sm:min-w-[10rem] sm:text-sm; }
     .control:focus { @apply border-accent outline-none ring-1 ring-accent; }
     select.control {
@@ -119,9 +116,16 @@ summary::-webkit-details-marker { display: none; }
     .link-row { @apply inline-flex items-center gap-1 text-sm font-semibold text-accent underline-offset-4 hover:underline; }
     /* A manager, league, game or player that opens its details */
     .name-link { @apply max-w-full text-left font-semibold text-slate-100 underline decoration-slate-500/60 decoration-dotted underline-offset-4 hover:text-accent hover:decoration-accent hover:decoration-solid; }
-    /* A finger gets more room than the words themselves take, without anything moving */
+    /* A finger gets 36px of height for a name, without anything moving. ::before reaches past the text,
+       14px up from its middle and 22px down: with names 28px apart or more, each keeps its 14px on both sides. ::after lies on
+       the text alone and above every ::before, so a name keeps its own text when another one is right above or below it */
     @media (pointer: coarse) {
-        .link, .name-link { @apply -my-1 py-1; }
+        button.link, .name-link { @apply relative; }
+        button.link::before, .name-link::before { @apply absolute inset-x-0; content: ''; top: min(0px, 50% - 14px); bottom: min(0px, 50% - 22px); }
+        button.link::after, .name-link::after { @apply absolute inset-0 z-[1]; content: ''; }
+        a.link { @apply -my-1 py-1; } /* it can go on over two lines, where a box of its own wouldn't fit */
+        /* Another button right below a name keeps its own room: placed like this it lies above the ::before of what comes earlier */
+        :where(button, a, select, input):where(:not(.link, .name-link, .stretch)) { position: relative; }
     }
 
     /* The sign after your own name (YOU_SIGN in ui.js) */
@@ -213,10 +217,9 @@ summary::-webkit-details-marker { display: none; }
     /* The row about you. Not when a column that a phone leaves out names you */
     .dt tr[data-row]:has(> td:not([class~='hidden']) .you) > td { @apply bg-raised/40; }
     .dt tr.detail > td { @apply bg-raised/40 px-4 pb-4 pt-1; }
-    @media (max-width: 379px) {
-        .dt tr:not(.detail) > * { @apply px-1.5 first:pl-2.5 last:pr-2.5; }
-        .seg > button { @apply px-1.5; }
-    }
+    .dt tr:not(.detail) > * { @apply narrow:px-1.5 narrow:first:pl-2.5 narrow:last:pr-2.5 tight:px-1 tight:first:pl-2 tight:last:pr-2; }
+    .dt tr:not(.detail) > .chev:last-child { @apply tight:w-8 tight:pr-0; }
+    .seg > button { @apply narrow:px-1.5; }
 
     /* --- The menu --- */
     .nav-heading { @apply px-3 pb-1 pt-4 text-xs font-semibold text-slate-400; }

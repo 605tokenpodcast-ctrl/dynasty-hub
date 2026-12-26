@@ -1,8 +1,9 @@
-// Every page at the width of two phones, a tablet, a laptop and a big screen: nothing is wider than the screen, no table
-// has to be scrolled sideways, no record or name breaks over two lines, no list cuts off the choice it shows, no text is
-// too small or too faint to read, and every icon, link and button leads somewhere. Then the same with everything on the
-// page opened: folded sections, table rows, long lists, and the names that open the details panel. Also tries the panel
-// and the tables in ui.js by themselves, and the lists in the chat window.
+// Every page at the width of three phones, a tablet, a laptop and a big screen, and again with large text: nothing is wider
+// than the screen, no table has to be scrolled sideways, no record or name breaks over two lines, no list cuts off the
+// choice it shows, no text is too small or too faint to read, a thumb hits the names on a phone, and every icon, link and
+// button leads somewhere. Then the same with everything on the page opened: folded sections, table rows, long lists, and
+// the names that open the details panel. Also tries the panel and the tables in ui.js by themselves, and the lists in the
+// chat window.
 // Run with: npm run test:layout, or for a few pages only: node tests/layout.mjs trades h2h
 // (also part of npm run test:page; needs `npx playwright install chromium` once)
 import { chromium } from 'playwright';
@@ -13,9 +14,12 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.json': 'application/json', '.js': 'text/javascript', '.woff2': 'font/woff2' };
-const WIDTHS = [360, 390, 820, 1280, 1440];
-// Also the narrow phone of the manager with the longest name, and of the one with the shortest: their name is marked
-const VIEWS = [...WIDTHS.map(width => ({ width })), { width: 360, who: 'longest' }, { width: 360, who: 'shortest' }];
+const WIDTHS = [320, 360, 390, 820, 1280, 1440], LARGE = [360, 390, 820, 1280]; // LARGE: once more with large text
+// Your own name is marked. who: also where that is tightest, with the longest name picked, and once with the shortest
+const VIEWS = [
+  ...WIDTHS.map(width => ({ width, who: width === 320 ? 'longest' : '' })), { width: 360, who: 'longest' }, { width: 360, who: 'shortest' },
+  ...LARGE.map(width => ({ width, large: true, who: width === 360 ? 'longest' : '' }))
+];
 const only = process.argv.slice(2), failures = [];
 
 const server = createServer((req, res) => {
@@ -76,6 +80,44 @@ function cutLists(box) {
     const room = Math.floor(s.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)), needs = Math.ceil(pen.measureText(text).width);
     return needs > room ? [`cuts off "${text}" in the list "${s.id}": ${needs}px of text in ${room}px`] : [];
   });
+}
+
+// Runs in the browser, on a phone: names that a thumb misses. A press 14px above or below the middle of a name lands on that
+// name, or on another one that is as near. One beside it belongs to the table row, and other buttons keep their own presses.
+// scroller: what scrolls the names in view
+function missed(box, scroller) {
+  const bad = [], names = '.name-link, button.link', left = new Set([...box.querySelectorAll('button, a, select, input')].filter(el => el.checkVisibility()));
+  const page = scroller === document.scrollingElement, high = scroller.clientHeight, was = scroller.scrollTop;
+  const middle = r => (r.top + r.bottom) / 2, away = (el, y) => Math.max(0, Math.abs(y - middle(el.getBoundingClientRect())) - el.offsetHeight / 2);
+  for (let y = 0; left.size && y < scroller.scrollHeight; y += high / 2) {
+    scroller.scrollTop = y;
+    const from = page ? 0 : scroller.getBoundingClientRect().top, first = !scroller.scrollTop, last = scroller.scrollTop + high >= scroller.scrollHeight - 2;
+    for (const el of left) {
+      const r = el.getBoundingClientRect(), mid = middle(r), x = (r.left + r.right) / 2;
+      // Only what is clear of the bar at the bottom of the screen
+      if (scroller.contains(el) && (mid < from + (first ? 15 : high * 0.2) || mid > from + high * (last ? 1 : 0.8))) continue;
+      left.delete(el);
+      if (!el.matches(names)) { // the room a name takes doesn't come off another button
+        for (const y of [r.top + 3, mid]) {
+          const over = (document.elementFromPoint(x, y) || box).closest(names);
+          if (over && !el.contains(over)) bad.push(`has a name whose touch area lies on another button: "${over.innerText.trim().slice(0, 30)}" on "${(el.innerText || el.getAttribute('aria-label') || el.id).trim().replace(/\s+/g, ' ').slice(0, 30)}"`);
+        }
+        continue;
+      }
+      const text = `"${el.innerText.trim().slice(0, 40)}"`, at = (x, y) => (document.elementFromPoint(x, y) || box).closest('button, a, summary, tr, p, div');
+      for (const by of [0, -14, 14]) {
+        const hit = at(x, mid + by);
+        if (hit === el || (by && hit.matches('button, a') && away(hit, mid + by) <= away(el, mid + by) + 1.5)) continue; // 1.5: boxes are rounded to whole pixels
+        bad.push(`has a name that a press ${by ? `${Math.abs(by)}px ${by < 0 ? 'above' : 'below'} its middle` : 'on it'} misses: ${text}, it lands on <${hit.tagName.toLowerCase()}> "${hit.innerText.trim().slice(0, 20)}"`);
+      }
+      const cell = el.closest('tr.opens > td'), sign = el.querySelector('.you > .icon'); // the sign after your own name is part of the name
+      const right = Math.max(r.right, sign ? sign.getBoundingClientRect().right : 0);
+      if (cell && cell.getBoundingClientRect().right > right + 6 && at(right + 4, mid) === el) bad.push(`has a name that takes a press beside it from its row: ${text}`);
+    }
+  }
+  left.forEach(el => { if (el.matches(names)) bad.push(`has a name that never came on screen: "${el.innerText.trim().slice(0, 40)}"`); });
+  scroller.scrollTop = was;
+  return bad;
 }
 
 // Runs in the browser: what's wrong with the page that is open now
@@ -162,6 +204,7 @@ async function openEverything(tab) {
       if (text.trim().length < 20) bad.push(`${what} opens nothing`);
       else if (broken(text)) bad.push(`${what} opens details with "${broken(text)}"`);
       cramped(panel).forEach(problem => bad.push(`${what} opens details that ${problem.replace(/^has/, 'have').replace(/^breaks/, 'break')}`));
+      if (innerWidth < 640) missed(panel, document.getElementById('panel-body')).forEach(problem => bad.push(`${what} opens details that ${problem.replace(/^has/, 'have')}`));
       closePanel();
     }
   }
@@ -208,14 +251,19 @@ async function tryPieces() {
 const browser = await chromium.launch();
 try {
   let count = 0;
-  await Promise.all(VIEWS.map(async ({ width, who }) => {
+  await Promise.all(VIEWS.map(async ({ width, large, who }) => {
     const phone = width < 640, context = await browser.newContext({ viewport: { width, height: 900 }, isMobile: phone, hasTouch: phone, serviceWorkers: 'block' });
-    const page = await context.newPage(), problem = text => failures.push(`${width}px${who ? `, the ${who} name picked` : ''}: ${text}`);
+    const page = await context.newPage(), problem = text => failures.push(`${width}px${large ? ' with large text' : ''}${who ? `, the ${who} name picked` : ''}: ${text}`);
     page.on('pageerror', e => problem(`page error: ${e.message}`));
     await page.route(/^https?:\/\/(?!localhost)/, r => r.abort()); // no live APIs or workers
+    if (large) await page.addInitScript(() => new MutationObserver((_, seen) => { // before the page draws: as soon as there is an <html>
+      if (!document.documentElement) return;
+      document.documentElement.classList.add('text-large');
+      seen.disconnect();
+    }).observe(document, { childList: true }));
     await page.goto(`http://localhost:${server.address().port}/`);
     await page.waitForFunction(() => !document.getElementById('app-container').classList.contains('hidden'), null, { timeout: 60000 });
-    await page.evaluate(`window.cramped = ${cramped}; window.cutLists = ${cutLists}`);
+    await page.evaluate(`window.cramped = ${cramped}; window.cutLists = ${cutLists}; window.missed = ${missed}`);
     await page.evaluate(() => document.fonts.ready); // text is measured in the site's own font
     if (who) {
       await page.evaluate(who => {
@@ -232,6 +280,7 @@ try {
       await page.waitForTimeout(300); // sections that fill in a moment later
       const found = await page.evaluate(inspect, tab);
       found.push(...await page.evaluate(openEverything, tab));
+      if (phone) found.push(...await page.evaluate(t => missed(document.getElementById(`tab-${t}`), document.scrollingElement), tab));
       new Set(found.concat(await page.evaluate(inspect, tab))).forEach(text => problem(`${tab} ${text}`));
     }
     if (!only.length || only.includes('ui')) (await page.evaluate(tryPieces)).forEach(problem);
@@ -240,7 +289,7 @@ try {
     }
     await context.close();
   }));
-  if (!failures.length) console.log(`layout check passed (${count} pages at ${WIDTHS.join(', ')} px)`);
+  if (!failures.length) console.log(`layout check passed (${count} pages at ${WIDTHS.join(', ')} px, and with large text at ${LARGE.join(', ')} px)`);
 } finally {
   await browser.close();
   server.close();

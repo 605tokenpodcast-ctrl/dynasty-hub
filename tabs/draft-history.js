@@ -230,9 +230,9 @@ function draftBoardHtml(d, n) {
                 <p class="section-sub">${leagueLink(d.league, { cls: 'link' })}, ${plural(rounds.length, 'round')}, ${plural(d.picks.length, 'pick')}. ${escHtml(text)}</p>
             </div>
             ${graded.length ? `<div class="grid grid-cols-2 gap-2 sm:gap-4">${draftBestWorst(graded, p => `${draftPickLabel(p)} by ${escHtml(p.owner)}`)}</div>` : ''}
-            <div class="grid grid-cols-1 items-start gap-4 ${managers.length ? 'lg:grid-cols-[minmax(0,1fr)_19rem]' : ''}">
+            <div class="grid grid-cols-1 items-start gap-4 ${managers.length ? 'lg:grid-cols-[minmax(0,1fr)_19rem] stacked:grid-cols-1' : ''}">
                 ${managers.length ? `
-                <div class="card overflow-hidden lg:order-last">
+                <div class="card overflow-hidden lg:order-last stacked:order-none">
                     <h3 class="card-title border-b border-line px-4 py-3">Grades by manager</h3>
                     ${dataTable({
                         id: `draft-managers-${n}`, rows: managers, rank: true, first: window.innerWidth < 1024 ? 3 : 0, noun: 'managers', detail: managerPicksHtml, cols: [

@@ -89,7 +89,7 @@ function renderAwardsCenter() {
     renderOverallCoach(season);
     renderAwardHistory();
     document.getElementById('career-awards-grid').innerHTML = moreList('career-awards', careerAwardCards(league), html => html, {
-        first: window.innerWidth < 768 ? 4 : 20, noun: 'career awards', cls: 'grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4 xl:grid-cols-3'
+        first: window.innerWidth < 768 ? 4 : 20, noun: 'career awards', cls: 'grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4 xl:grid-cols-3 stacked:sm:grid-cols-2'
     });
     if (currentActiveTab === 'awardcenter') updateUrlParams();
 }

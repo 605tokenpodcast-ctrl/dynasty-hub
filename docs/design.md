@@ -84,8 +84,8 @@ they are given; anything called `html`, `body`, `value`, `note` or `label` is ma
 ### Tables
 
 `dataTable` (its options are explained in `ui.js`) fits every screen by itself: give each less important column
-`from: 'sm' | 'md' | 'lg'`, and below that width it moves into the row, which opens on tap. Aim for three or four columns on
-a phone. `detail` adds more to an opened row: that is the place for a breakdown. Put `value` on every column worth sorting,
+`from: 'xs' | 'sm' | 'md' | 'lg'`, and below that width it moves into the row, which opens on tap. Aim for three or four
+columns on a phone. `xs` (360px) is for a last number that fits on most phones and not on the narrowest. `detail` adds more to an opened row: that is the place for a breakdown. Put `value` on every column worth sorting,
 and `first` on anything longer than about 12 rows. Put the table in a `.card overflow-hidden` without padding.
 
 `from` goes by the width of the screen, not of the box. A laptop has the menu on the left, so two boxes next to each other
@@ -112,11 +112,27 @@ Never hide what a page is for behind a tap, and never put something in a `title`
 
 ## Phones first
 
-- Design for 390px wide, check 360px, then use the extra room and check 1280px (a laptop). Nothing scrolls sideways except a `.seg` or `.pill-row`.
+- Design for 390px wide, check 360px and 320px, then use the extra room and check 1280px (a laptop). Nothing scrolls sideways except a `.seg` or `.pill-row`.
 - Things to tap are at least 36px high, 44px for main controls (`.btn` and `.control` already are). Text fields use at least 16px text, or iPhones zoom in.
+- A name (`.name-link`, `button.link`) has 36px of height for a finger by itself, 14px up from its middle and 22px down, without taking more room on the page. So put names at least 28px apart. Another button right below a name keeps its own room.
 - No boxes that scroll inside the page: use `moreList`, `first` or an `expander`.
 - A list shows its choice in full. Two fields share a row of a `.toolbar` from 380px on; below that each gets a row of its own. Something wide in a toolbar that isn't a field takes `field-wide`, not `col-span-2`.
 - "Pick" or "open", not "click", "tap" or "hover".
+
+### Narrow phones and large text
+
+The class `text-large` on `<html>` makes everything 15% bigger: all sizes are in rem, so the space around the text grows
+too, and a screen then has room for as much as one that is 15% narrower. These variants know that, a plain `max-[379px]:`
+doesn't:
+
+| Variant | From or up to | Large text | For |
+| --- | --- | --- | --- |
+| `xs:` | from 360px | from 414px | what fits on most phones, and not on the narrowest |
+| `tight:` | under 360px | under 414px | the opposite: the narrowest phones |
+| `narrow:` | under 380px | under 440px | a phone with no room for two lists side by side |
+| `stacked:` | never | under 1472px | boxes side by side on a laptop (`lg:`, `xl:`) that large text makes too narrow |
+
+`tests/layout.mjs` opens every page from 320px up, and once more with large text.
 
 ## Writing
 
@@ -150,4 +166,4 @@ Never hide what a page is for behind a tap, and never put something in a `title`
 - A changed script or style: a new `?v=` in `index.html`.
 
 Then `npm run build:css`, `npm run test:layout` (or `node tests/layout.mjs <page>`), `npm run test:keyboard`,
-`npm run test:yours` and `npm run test:page`, and look at it at 390, 820 and 1440px.
+`npm run test:yours` and `npm run test:page`, and look at it at 360, 390, 820 and 1440px.

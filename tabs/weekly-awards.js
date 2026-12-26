@@ -126,7 +126,7 @@ function benchHtml(benched, managers, league) {
                     ${dataTable({
                         id: 'bench-managers', rank: true, rows: managers, first: 8, noun: 'managers', sorted: 2, cols: [
                             { label: 'Manager', html: m => managerLink(m.owner) },
-                            { label: 'Average', full: 'Average per team and week', num: true, value: m => m.average, html: m => m.average.toFixed(1) },
+                            { label: 'Average', full: 'Average per team and week', num: true, from: 'xs', value: m => m.average, html: m => m.average.toFixed(1) },
                             { label: 'Total', num: true, value: m => m.total, html: m => `<span class="font-semibold">${oneDecimal(m.total)}</span>` }
                         ],
                         detail: m => `

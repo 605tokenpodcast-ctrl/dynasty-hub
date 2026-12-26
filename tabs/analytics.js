@@ -101,7 +101,7 @@ const inLeague = (league, team) => league === 'ALL' ? ` in ${escHtml(team.league
 // A team's name: opens its season, or its manager when the numbers add up several seasons
 const toolTeam = (team, season) => season === 'ALL' ? managerLink(team.owner) : teamLink(team.league, season, team.owner);
 // In a table a long name gives way to the numbers next to it. Without the grid, it would make the table wider than a phone
-const nameCell = (link, note) => `<span class="grid grid-cols-1 justify-items-start [&>button]:overflow-hidden [&>button]:text-ellipsis [&>button]:pb-0.5">${link}${note ? `<span class="note">${note}</span>` : ''}</span>`;
+const nameCell = (link, note) => `<span class="grid grid-cols-1 justify-items-start [&>button]:overflow-x-clip [&>button]:text-ellipsis [&>button]:pb-0.5 [@media(pointer:coarse)]:[&>button]:-mb-1">${link}${note ? `<span class="note">${note}</span>` : ''}</span>`;
 
 const strongHtml = html => `<strong class="font-semibold text-white">${html}</strong>`;
 const pointsText = v => Number(v.toFixed(1)).toLocaleString(undefined, { minimumFractionDigits: 1 }); // rounds like toFixed does on the other pages

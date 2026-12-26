@@ -4,7 +4,7 @@
 // declares functions/state; calls into app.js functions happen at runtime, after every script has loaded.
 
 const REVIEW_PARTS = [['playoffs', 'Playoffs'], ['standings', 'Standings'], ['awards', 'Awards'], ['weeks', 'Weeks'], ['trades', 'Trades'], ['gazette', 'Gazette']];
-const REVIEW_TABLE = 'card overflow-hidden max-[389px]:[&_:is(td,th):not(:first-child,:last-child)]:px-1'; // long names fit a 360px phone
+const REVIEW_TABLE = 'card overflow-hidden max-[389px]:[&_:is(td,th):not(:first-child,:last-child)]:px-1 stacked:max-md:[&_:is(td,th):not(:first-child,:last-child)]:px-1'; // long names fit a 360px phone
 const REVIEW_ROUNDS = { Championship: 'Final', Semifinal: 'Semifinals', Quarterfinal: 'Quarterfinals' };
 
 function onReviewLeagueChange() {
@@ -41,7 +41,7 @@ function renderSeasonReview() {
         <div class="space-y-4">${reviewStoryHtml(st)}<nav id="review-parts" aria-label="On this page" class="pill-row hide-on-broadcast"></nav></div>
         ${played ? `
         ${reviewPlayoffsHtml(st)}
-        <div class="grid grid-cols-1 gap-x-6 gap-y-10 xl:grid-cols-5">${reviewStandingsHtml(st)}${reviewAwardsHtml(st)}</div>` : ''}
+        <div class="grid grid-cols-1 gap-x-6 gap-y-10 xl:grid-cols-5 stacked:grid-cols-1">${reviewStandingsHtml(st)}${reviewAwardsHtml(st)}</div>` : ''}
         <div class="grid grid-cols-1 gap-x-6 gap-y-10 ${played && trades ? 'lg:grid-cols-2' : ''}">${played ? reviewWeeksHtml(st) : ''}${trades}</div>
         <section id="review-gazette" class="scroll-mt-4 space-y-4" hidden></section>`;
     renderReviewParts();
@@ -158,7 +158,7 @@ function reviewStandingsHtml(st) {
         isHistoryOnly(league) && 'In RSO leagues, the last playoff spot goes to the most points, not to the next-best record.'
     ].filter(Boolean);
     return `
-        <section id="review-standings" class="scroll-mt-4 space-y-4 xl:col-span-3">
+        <section id="review-standings" class="scroll-mt-4 space-y-4 xl:col-span-3 stacked:col-span-1">
             <div>
                 <h2 class="section-title">${over ? 'Regular-season standings' : `Standings after Week ${reviewLastWeek(st)}`}</h2>
                 <p class="section-sub">Pick a team to see its season week by week.</p>
@@ -167,7 +167,7 @@ function reviewStandingsHtml(st) {
                 id: 'review-standings', rank: true, rows: st.ranked, cols: [
                     { label: 'Team', html: t => `${teamLink(league, season, t.owner)}${over ? `<span class="note block sm:hidden">${teamFinish(st, t.owner).text}</span>` : ''}` },
                     { label: 'Record', num: true, value: winShare, html: recordHtml },
-                    { label: 'Points', num: true, value: t => t.pf, html: t => points(t.pf) },
+                    { label: 'Points', num: true, from: 'xs', value: t => t.pf, html: t => points(t.pf) },
                     { label: 'Against', full: 'Points against', num: true, from: 'md', value: t => t.pa, html: t => points(t.pa) },
                     ...(over ? [{ label: 'Finish', from: 'sm', fold: false, html: t => finishTag(st, t.owner) }] : [])
                 ]
@@ -196,7 +196,7 @@ function reviewAwardsHtml(st) {
     ].filter(a => a[3].length);
     const waiting = st.complete ? [] : decided.filter(a => !a[3].length).map(a => a[1]);
     return `
-        <section id="review-awards" class="scroll-mt-4 space-y-4 xl:col-span-2">
+        <section id="review-awards" class="scroll-mt-4 space-y-4 xl:col-span-2 stacked:col-span-1">
             <div>
                 <h2 class="section-title">Awards</h2>
                 <p class="section-sub">${st.complete ? '' : 'Who leads right now. '}Pick an award for the full list.</p>

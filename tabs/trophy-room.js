@@ -91,7 +91,7 @@ function renderLeagueChampions() {
         id: 'league-champions', rows, cols: [
             { label: 'League', html: r => leagueCell(r.league) },
             { label: 'Champion', html: ({ league, won: [st] }) => !st ? '<span class="note">None yet</span>' : `${managerLink(st.champ)}
-                <span class="note block">${seasonLink(league, st.season, { cls: NOTE_LINK })}${st.runner ? `, <span class="whitespace-nowrap">over ${escHtml(st.runner)}</span>` : ''}</span>` }
+                <span class="note block">${seasonLink(league, st.season, { cls: NOTE_LINK })}${st.runner ? `, <span class="whitespace-nowrap tight:whitespace-normal">over ${escHtml(st.runner)}</span>` : ''}</span>` }
         ],
         detail: r => !r.won.length ? `<p class="note">The first champion comes at the end of the ${r.season} season.</p>` : `
             <p class="eyebrow">Every champion, and who they beat in the final</p>

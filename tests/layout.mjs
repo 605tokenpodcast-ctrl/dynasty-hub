@@ -34,8 +34,14 @@ function cramped(box) {
   const bad = [], range = document.createRange(), walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
   const lines = () => new Set([...range.getClientRects()].filter(r => r.width > 1).map(r => Math.round(r.top / 4))).size;
   const paragraph = el => getComputedStyle(el).display === 'inline' ? paragraph(el.parentElement) : el;
+  // A table at its narrowest has 3px to spare, because text isn't equally wide in every browser
   box.querySelectorAll('[data-table]').forEach(t => {
-    if (t.checkVisibility() && t.scrollWidth > t.clientWidth + 1) bad.push(`has a table that is ${t.scrollWidth}px wide in a ${t.clientWidth}px box: ${t.dataset.table}`);
+    const table = t.querySelector('table');
+    if (!t.checkVisibility() || !table) return;
+    table.style.width = 'min-content';
+    const least = Math.ceil(table.getBoundingClientRect().width);
+    table.style.width = '';
+    if (least + 3 > t.clientWidth) bad.push(`has a table that needs ${least}px in a ${t.clientWidth}px box: ${t.dataset.table}`);
   });
   // The sign after your own name: next to it, and not on top of anything in the same row or paragraph
   box.querySelectorAll('.you').forEach(you => {

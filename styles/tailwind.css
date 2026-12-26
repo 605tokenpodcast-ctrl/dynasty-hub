@@ -218,7 +218,7 @@ summary::-webkit-details-marker { display: none; }
     .dt tr[data-row]:has(> td:not([class~='hidden']) .you) > td { @apply bg-raised/40; }
     .dt tr.detail > td { @apply bg-raised/40 px-4 pb-4 pt-1; }
     .dt tr:not(.detail) > * { @apply narrow:px-1.5 narrow:first:pl-2.5 narrow:last:pr-2.5 tight:px-1 tight:first:pl-2 tight:last:pr-2; }
-    .dt tr:not(.detail) > .chev:last-child { @apply tight:w-8 tight:pr-0; }
+    .dt tr:not(.detail) > .chev:last-child { @apply narrow:w-9 narrow:pr-1 tight:w-8 tight:pr-0; }
     .seg > button { @apply narrow:px-1.5; }
 
     /* --- The menu --- */

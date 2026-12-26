@@ -651,7 +651,7 @@ async function writeGazette(env, league, season, { week, facts, scoreboard, play
   // One retry at most, and through counted() so the request budget stays honest
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 1, fetch: counted });
   const response = await client.beta.messages.create({
-    model: 'claude-sonnet-5-6',
+    model: 'claude-opus-5-6',
     max_tokens: 4000,
     output_config: { effort: 'low' },
     betas: ['server-side-fallback-2026-07-01'],

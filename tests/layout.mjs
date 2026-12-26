@@ -19,7 +19,7 @@ const WIDTHS = [320, 360, 390, 820, 1280, 1440], LARGE = [320, 360, 390, 820, 10
 // Your own name is marked. who: also where that is tightest, with the longest name picked, and once with the shortest
 const VIEWS = [
   ...WIDTHS.map(width => ({ width, who: width === 320 ? 'longest' : '' })), { width: 360, who: 'longest' }, { width: 360, who: 'shortest' },
-  ...LARGE.map(width => ({ width, large: true, who: width === 360 ? 'longest' : '' }))
+  ...LARGE.map(width => ({ width, large: true, who: width < 390 ? 'longest' : '' }))
 ];
 // What opens in the details panel, one of each kind: the ones with the longest names
 const PANELS = {
@@ -135,8 +135,9 @@ function covered(box) {
   const bad = [], items = [], range = document.createRange(), walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), shown = el => el.checkVisibility();
   const say = text => text.trim().replace(/\s+/g, ' ').slice(0, 30);
   // The buttons that stay in view (.section-bar) lie on what scrolls below them. What an edge hides isn't in the way of anything
+  // The sign after your own name has 3px to spare, because text isn't equally wide in every browser
   const add = (el, text, r, high) => {
-    const area = { el, text, left: r.left + 1, right: r.right - 1, top: r.top + r.height * high, bottom: r.bottom - r.height * high };
+    const area = { el, text, left: r.left + 1, right: r.right + (el.matches('.you > *') ? 3 : -1), top: r.top + r.height * high, bottom: r.bottom - r.height * high };
     for (let p = el; p && p !== box; p = p.parentElement) if (getComputedStyle(p).overflowX !== 'visible') { const edge = p.getBoundingClientRect(); area.left = Math.max(area.left, edge.left); area.right = Math.min(area.right, edge.right); }
     if (area.right > area.left) items.push(area);
   };
@@ -336,6 +337,8 @@ try {
     count = tabs.length;
     for (const tab of tabs) {
       await page.evaluate(t => switchTab(t), tab);
+      // Player Journey shows nobody by itself: a player who is on your team now, or else the first one
+      if (tab === 'journey') await page.evaluate(() => { const all = Object.values(buildJourneyIndex()); goToPlayer((all.find(e => e.rostered.some(r => r.owner === myName()) && e.events.length > 4) || all[0]).name); });
       await page.waitForTimeout(300); // sections that fill in a moment later
       const found = await page.evaluate(inspect, tab);
       found.push(...await page.evaluate(openEverything, tab));

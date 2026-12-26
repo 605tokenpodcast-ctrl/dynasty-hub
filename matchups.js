@@ -567,7 +567,7 @@ function matchupRowHtml(m, s, other) {
             <p class="name-line relative z-10 break-words leading-snug">${managerLink(s.owner, { cls: `name-link ${final && behind ? 'text-slate-400' : ''}` })}</p>
             <p data-live class="note">${line}</p>
         </div>
-        <span data-live class="text-right tabular-nums ${started && !behind ? 'text-white' : 'text-slate-400'} ${started ? 'font-display text-2xl font-bold leading-none' : ''}">${started ? s.score.toFixed(2) : '–'}</span>
+        <span data-live class="text-right tabular-nums ${started && !behind ? 'text-white' : 'text-slate-400'} ${started ? 'font-display text-2xl font-bold leading-none stacked:tight:text-xl' : ''}">${started ? s.score.toFixed(2) : '–'}</span>
         <span data-live class="text-right text-sm">${last}</span>`;
 }
 

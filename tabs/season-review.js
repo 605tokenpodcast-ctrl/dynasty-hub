@@ -84,7 +84,7 @@ function reviewChampionHtml(st, champ) {
         <section class="card grid grid-cols-1 lg:grid-cols-2">
             <div class="p-5 sm:p-6">
                 <p class="text-sm font-semibold text-amber-300">🏆 ${season} champion</p>
-                <h2 class="mt-1 font-display text-4xl font-bold leading-tight text-white [overflow-wrap:anywhere] sm:text-5xl">${teamLink(league, season, champ, { cls: 'text-left hover:text-accent' })}</h2>
+                <h2 class="mt-1 font-display text-4xl font-bold leading-tight text-white [overflow-wrap:anywhere] stacked:tight:text-3xl sm:text-5xl">${teamLink(league, season, champ, { cls: 'text-left hover:text-accent' })}</h2>
                 <p class="mt-2 leading-relaxed text-slate-300">${story}</p>
             </div>
             <ul class="divided border-t border-line px-5 empty:hidden sm:px-6 lg:self-center lg:border-t-0">${others.map(([mark, label, o]) => `

@@ -95,7 +95,7 @@ function appNote(html, action = '', run = null, dismissed = null) {
         box = document.createElement('div');
         box.id = 'app-note';
         box.setAttribute('role', 'status');
-        box.className = 'hide-on-broadcast fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 space-y-3 rounded-xl border border-line bg-raised p-4 text-sm leading-relaxed text-slate-200 shadow-2xl sm:inset-x-auto sm:bottom-4 sm:left-4 sm:max-w-sm';
+        box.className = 'hide-on-broadcast fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 space-y-3 rounded-xl border border-line bg-raised p-4 text-sm leading-relaxed text-slate-200 shadow-2xl sm:inset-x-auto sm:bottom-4 sm:left-4 sm:max-w-sm xl:left-[16rem]';
         document.body.appendChild(box);
     }
     box.innerHTML = `<p>${html}</p><div class="flex gap-2">${action ? `<button type="button" class="btn btn-primary btn-sm">${action}</button>` : ''}<button type="button" class="btn btn-quiet btn-sm">${action ? 'Not now' : 'OK'}</button></div>`;

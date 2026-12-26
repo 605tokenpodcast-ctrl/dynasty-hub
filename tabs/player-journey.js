@@ -175,7 +175,7 @@ function journeyStayHtml(s) {
     const how = s.how ? journeyHow(s.how) : first ? `On the team by Week ${first.week}, ${first.season}` : '';
     const games = all.starts ? `${plural(all.starts, 'start')}, ${journeyPoints(all.pts)} points` : all.bench ? `${plural(all.bench, 'week')} on the bench` : '';
     const head = `
-        <span class="flex items-baseline justify-between gap-3"><span class="name-line min-w-0 break-words">${managerLink(s.owner)}</span><span class="note whitespace-nowrap tabular-nums">${journeyYears(s)}</span></span>
+        <span class="flex flex-wrap items-baseline justify-between gap-x-4"><span class="name-line min-w-0 break-words">${managerLink(s.owner)}</span><span class="note whitespace-nowrap tabular-nums">${journeyYears(s)}</span></span>
         ${games ? `<span class="block text-sm text-slate-200">${games}</span>` : ''}
         ${how ? `<span class="note block">${how}</span>` : ''}${s.left ? `<span class="note block">Dropped ${escHtml(s.left.when)}</span>` : ''}`;
     if (!seasons.length) return `<div class="relative pb-4 pl-5 last:pb-0">${journeyDot(s.now)}${head}</div>`;

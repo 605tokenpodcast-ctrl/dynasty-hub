@@ -146,7 +146,7 @@ function homeNextGame(st, owner) {
 // --- Leagues at a glance ---
 // me: the picked name, or ''. Their leagues come first, and the others fold away below them
 function homeLeaguesHtml(seasons, me) {
-    const grid = (list, id = '') => `<div${id} class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">${list.map(homeLeagueHtml).join('')}</div>`;
+    const grid = (list, id = '') => `<div${id} class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 stacked:md:grid-cols-2">${list.map(homeLeagueHtml).join('')}</div>`;
     const mine = seasons.filter(st => !me || st.teams[me]), others = seasons.filter(st => !mine.includes(st));
     return grid(mine, ' id="dashboard-leagues-grid"') + (others.length ? `
         <details id="home-other-leagues" class="fold"><summary>Other leagues</summary><div class="mt-3">${grid(others)}</div></details>` : '');

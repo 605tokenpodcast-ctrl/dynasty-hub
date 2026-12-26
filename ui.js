@@ -157,6 +157,13 @@ function closeOnBack(close) {
     return () => watcher.destroy();
 }
 
+// --- Charts ---
+// They're drawn in pixels of normal text, and shown as much bigger as the text on the page is (large text in display.js, or
+// a setting of the browser). So the numbers in them grow like everything else
+const textScale = () => parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
+const chartSpace = (box, least = 280) => Math.max(least, Math.round(box.clientWidth / textScale())); // how wide a chart in box can be
+const chartSize = (W, H) => `width="${+(W * textScale()).toFixed(1)}" height="${+(H * textScale()).toFixed(1)}" viewBox="0 0 ${W} ${H}"`; // for its <svg>, with the classes "h-auto max-w-full"
+
 // --- Award and record cards ---
 // The leader, the next two and a link to the whole list, which opens in the details panel. On a phone it's a compact row
 // with the leader only (.rank-card in styles/tailwind.css lays out both).

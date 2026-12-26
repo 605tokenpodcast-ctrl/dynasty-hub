@@ -14,8 +14,10 @@
     <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/barlow-semi-condensed-600.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/barlow-semi-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
+    <!-- The look that was picked on this device (display.js), before anything is drawn -->
+    <script>try { [['dh-theme', 'light', 'light'], ['dh-text', 'large', 'text-large']].forEach(([key, picked, cls]) => { if (localStorage.getItem(key) === picked) document.documentElement.classList.add(cls); }); if (document.documentElement.classList.contains('light')) document.querySelector('meta[name="theme-color"]').content = '#f2f5fa'; } catch (e) {}</script>
     <!-- Built from styles/tailwind.css by `npm run build:css` (the build-css workflow keeps it current) -->
-    <link rel="stylesheet" href="styles.css?v=20261226f">
+    <link rel="stylesheet" href="styles.css?v=20261226g">
     <!-- Markdown for the Gazette and chat replies; async so they never hold up the page (chatFormat has a fallback) -->
     <script async src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
     <script async src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
@@ -66,7 +68,7 @@
         <symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
     </svg>
 
-    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-lg focus:bg-accent-strong focus:px-4 focus:py-2 focus:font-semibold focus:text-white">Skip to the page</a>
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-lg focus:bg-accent-strong focus:px-4 focus:py-2 focus:font-semibold focus:text-on-accent">Skip to the page</a>
 
     <!-- Only visible in Broadcast Mode -->
     <button type="button" id="exit-broadcast-btn" onclick="toggleBroadcastMode()" class="btn fixed bottom-4 right-4 z-50 hidden shadow-2xl"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>Exit broadcast mode</button>
@@ -82,26 +84,35 @@
             </a>
             <button type="button" onclick="toggleNavMenu(false)" aria-label="Close the menu" class="btn btn-quiet btn-icon xl:hidden"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
         </div>
-        <div class="nav-list flex-1 overflow-y-auto overscroll-contain px-3 pb-4">
-            <a id="nav-home" href="?tab=home" data-go="home" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-home"></use></svg>Home</a>
-            <p class="nav-heading">This season</p>
-            <a id="nav-matchups" href="?tab=matchups" data-go="matchups" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-football"></use></svg>Matchups</a>
-            <a id="nav-power" href="?tab=power" data-go="power" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-trending"></use></svg>Power Rankings</a>
-            <a id="nav-playoffs" href="?tab=playoffs" data-go="playoffs" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-dices"></use></svg>Playoff Odds</a>
-            <a id="nav-weeklyawards" href="?tab=weeklyawards" data-go="weeklyawards" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-award"></use></svg>Awards</a>
-            <a id="nav-analytics" href="?tab=analytics" data-go="analytics" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg>Analytics</a>
-            <p class="nav-heading">Managers and players</p>
-            <a id="nav-owners" href="?tab=owners" data-go="owners" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg>Managers</a>
-            <a id="nav-h2h" href="?tab=h2h" data-go="h2h" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-swords"></use></svg>Head-to-Head</a>
-            <a id="nav-wrapped" href="?tab=wrapped" data-go="wrapped" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-gift"></use></svg>Season Wrapped</a>
-            <a id="nav-journey" href="?tab=journey" data-go="journey" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-shirt"></use></svg>Players</a>
-            <p class="nav-heading">Trades and drafts</p>
-            <a id="nav-trades" href="?tab=trades" data-go="trades" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-swap"></use></svg>Trades</a>
-            <a id="nav-picks" href="?tab=picks" data-go="picks" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-clipboard"></use></svg>Drafts</a>
-            <p class="nav-heading">History</p>
-            <a id="nav-dashboard" href="?tab=dashboard" data-go="dashboard" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-trophy"></use></svg>Trophy Room</a>
-            <a id="nav-records" href="?tab=records" data-go="records" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-crown"></use></svg>Hall of Records</a>
-            <a id="nav-review" href="?tab=review" data-go="review" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-news"></use></svg>Season Review</a>
+        <div class="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+            <div class="nav-list shrink-0 px-3 pb-4 pt-1">
+                <a id="nav-home" href="?tab=home" data-go="home" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-home"></use></svg>Home</a>
+                <p class="nav-heading">This season</p>
+                <a id="nav-matchups" href="?tab=matchups" data-go="matchups" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-football"></use></svg>Matchups</a>
+                <a id="nav-power" href="?tab=power" data-go="power" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-trending"></use></svg>Power Rankings</a>
+                <a id="nav-playoffs" href="?tab=playoffs" data-go="playoffs" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-dices"></use></svg>Playoff Odds</a>
+                <a id="nav-weeklyawards" href="?tab=weeklyawards" data-go="weeklyawards" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-award"></use></svg>Awards</a>
+                <a id="nav-analytics" href="?tab=analytics" data-go="analytics" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg>Analytics</a>
+                <p class="nav-heading">Managers and players</p>
+                <a id="nav-owners" href="?tab=owners" data-go="owners" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg>Managers</a>
+                <a id="nav-h2h" href="?tab=h2h" data-go="h2h" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-swords"></use></svg>Head-to-Head</a>
+                <a id="nav-wrapped" href="?tab=wrapped" data-go="wrapped" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-gift"></use></svg>Season Wrapped</a>
+                <a id="nav-journey" href="?tab=journey" data-go="journey" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-shirt"></use></svg>Players</a>
+                <p class="nav-heading">Trades and drafts</p>
+                <a id="nav-trades" href="?tab=trades" data-go="trades" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-swap"></use></svg>Trades</a>
+                <a id="nav-picks" href="?tab=picks" data-go="picks" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-clipboard"></use></svg>Drafts</a>
+                <p class="nav-heading">History</p>
+                <a id="nav-dashboard" href="?tab=dashboard" data-go="dashboard" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-trophy"></use></svg>Trophy Room</a>
+                <a id="nav-records" href="?tab=records" data-go="records" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-crown"></use></svg>Hall of Records</a>
+                <a id="nav-review" href="?tab=review" data-go="review" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-news"></use></svg>Season Review</a>
+            </div>
+            <!-- How the site looks on this device (display.js) -->
+            <div class="nav-look">
+                <span id="theme-label">Theme</span>
+                <div id="theme-choice" role="group" aria-labelledby="theme-label" class="seg"><button type="button" data-value="dark" onclick="setTheme('dark')">Dark</button><button type="button" data-value="light" onclick="setTheme('light')">Light</button></div>
+                <span id="text-label">Text size</span>
+                <div id="text-choice" role="group" aria-labelledby="text-label" class="seg"><button type="button" data-value="normal" onclick="setTextSize('normal')">Normal</button><button type="button" data-value="large" onclick="setTextSize('large')">Large</button></div>
+            </div>
         </div>
     </nav>
 
@@ -114,17 +125,17 @@
                     <img src="icons/icon.svg" alt="" width="28" height="28" class="rounded-md">
                     <span class="truncate font-display text-lg font-bold text-white">Dynasty Hub</span>
                 </a>
-                <button type="button" id="search-btn" onclick="openSearch()" title="Search (or press /)" class="hidden h-10 w-52 items-center gap-2 rounded-lg border border-line bg-well px-3 text-left text-sm text-slate-400 transition-colors hover:border-slate-500 sm:flex lg:w-72 xl:mr-auto xl:w-96">
+                <button type="button" id="search-btn" onclick="openSearch()" title="Search (or press /)" class="hidden h-10 w-52 min-w-0 items-center gap-2 rounded-lg border border-line bg-well px-3 text-left text-sm text-slate-400 transition-colors hover:border-slate-500 sm:flex lg:w-72 xl:mr-auto xl:w-96">
                     <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg><span class="flex-1 truncate">Search managers, players, leagues</span><kbd class="hidden rounded border border-line px-1.5 font-sans text-xs lg:inline">/</kbd>
                 </button>
-                <button type="button" onclick="toggleChat()" title="Trash Talk Bot" class="btn btn-quiet hidden px-2.5 sm:inline-flex"><svg class="icon" aria-hidden="true"><use href="#i-chat"></use></svg><span class="sr-only lg:not-sr-only">Trash Talk Bot</span></button>
-                <button type="button" onclick="openShowNotes()" id="show-notes-btn" title="Podcast show notes" class="btn btn-quiet px-2.5"><svg class="icon" aria-hidden="true"><use href="#i-mic"></use></svg><span class="sm:sr-only lg:not-sr-only">Show notes</span></button>
-                <button type="button" onclick="copyDeepLink()" id="copy-link-btn" title="Copy a link to this page" class="btn btn-quiet px-2.5"><svg class="icon" aria-hidden="true"><use href="#i-link"></use></svg><span class="sr-only lg:not-sr-only">Copy link</span></button>
+                <button type="button" onclick="toggleChat()" title="Trash Talk Bot" class="btn btn-quiet hidden px-2.5 sm:inline-flex"><svg class="icon" aria-hidden="true"><use href="#i-chat"></use></svg><span class="sr-only lg:not-sr-only lg:whitespace-nowrap">Trash Talk Bot</span></button>
+                <button type="button" onclick="openShowNotes()" id="show-notes-btn" title="Podcast show notes" class="btn btn-quiet px-2.5"><svg class="icon" aria-hidden="true"><use href="#i-mic"></use></svg><span class="sm:sr-only lg:not-sr-only lg:whitespace-nowrap"><span class="tight:hidden">Show notes</span><span class="hidden tight:inline">Notes</span></span></button>
+                <button type="button" onclick="copyDeepLink()" id="copy-link-btn" title="Copy a link to this page" class="btn btn-quiet px-2.5"><svg class="icon" aria-hidden="true"><use href="#i-link"></use></svg><span class="sr-only lg:not-sr-only lg:whitespace-nowrap">Copy link</span></button>
                 <button type="button" onclick="shareDeepLink()" id="share-link-btn" title="Share this page" aria-label="Share this page" class="share btn btn-quiet px-2.5" hidden><svg class="icon" aria-hidden="true"><use href="#i-share"></use></svg></button>
-                <button type="button" id="broadcast-btn" onclick="toggleBroadcastMode()" title="Broadcast mode: only the page, for StreamYard" class="btn btn-quiet hidden px-2.5 sm:inline-flex"><svg class="icon" aria-hidden="true"><use href="#i-broadcast"></use></svg><span class="sr-only 2xl:not-sr-only">Broadcast mode</span></button>
+                <button type="button" id="broadcast-btn" onclick="toggleBroadcastMode()" title="Broadcast mode: only the page, for StreamYard" class="btn btn-quiet hidden px-2.5 sm:inline-flex"><svg class="icon" aria-hidden="true"><use href="#i-broadcast"></use></svg><span class="sr-only 2xl:not-sr-only 2xl:whitespace-nowrap">Broadcast mode</span></button>
             </div>
         </header>
-        <p id="offline-note" role="status" class="bg-amber-300 px-4 py-2 text-center text-sm font-medium text-slate-900" hidden></p>
+        <p id="offline-note" role="status" class="bg-[#fcd34d] px-4 py-2 text-center text-sm font-medium text-slate-900" hidden></p>
 
         <main id="main" class="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
 
@@ -401,7 +412,7 @@
                         </div>
                         <form onsubmit="openJourneyMatch(); return false" role="search" class="relative max-w-xl">
                             <label for="journey-search" class="sr-only">Player</label>
-                            <svg class="icon pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true"><use href="#i-search"></use></svg>
+                            <svg class="icon pointer-events-none absolute z-10 left-3.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true"><use href="#i-search"></use></svg>
                             <input type="search" id="journey-search" placeholder="Type a player's name" oninput="renderPlayerJourney()" onfocus="this.select()" autocomplete="off" enterkeyhint="search" class="control h-12 pl-11 sm:h-12 sm:text-base">
                         </form>
                     </div>
@@ -760,6 +771,7 @@
                 </div>
                 <p class="flex flex-wrap gap-x-5 gap-y-1">
                     <a href="?tab=leagues" data-go="leagues" class="underline underline-offset-4 hover:text-white">Raw data sheets</a>
+                    <button type="button" onclick="showDisplayChoices()" class="underline underline-offset-4 hover:text-white">Theme and text size</button>
                     <span id="install-link"><button type="button" onclick="installApp()" class="underline underline-offset-4 hover:text-white">Install as an app</button></span>
                 </p>
             </div>
@@ -854,43 +866,44 @@
     <script src="league-rules.js?v=20261225c"></script>
     <script src="hub-data.js?v=20261226f"></script>
     <script src="awards.js?v=20261226d"></script>
-    <script src="matchups.js?v=20261226f"></script>
+    <script src="matchups.js?v=20261226g"></script>
     <script src="trade-grades.js?v=20261226f"></script>
-    <script src="ui.js?v=20261226f"></script>
+    <script src="ui.js?v=20261226g"></script>
     <script src="tabs/sacko-wall.js?v=20261225a"></script>
     <script src="tabs/title-belt.js?v=20261225c"></script>
     <script src="tabs/player-exposure.js?v=20261226c"></script>
-    <script src="tabs/trophy-room.js?v=20261226c"></script>
+    <script src="tabs/trophy-room.js?v=20261226g"></script>
     <script src="tabs/badge-legend.js?v=20261225a"></script>
     <script src="tabs/weekly-awards.js?v=20261226d"></script>
     <script src="tabs/luck-index.js?v=20261225a"></script>
     <script src="tabs/trade-synergy.js?v=20261225a"></script>
     <script src="tabs/draft-picks-matrix.js?v=20261226f"></script>
-    <script src="tabs/player-journey.js?v=20261226f"></script>
+    <script src="tabs/player-journey.js?v=20261226g"></script>
     <script src="tabs/records.js?v=20261226d"></script>
     <script src="tabs/bench-regret.js?v=20261226c"></script>
-    <script src="tabs/season-review.js?v=20261226f"></script>
+    <script src="tabs/season-review.js?v=20261226g"></script>
     <script src="tabs/awards-center.js?v=20261226f"></script>
     <script src="tabs/award-history.js?v=20261225a"></script>
-    <script src="tabs/season-wrapped.js?v=20261226d"></script>
+    <script src="tabs/season-wrapped.js?v=20261226g"></script>
     <script src="tabs/playoff-odds.js?v=20261226f"></script>
-    <script src="tabs/title-race.js?v=20261226f"></script>
-    <script src="tabs/analytics.js?v=20261226f"></script>
+    <script src="tabs/title-race.js?v=20261226g"></script>
+    <script src="tabs/analytics.js?v=20261226g"></script>
     <script src="tabs/manager-badges.js?v=20261225a"></script>
     <script src="tabs/trades.js?v=20261226f"></script>
-    <script src="tabs/draft-history.js?v=20261226f"></script>
-    <script src="tabs/h2h.js?v=20261226f"></script>
+    <script src="tabs/draft-history.js?v=20261226g"></script>
+    <script src="tabs/h2h.js?v=20261226g"></script>
     <script src="tabs/show-notes.js?v=20261226b"></script>
-    <script src="tabs/power-rankings.js?v=20261226c"></script>
-    <script src="tabs/draft-order.js?v=20261226f"></script>
+    <script src="tabs/power-rankings.js?v=20261226g"></script>
+    <script src="tabs/draft-order.js?v=20261226g"></script>
     <script src="tabs/league-sheets.js?v=20261225a"></script>
     <script src="tabs/managers.js?v=20261226c"></script>
-    <script src="tabs/home.js?v=20261226e"></script>
+    <script src="tabs/home.js?v=20261226g"></script>
     <script src="tabs/offseason.js?v=20261226f"></script>
-    <script src="tabs/details.js?v=20261226c"></script>
+    <script src="tabs/details.js?v=20261226g"></script>
     <script src="tabs/search.js?v=20261226f"></script>
-    <script src="pwa.js?v=20261226f"></script>
-    <script src="chat.js?v=20261226d"></script>
-    <script src="app.js?v=20261226f"></script>
+    <script src="pwa.js?v=20261226g"></script>
+    <script src="chat.js?v=20261226g"></script>
+    <script src="display.js?v=20261226g"></script>
+    <script src="app.js?v=20261226g"></script>
 </body>
 </html>

@@ -155,8 +155,8 @@ function openGame(league, season, week, owner) {
     sides.forEach(s => { s.lineup = (counted ? lineups : uncounted.lineups).find(l => at(l) && l.owner === s.owner); });
     const [a, b] = sides, series = seriesSummary(pairGames(a.owner, b.owner));
     const players = list => list.map(p => `
-        <li class="flex items-start gap-1.5 py-1.5 text-[0.8125rem]">
-            <span class="w-7 shrink-0 text-xs leading-5 text-slate-400">${escHtml(p.pos)}</span>
+        <li class="flex items-start gap-1.5 py-1.5 text-[0.8125rem] tight:gap-1">
+            <span class="w-7 shrink-0 tight:w-6 text-xs leading-5 text-slate-400">${escHtml(p.pos)}</span>
             <span class="min-w-0 flex-1 break-words">${playerLink(p.name, { cls: 'text-left text-slate-200 hover:text-accent' })}</span>
             <span class="tabular-nums text-slate-300">${p.pts.toFixed(1)}</span>
         </li>`).join('');
@@ -174,7 +174,7 @@ function openGame(league, season, week, owner) {
                     <p class="stat-value ${s.score < s.other ? 'text-slate-400' : ''}">${s.score.toFixed(2)}</p>
                     ${left(s) ? `<p class="stat-note">${left(s)}</p>` : ''}
                 </div>`).join('')}</div>
-            ${a.lineup || b.lineup ? panelSection('Lineups', `<div class="grid grid-cols-2 gap-4">${sides.map(s => `<div class="min-w-0"><p class="eyebrow break-words">${escHtml(s.owner)}</p>${column(s)}</div>`).join('')}</div>`, 'Pick a player to see every team they have been on.')
+            ${a.lineup || b.lineup ? panelSection('Lineups', `<div class="grid grid-cols-2 gap-4 tight:gap-2.5">${sides.map(s => `<div class="min-w-0"><p class="eyebrow break-words">${escHtml(s.owner)}</p>${column(s)}</div>`).join('')}</div>`, 'Pick a player to see every team they have been on.')
                 : `<p class="note">${isHistoryOnly(league) ? 'This league\'s history has scores and standings only, so there are no lineups to show.' : 'No lineups were saved for this game.'}</p>`}
             <p class="text-sm text-slate-300">${series.n > 1 ? `${detailHtml(seriesLead(a.owner, b.owner, series))} in ${series.n} games all time.` : counted ? 'The only time they have played.' : `${escHtml(rivalryHeadline(a.owner, b.owner, series))}.`}</p>
             ${panelLinks({ a: a.owner, b: b.owner }, [['Their full rivalry', 'goToRivalry(this.dataset.a, this.dataset.b)']])}`

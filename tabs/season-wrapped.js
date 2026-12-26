@@ -184,7 +184,7 @@ function wrappedHeroHtml(d, good) {
         <section class="card grid grid-cols-1 lg:grid-cols-2">
             <div class="p-5 sm:p-6 lg:self-center">
                 <p class="text-sm font-semibold text-accent">${wrappedTitle(d)}</p>
-                <h2 class="mt-1 font-display text-4xl font-bold leading-tight text-white [overflow-wrap:anywhere] sm:text-5xl xl:text-6xl">${managerLink(owner, { cls: 'text-left hover:text-accent' })}</h2>
+                <h2 class="mt-1 font-display text-4xl font-bold leading-tight text-white [overflow-wrap:anywhere] stacked:tight:text-3xl sm:text-5xl xl:text-6xl">${managerLink(owner, { cls: 'text-left hover:text-accent' })}</h2>
                 ${wrappedFinishes(d).map(([words, list]) => `<p class="mt-2 leading-relaxed ${words.startsWith('🏆') ? 'font-semibold text-amber-300' : 'text-slate-300'}">${words} ${names(list)}</p>`).join('')}
                 <dl class="mt-5 grid grid-cols-[auto_auto_auto] gap-3 border-t border-line pt-4">${numbers.map(([value, label]) => `
                     <div class="flex flex-col-reverse justify-end"><dt class="note">${label}</dt><dd class="whitespace-nowrap font-display text-3xl font-bold leading-none tabular-nums text-white sm:text-4xl xl:text-5xl">${value}</dd></div>`).join('')}</dl>

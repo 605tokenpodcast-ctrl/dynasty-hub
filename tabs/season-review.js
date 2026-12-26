@@ -84,7 +84,7 @@ function reviewChampionHtml(st, champ) {
         <section class="card grid grid-cols-1 lg:grid-cols-2">
             <div class="p-5 sm:p-6">
                 <p class="text-sm font-semibold text-amber-300">🏆 ${season} champion</p>
-                <h2 class="mt-1 font-display text-4xl font-bold leading-tight text-white [overflow-wrap:anywhere] sm:text-5xl">${teamLink(league, season, champ, { cls: 'text-left hover:text-accent' })}</h2>
+                <h2 class="mt-1 font-display text-4xl font-bold leading-tight text-white [overflow-wrap:anywhere] stacked:tight:text-3xl sm:text-5xl">${teamLink(league, season, champ, { cls: 'text-left hover:text-accent' })}</h2>
                 <p class="mt-2 leading-relaxed text-slate-300">${story}</p>
             </div>
             <ul class="divided border-t border-line px-5 empty:hidden sm:px-6 lg:self-center lg:border-t-0">${others.map(([mark, label, o]) => `
@@ -108,7 +108,7 @@ function reviewPlayoffsHtml(st) {
     const team = (o, value, on) => `
         <span class="flex items-center gap-2 text-sm ${on ? 'font-semibold text-white' : 'text-slate-400'}">
             <span class="w-3 shrink-0 text-right font-normal tabular-nums text-slate-400">${seed(o)}</span>
-            <span class="min-w-0 flex-1 truncate">${escHtml(o)}</span><span class="tabular-nums">${value}</span>
+            <span class="min-w-0 flex-1 break-words">${escHtml(o)}</span><span class="tabular-nums">${value}</span>
         </span>`;
     // The winner on top; a tie goes to the better seed. Not played yet: the better seed on top, with the odds
     const game = (g, open) => {

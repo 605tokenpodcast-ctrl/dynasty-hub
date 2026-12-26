@@ -58,6 +58,23 @@ async function openSite(what, width, height, query = '') {
 // Until everything that waits for the next frame is done
 const settle = page => page.evaluate(() => new Promise(done => { let n = 6; const next = () => n-- ? requestAnimationFrame(next) : done(); next(); }));
 
+// A press on a section's button, or on Top. Playwright's own click scrolls the page to a button that stays in view (it's
+// sticky), and on a slow computer the row of buttons moves away under the pointer then
+async function press(page, id, name) {
+  // Further down than the first screen: someone scrolls to the buttons first
+  await page.evaluate(t => { const { top, bottom } = document.querySelector(`#tab-${t} .section-bar`).getBoundingClientRect(); if (bottom > window.innerHeight * 0.8) window.scrollBy(0, top - window.innerHeight / 2); }, id);
+  await settle(page);
+  const at = await page.evaluate(([t, text]) => {
+    const btn = [...document.querySelectorAll(`#tab-${t} .section-bar button`)].find(b => b.checkVisibility() && b.textContent.trim() === text), row = btn && btn.parentElement;
+    if (!btn) return null;
+    if (btn.dataset.section) row.scrollLeft = btn.offsetLeft - (row.clientWidth - btn.offsetWidth) / 2; // as a thumb does it
+    const r = btn.getBoundingClientRect(), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2, hit = document.elementFromPoint(x, y);
+    return btn.contains(hit) ? { x, y } : null;
+  }, [id, name]);
+  if (at) await page.mouse.click(at.x, at.y);
+  return !!at;
+}
+
 // Runs in the browser: where the buttons are, and which one is marked. null: this page shows none
 function theBar() {
   const box = document.getElementById(`tab-${currentActiveTab}`), bars = [...box.querySelectorAll('.section-bar')].filter(b => b.getClientRects().length);
@@ -102,7 +119,7 @@ async function checkPage(page, show, id, want, problem) {
 
   // Each button leads to its section, which starts right below the buttons, and is marked and on screen itself
   for (const { name } of top.pills) {
-    await page.locator(`#tab-${id} .section-bar button:visible`, { hasText: new RegExp(`^${name}$`) }).click().catch(() => say(`"${name}" can't be picked`));
+    if (!await press(page, id, name)) say(`"${name}" can't be picked`);
     await settle(page);
     const at = await barOf(page), pill = at.pills.find(p => p.name === name), gap = pill.section.top - at.bottom;
     if (at.covered) say(`after "${name}", something covers the buttons`);
@@ -142,7 +159,7 @@ async function checkPage(page, show, id, want, problem) {
   if (hidden) say(hidden);
 
   // Back to the top, where a keyboard and a screen reader carry on from the title
-  await page.locator(`#tab-${id} .section-bar button`, { hasText: /^\s*Top\s*$/ }).click().catch(() => say('Top can\'t be picked'));
+  if (!await press(page, id, 'Top')) say('Top can\'t be picked');
   await settle(page);
   const back = await barOf(page);
   if (back.scrolled) say(`Top leads to ${back.scrolled}px below the top`);

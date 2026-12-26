@@ -28,6 +28,8 @@ let globalMasterData = {};
 
         // --- Loading ---
 window.addEventListener('DOMContentLoaded', async () => {
+            showDisplay();
+            window.addEventListener('storage', followDisplay);
             try {
                 const [masterRes, ktcRes, mgrRes, metaRes, leaguesRes, tradeValuesRes, historyRes] = await Promise.allSettled([
                     fetch('sleeper_leagues_master.json'),
@@ -105,12 +107,13 @@ window.addEventListener('DOMContentLoaded', async () => {
         });
 
         // The menu on tablets (a drawer) and phones (a sheet). On a wide screen it's always there
-        let releaseMenuBack = null;
+        let releaseMenuBack = null, navOpener = null;
         function toggleNavMenu(force) {
             const nav = document.getElementById('main-nav'), was = nav.classList.contains('open');
             const open = nav.classList.toggle('open', force);
             if (open === was) return;
             document.getElementById('nav-backdrop').hidden = !open;
+            if (open) navOpener = document.activeElement; // gets the focus back
             document.getElementById('page').inert = open; // the page behind it can't be reached
             const toggles = ['nav-toggle', 'nav-toggle-phone'].map(id => document.getElementById(id));
             toggles.forEach(btn => btn.setAttribute('aria-expanded', String(open)));
@@ -119,7 +122,7 @@ window.addEventListener('DOMContentLoaded', async () => {
                 (nav.querySelector('.nav-item[aria-current]') || nav.querySelector('.nav-item')).focus();
             } else {
                 releaseMenuBack();
-                if (nav.contains(document.activeElement)) (toggles.find(btn => btn.offsetParent) || document.body).focus({ preventScroll: true });
+                if (nav.contains(document.activeElement)) (navOpener.matches('button') && navOpener.checkVisibility() ? navOpener : toggles.find(btn => btn.offsetParent) || document.body).focus({ preventScroll: true });
             }
         }
 

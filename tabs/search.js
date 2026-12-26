@@ -155,7 +155,14 @@ function goToPage(tab, elementId = '') {
         return markMenu(tab);
     }
     followLeague(tab);
-    openPage(tab, () => spotlight(elementId ? document.getElementById(elementId) : null));
+    openPage(tab, () => {
+        const section = elementId ? document.getElementById(elementId) : null;
+        if (section && !section.checkVisibility()) { // not for the league that is picked, but maybe for all of them
+            setPageLeague(tab, 'ALL');
+            drawPage();
+        }
+        spotlight(section);
+    });
 }
 
 function goToManager(owner) {

@@ -168,7 +168,7 @@ doesn't:
 ## Adding something
 
 - A page: a `tab-<id>` box in `index.html`, a file in `tabs/`, a line in `TAB_RENDERERS` (`app.js`), words in `SEARCH_TAB_WORDS` (`tabs/search.js`), and a place in the menu. The menu has 15 entries and fits a phone without scrolling, so see first if the page belongs to one of them: then it goes into that line of `PAGE_GROUPS` (`app.js`) and gets a page tab by itself. A page of its own needs a link with `id="nav-<id>"`. `tests/pages.mjs` knows both lists.
-- A filter that belongs in the page's link: a line in `LINK_FIELDS` (`app.js`). Changing the field updates the address by itself. Something that isn't a field calls `updateUrlParams()`. A League list always belongs there, or the same link would show everyone their own league.
+- A filter that belongs in the page's link: a line in `LINK_FIELDS` (`app.js`). Changing the field updates the address by itself. Something that isn't a field calls `updateUrlParams()`. A League list always belongs there, or the same link would show everyone their own league. A second one on the page has a name of its own there, like `futures` and `hits`.
 - A section people may look for by name: a line in `SEARCH_SECTIONS` (`tabs/search.js`), and in `PAGE_SECTIONS` (`app.js`) if its page has buttons for its sections.
 - A data file: also in `DATA_FILES` (`pwa.js`), or it won't be there offline.
 - An icon: copy its shapes from [Lucide](https://lucide.dev) into a new `<symbol id="i-name" viewBox="0 0 24 24">` in the sprite.

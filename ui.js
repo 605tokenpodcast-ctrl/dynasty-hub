@@ -37,6 +37,7 @@ function setMyName(owner) {
         btn.querySelectorAll('.you').forEach(sign => sign.remove());
         if (!btn.childElementCount && btn.textContent.includes(owner)) btn.innerHTML = withYouSign(escHtml(btn.textContent));
     });
+    renderedTabs.delete('analytics'); // its charts start on this name
 }
 
 // --- One league for the whole site ---
@@ -49,7 +50,9 @@ const lastNamedLeague = () => namedLeague ??= chatStore('siteLeagueNamed') || ''
 // everywhere: for the whole site, and not only for what shows one league at a time
 function setSiteLeague(league, { everywhere = true } = {}) {
     if (everywhere) chatStore('siteLeague', pickedLeague = league);
-    if (league !== 'ALL') chatStore('siteLeagueNamed', namedLeague = league);
+    if (league === 'ALL') return;
+    chatStore('siteLeagueNamed', namedLeague = league);
+    if (currentActiveTab !== 'analytics') renderedTabs.delete('analytics'); // Schedule swap has it in a list of its own
 }
 
 // Sets a League list. One that doesn't have the league shows all of them, or else the last one that was picked by name
@@ -57,11 +60,11 @@ const showLeague = (id, league) => [league, 'ALL', lastNamedLeague()].some(l => 
 
 // Fills a League list, in the same order everywhere. all: with "All leagues" first. A list that was filled before keeps its league
 function fillLeagueList(id, leagues, { all = true } = {}) {
-    const sel = document.getElementById(id), before = sel.value, order = Object.keys(globalMasterData), link = new URLSearchParams(window.location.search);
+    const sel = document.getElementById(id), before = sel.value, order = Object.keys(globalMasterData);
     sel.replaceChildren(...(all ? [new Option('All leagues', 'ALL')] : []), ...[...leagues].sort((a, b) => order.indexOf(a) - order.indexOf(b)).map(l => new Option(l, l)));
     if (pickOption(id, before)) return;
-    const named = sel.closest(`#tab-${CSS.escape(link.get('tab') || 'home')}`) && link.get('league');
-    if (!pickOption(id, named) && siteLeague()) showLeague(id, siteLeague());
+    const league = leagueInAddress(new URLSearchParams(window.location.search), id) || siteLeague();
+    if (league) showLeague(id, league);
 }
 
 // These open the details panel (tabs/details.js), the last three a page. label: escaped text or markup to show instead of the name

@@ -68,7 +68,7 @@ async function openSite(what, { query = '', before } = {}) {
   return { page, drawn, problem };
 }
 
-const ALWAYS_DRAWN = ['matchups', 'playoffs', 'review']; // each time they open: scores, odds and articles can be newer
+const ALWAYS_DRAWN = ['matchups', 'playoffs', 'weeklyawards', 'review']; // each time they open: scores, odds and articles can be newer
 const pagesOf = page => page.evaluate(() => PAGES.filter(tab => tab !== 'home'));
 
 // The first time a page opens: its title and the loading line, one frame before it's drawn
@@ -166,6 +166,44 @@ async function leadsThere() {
   await page.context().close();
 }
 
+// A page that was drawn before still takes in what has changed since
+async function staysCurrent() {
+  const { page, drawn, problem } = await openSite('what changes between two visits');
+  // The charts on Analytics start on the manager this device belongs to
+  const starts = () => page.evaluate(() => Object.values(dotCharts).map(c => c.dots[c.at].owner).join());
+  await page.evaluate(() => tap('analytics')); await drawn();
+  const before = await starts();
+  await page.evaluate(() => { switchTab('home'); setMyName('Kronik'); drawings.length = 0; tap('analytics'); }); await drawn();
+  const after = await starts();
+  if (before.includes('Kronik') || !after || after.split(',').some(o => o !== 'Kronik')) problem(`with a name picked after the first visit, the charts on Analytics start on ${after}`);
+  // A Gazette that couldn't be read is asked for again
+  const gazettes = async works => {
+    await page.evaluate(ok => {
+      window.asked = 0;
+      window.chatFetchJson = async url => { if (!url.includes('/gazette')) throw new Error('offline'); asked++; if (!ok) throw new Error('offline'); return [{ week: Number(document.getElementById('weeklyawards-week').value), text: 'A title\nA story' }]; };
+      switchTab('home'); drawings.length = 0; tap('weeklyawards');
+    }, works);
+    await page.waitForTimeout(400);
+    return page.evaluate(() => ({ asked, buttons: document.querySelectorAll('[id^="sleeper-gazette-"] button').length }));
+  };
+  const off = await gazettes(false), on = await gazettes(true), again = await gazettes(true);
+  if (!off.asked || off.buttons) problem(`without a connection, Weekly Awards asks for ${off.asked} Gazettes and shows ${off.buttons} buttons`);
+  if (on.asked !== off.asked || !on.buttons) problem(`with the connection back, Weekly Awards asks for ${on.asked} Gazettes and shows ${on.buttons} buttons`);
+  if (again.asked || again.buttons !== on.buttons) problem(`on the visit after that, Weekly Awards asks for ${again.asked} Gazettes again and shows ${again.buttons} buttons`);
+  // A league that was renewed has a new season without games. The award pages don't offer it, also not after Back
+  const years = async tab => {
+    await page.evaluate(t => { const seasons = buildHubData().seasons, [key, one] = Object.entries(seasons)[0]; seasons[`${key}|new`] = { ...one, season: 2099 }; renderedTabs.delete(t); switchTab(t); }, tab);
+    const first = await page.evaluate(t => document.getElementById(`${t}-season`).options[0].value, tab);
+    await page.evaluate(() => goToPage('luck')); await drawn();
+    await page.goBack(); await page.waitForFunction(t => currentActiveTab === t, tab);
+    const back = await page.evaluate(t => document.getElementById(`${t}-season`).options[0].value, tab);
+    if (first === '2099' || back !== first) problem(`"${tab}" offers ${first} first, and after Back ${back}`);
+  };
+  await years('awardcenter');
+  await years('weeklyawards');
+  await page.context().close();
+}
+
 // While nobody does anything, the site gets everything ready that the heavy pages share, in small steps
 const isReady = () => Object.keys(tradeStartsCache).length === Object.values(globalMasterData).filter(Array.isArray).length && !!draftGradeCache && !!hitRateCache && !!journeyIndex && !journeyIndex.todo.length;
 async function inTheBackground(what, before) {
@@ -186,7 +224,7 @@ const withoutIdle = () => { delete window.requestIdleCallback; window.requestIdl
 
 try {
   const run = check => check().catch(e => failures.push(`${check.name}: ${e.message.split('\n')[0]}`));
-  await Promise.all([answersFirst, thereAtOnce, quickTaps, leadsThere, () => inTheBackground('in the background on an iPhone', withoutIdle)].map(run));
+  await Promise.all([answersFirst, thereAtOnce, quickTaps, leadsThere, staysCurrent, () => inTheBackground('in the background on an iPhone', withoutIdle)].map(run));
   await run(() => inTheBackground('in the background', timed)); // alone: it measures
   if (!failures.length) console.log('page opening check passed');
 } finally {

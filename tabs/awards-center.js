@@ -4,13 +4,10 @@
 // Classic script, loaded after utils.js and before app.js (see index.html). Top-level code here only
 // declares functions/state; calls into app.js functions happen at runtime, after every script has loaded.
 
-// What's picked on one of the two pages. A season without a finished game has nothing to award: while there are older
-// ones it isn't offered, so in the summer both pages open on the last season played
+// What's picked on one of the two pages. In the summer both open on the last season played (fillSeasons)
 function awardFilters(tab) {
-    const league = document.getElementById(`${tab}-league`).value, seasons = document.getElementById(`${tab}-season`);
+    const league = document.getElementById(`${tab}-league`).value, season = Number(document.getElementById(`${tab}-season`).value);
     const games = buildHubData().games.filter(g => league === 'ALL' || g.league === league);
-    if (games.length) [...seasons.options].filter(o => !games.some(g => String(g.season) === o.value)).forEach(o => o.remove());
-    const season = Number(seasons.value);
     return { league, season, games: games.filter(g => g.season === season) };
 }
 

@@ -20,9 +20,12 @@ function initAnalyticsTab() {
     } else if (SEASON_PAGES.includes(page)) pickSeasonFromLink(params, page);
 }
 
-// The seasons of the league in the page's list, and on Weekly Awards the weeks of the season
+// The seasons of the league in the page's list, and on Weekly Awards the weeks of the season. A season without a finished game
+// has nothing to award, so the award pages don't offer it as long as there are older ones
 function fillSeasons(page) {
-    populateSeasonSelect(`${page}-season`, `${page}-league`, page === 'analytics');
+    const league = document.getElementById(`${page}-league`).value, all = seasonsFor(league), played = new Set(buildHubData().games.filter(g => league === 'ALL' || g.league === league).map(g => g.season));
+    const awards = page === 'weeklyawards' || page === 'awardcenter';
+    populateSeasonSelect(`${page}-season`, league, awards && played.size ? all.filter(s => played.has(s)) : all, page === 'analytics');
     if (page === 'weeklyawards') populateAwardWeeks();
 }
 
@@ -41,13 +44,11 @@ function seasonsFor(league) {
 // The newest season with games: in the summer, a league that was renewed already has an empty new one
 const lastPlayedSeason = league => buildHubData().games.reduce((last, g) => league === 'ALL' || g.league === league ? Math.max(last, g.season) : last, 0);
 
-function populateSeasonSelect(seasonId, leagueId, withAll) {
-    const sel = document.getElementById(seasonId);
-    if (!sel) return;
-    const prev = sel.value, league = document.getElementById(leagueId).value;
+function populateSeasonSelect(id, league, seasons, withAll) {
+    const sel = document.getElementById(id), prev = sel.value;
     sel.innerHTML = '';
     if (withAll) sel.appendChild(new Option('All seasons', 'ALL'));
-    seasonsFor(league).forEach(s => sel.appendChild(new Option(s, s)));
+    seasons.forEach(s => sel.appendChild(new Option(s, s)));
     sel.value = [...sel.options].some(o => o.value === prev) ? prev : lastPlayedSeason(league);
 }
 

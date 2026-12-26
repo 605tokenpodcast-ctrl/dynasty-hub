@@ -95,6 +95,17 @@ async function beforeAPick() {
   await page.context().close();
 }
 
+// The note about the other pages doesn't take the place of one that is still up
+async function oneNoteAtATime() {
+  const { page, open, problem } = await openSite('a note that was there first');
+  await open('luck');
+  await page.evaluate(() => appNote('The site has been updated.', 'Refresh', () => {}));
+  await page.selectOption('#luck-league-filter', PICKED);
+  const text = await page.locator('#app-note').innerText();
+  if (!text.includes('updated')) problem(`it's replaced by "${text.split('\n')[0]}"`);
+  await page.context().close();
+}
+
 // Picked on one page, on screen on every other one, also later
 async function everyPageFollows() {
   const { page, load, open, expect, fresh, problem } = await openSite('one pick');
@@ -168,7 +179,7 @@ async function linksWin() {
 
 // All leagues, and a league that a page doesn't have
 async function whatAPageCannotShow() {
-  const { page, load, open, shown, problem } = await openSite('what a page can\'t show'), at = async (tab, want, when) => {
+  const { page, load, open, drawn, shown, problem } = await openSite('what a page can\'t show'), at = async (tab, want, when) => {
     await open(tab);
     const { lists } = await shown();
     if (lists.join() !== want) problem(`${when}, the page "${tab}" shows ${lists.join(' and ')} instead of ${want}`);
@@ -195,6 +206,14 @@ async function whatAPageCannotShow() {
   await at('playoffs', OTHER, 'after a pick in Schedule swap');
   await at('luck', 'ALL', 'after a pick in Schedule swap');
   await at('analytics', `ALL,${OTHER}`, 'after a pick in Schedule swap');
+  await open('luck');
+  for (const league of [PICKED, 'ALL']) await page.selectOption('#luck-league-filter', league);
+  await at('analytics', `ALL,${PICKED}`, `after ${PICKED} and then all leagues on another page`);
+  // The search leads to a section that the picked league doesn't have: with all leagues, it's there
+  await page.selectOption('#analytics-league', RSO);
+  await page.evaluate(() => goToPage('weeklyawards', 'sleeper-posts')); await drawn();
+  if (!await page.locator('#sleeper-posts').isVisible()) problem(`with ${RSO} picked, the way to "Post the awards to Sleeper" leads nowhere`);
+  await page.selectOption('#weeklyawards-league', OTHER);
   // An RSO league has no rosters, lineups or odds
   await open('luck');
   await page.selectOption('#luck-league-filter', RSO);
@@ -236,6 +255,21 @@ async function draftHistory() {
     if (there.mode !== before.mode || there.who !== before[before.mode] || there.season !== before.season) problem(`its address with ${what}, ${before.address}, shows ${JSON.stringify(there)} on another device`);
     await context.close();
   }
+  // From a manager's drafts to those of the league in the list: with a link, and with Back
+  const drafts = () => page.evaluate(() => ({ league: document.getElementById('drafts-league').value, season: document.getElementById('drafts-season').value, title: document.querySelector('#drafts-view h2, #drafts-view h3').innerText.trim() }));
+  await page.evaluate(l => goToLeague(l, 'drafts'), PICKED); await drawn();
+  const board = await drafts();
+  await page.evaluate(() => { pickOption('drafts-owner', 'Kronik'); setDraftMode('owner'); });
+  await page.evaluate(l => goToLeague(l, 'drafts'), PICKED); await drawn();
+  if (JSON.stringify(await drafts()) !== JSON.stringify(board)) problem(`a link from a manager's drafts to the league in the list shows ${JSON.stringify(await drafts())} instead of ${JSON.stringify(board)}`);
+  await page.selectOption('#drafts-season', older);
+  const past = await drafts();
+  await open('luck'); await open('drafts');
+  await page.locator('#drafts-mode [data-value="owner"]').click();
+  await page.selectOption('#drafts-season', older);
+  await page.goBack(); await page.goBack();
+  await page.waitForFunction(() => currentActiveTab === 'drafts' && draftMode === 'league');
+  if (JSON.stringify(await drafts()) !== JSON.stringify(past)) problem(`Back from a manager's year to a league's shows ${JSON.stringify(await drafts())} instead of ${JSON.stringify(past)}`);
   // A link to a league's drafts leaves the manager's view, and opens the newest one
   await page.evaluate(l => goToLeague(l, 'drafts'), OTHER); await drawn();
   const now = await at(), newest = await page.evaluate(() => document.getElementById('drafts-season').options[0].value);
@@ -267,8 +301,34 @@ async function twoLists() {
   await page.context().close();
 }
 
+// The lower list of a page can show something else than the upper one. Back, another visit and a copied link bring both back
+async function twoListsLater() {
+  const DEFAULT = 'Dante\'s league', { page, load, open, drawn, shown, problem } = await openSite('two lists on a page, later');
+  const want = async (tab, lists, when) => { const now = (await shown()).lists.join(); if (now !== lists) problem(`${when}, "${tab}" shows ${now} instead of ${lists}`); };
+  for (const tab of ['picks', 'drafts']) {
+    for (const [site, expected] of [['', `${DEFAULT},ALL`], ['ALL', `${PICKED},ALL`]]) {
+      const as = site ? `after ${PICKED} and then all leagues` : 'with nothing picked';
+      await page.evaluate(([one, last]) => { ['siteLeague', 'siteLeagueNamed'].forEach((k, i) => { const v = [one, last][i]; v ? localStorage.setItem(k, v) : localStorage.removeItem(k); }); }, [site, site && PICKED]);
+      await load('');
+      await open(tab); await want(tab, expected, as);
+      const address = await page.evaluate(() => location.search);
+      await open('luck'); await page.goBack(); await page.waitForFunction(t => currentActiveTab === t, tab);
+      await want(tab, expected, `${as}, with Back`);
+      await load(address); await want(tab, expected, `${as}, on another visit`);
+      await open('luck'); await open(tab); await want(tab, expected, `${as}, from the menu after that`);
+    }
+  }
+  // A league that the lower list doesn't have, in an address and in a link inside the site
+  await page.evaluate(l => { localStorage.setItem('siteLeague', l); localStorage.setItem('siteLeagueNamed', l); }, OTHER);
+  await load('?tab=drafts&league=Roundhouse'); await want('drafts', 'Roundhouse,ALL', 'opened by an address with a league that has no rookie drafts');
+  await load(''); await open('drafts'); await open('luck');
+  await page.evaluate(() => goToLeague('Roundhouse', 'drafts')); await drawn();
+  await want('drafts', 'Roundhouse,ALL', 'from a link to a league that has no rookie drafts');
+  await page.context().close();
+}
+
 try {
-  await Promise.all([beforeAPick, everyPageFollows, linksWin, whatAPageCannotShow, twoLists, draftHistory].map(check => check().catch(e => failures.push(`${check.name}: ${e.message.split('\n')[0]}`))));
+  await Promise.all([beforeAPick, oneNoteAtATime, everyPageFollows, linksWin, whatAPageCannotShow, twoLists, twoListsLater, draftHistory].map(check => check().catch(e => failures.push(`${check.name}: ${e.message.split('\n')[0]}`))));
   if (!failures.length) console.log('one league check passed');
 } finally {
   await browser.close();

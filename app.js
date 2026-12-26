@@ -310,7 +310,8 @@ window.addEventListener('DOMContentLoaded', async () => {
         }
 
         // What a page's address names, so that a copied link and the back button show the same thing again:
-        // name in the address -> id of its list or text field
+        // name in the address -> id of its list or text field. A second League list on a page has a name of its own (futures,
+        // hits), which is only there when it shows something else than the first one
         const LINK_FIELDS = {
             h2h: { m1: 'h2h-mgr-1', m2: 'h2h-mgr-2' },
             journey: { player: 'journey-search' },
@@ -324,8 +325,8 @@ window.addEventListener('DOMContentLoaded', async () => {
             wrapped: { owner: 'wrapped-manager', season: 'wrapped-season' },
             exposure: { owner: 'exposure-mgr-filter' },
             trades: { league: 'trades-league' },
-            picks: { league: 'draft-order-league' },
-            drafts: { league: 'drafts-league', owner: 'drafts-owner', season: 'drafts-season' },
+            picks: { league: 'draft-order-league', futures: 'picks-league' },
+            drafts: { league: 'drafts-league', owner: 'drafts-owner', season: 'drafts-season', hits: 'drafts-hit-league' },
             awardcenter: { league: 'awardcenter-league', season: 'awardcenter-season' },
             records: { league: 'records-league-filter' },
             review: { league: 'review-league', season: 'review-season' },
@@ -351,6 +352,7 @@ window.addEventListener('DOMContentLoaded', async () => {
             const named = {};
             Object.entries(LINK_FIELDS[currentActiveTab] || {}).forEach(([name, id]) => {
                 const field = document.getElementById(id);
+                if (field.name === 'league' && name !== 'league' && [undefined, field.value].includes(named.league)) return;
                 if (!isSetAside(field) || id === 'matchups-owner') named[name] = field.value.trim(); // that one also stands for Nail-Biters
             });
             if (currentActiveTab === 'playoffs' && document.getElementById('race-season').selectedIndex < 1) named.season = ''; // the newest one goes without saying
@@ -361,8 +363,8 @@ window.addEventListener('DOMContentLoaded', async () => {
 
         // Sets a page's lists to what an address names. If that changes something, the page is drawn again when it opens
         function pickFromLink(tab, params) {
-            const { league, ...fields } = LINK_FIELDS[tab] || {}, shown = () => Object.values(fields).map(id => document.getElementById(id).value).join('|'), before = shown();
-            if (params.get('league')) setPageLeague(tab, params.get('league'));
+            const { league, ...fields } = LINK_FIELDS[tab] || {}, shown = () => [draftMode, ...Object.values(fields).map(id => document.getElementById(id).value)].join('|'), before = shown();
+            if (params.get('league')) setPageLeague(tab, params.get('league'), params);
             else followLeague(tab);
             if (tab === 'playoffs') race.want = params.get('season') || matchupCurrentSeason();
             else if (tab === 'matchups') pickMatchupOwner(params.get('owner'));
@@ -374,18 +376,25 @@ window.addEventListener('DOMContentLoaded', async () => {
             if (shown() !== before) renderedTabs.delete(tab);
         }
 
-        // Shows a league in the League lists of a page. If that changes one, the page is drawn again when it opens
-        function setPageLeague(tab, league) {
+        // The league that an address names for a League list of its page
+        function leagueInAddress(params, id) {
+            const [name] = Object.entries(LINK_FIELDS[params.get('tab')] || {}).find(([, field]) => field === id) || [];
+            return name && (params.get(name) || params.get('league'));
+        }
+
+        // Shows a league in the League lists of a page, or what an address names for each of them. If that changes one, the page
+        // is drawn again when it opens
+        function setPageLeague(tab, league, params = new URLSearchParams()) {
             const lists = [...document.querySelectorAll(`#tab-${CSS.escape(tab)} select[name="league"]`)], shown = () => lists.map(sel => sel.value).join('|'), before = shown();
-            lists.forEach(sel => showLeague(sel.id, league));
+            lists.forEach(sel => showLeague(sel.id, leagueInAddress(params, sel.id) || league));
             if (shown() === before) return;
             if (SEASON_PAGES.includes(tab)) fillSeasons(tab);
             renderedTabs.delete(tab);
         }
 
-        // A page that is opened without naming a league shows the one picked for the whole site (ui.js)
+        // A page that is opened without naming a league shows the one picked for the whole site (ui.js), or all of them
         function followLeague(tab) {
-            if (siteLeague()) setPageLeague(tab, siteLeague());
+            setPageLeague(tab, siteLeague() || 'ALL');
         }
 
         // Someone picked a league in this list. A second list on the page follows right away, while the first one stays where
@@ -399,7 +408,7 @@ window.addEventListener('DOMContentLoaded', async () => {
                 if (other.value !== was && !isSetAside(other)) other.onchange();
             });
             window.scrollBy(0, sel.getBoundingClientRect().top - top);
-            if (first && league !== 'ALL') appNote(`The other pages show <strong>${escHtml(league)}</strong> too now, until you pick another league or all of them.`);
+            if (first && league !== 'ALL' && !document.getElementById('app-note')) appNote(`The other pages show <strong>${escHtml(league)}</strong> too now, until you pick another league or all of them.`);
         }
 
         function copyDeepLink() {
@@ -531,4 +540,4 @@ window.addEventListener('DOMContentLoaded', async () => {
             leagues: () => renderSelectedLeague()
         };
         const renderedTabs = new Set();
-        const DRAWN_EACH_TIME = ['matchups', 'playoffs', 'review']; // the scores, the odds or the Gazette may be newer
+        const DRAWN_EACH_TIME = ['matchups', 'playoffs', 'weeklyawards', 'review']; // the scores, the odds or the Gazette may be newer

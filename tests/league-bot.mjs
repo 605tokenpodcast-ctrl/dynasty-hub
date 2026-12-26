@@ -153,6 +153,11 @@ at(14);
 check('a regular season week counts every game', await recap('Counts'), ['📰 **Counts • Week 14 Recap**', '🥊 High Score Belt: A (118.00)', '🚽 Toilet Bowl: G (82.00)',
   '🚜 Biggest Blowout: A over G, 118.00–82.00', '😰 Nail-Biter: C over E by 8.00']);
 check('a regular season week needs no bracket', asked.filter(u => u.includes('bracket')), []);
+// A team under 20 points had stopped setting a lineup, so beating it is no blowout. G has 0 and then everyone who loses
+at(14, 14, { change: { 14: [['A', 118, 0, 'G'], ['B', 112, 84, 'H'], ['C', 104, 96, 'E'], ['D', 101, 91, 'F']] } });
+check('no blowout over a team without a lineup', (await recap('Counts'))[3], '🚜 Biggest Blowout: B over H, 112.00–84.00');
+at(14, 14, { change: { 14: [['A', 118, 0, 'G'], ['B', 112, 19.5, 'H']] } });
+check('and no line when there was no other win', (await recap('Counts')).map(l => l.split(':')[0]).slice(1), ['🥊 High Score Belt', '🚽 Toilet Bowl', '😰 Nail-Biter']);
 
 at(15);
 const QUARTERFINALS = ['🥊 High Score Belt: C (106.00)', '🚽 Toilet Bowl: F (88.00)', '🚜 Biggest Blowout: C over F, 106.00–88.00', '😰 Nail-Biter: D over E by 9.00'];

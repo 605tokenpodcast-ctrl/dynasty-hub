@@ -100,6 +100,10 @@ run('var gradedTrade = outcome => { const row = []; tradeGradeCache.set(row, { d
 const three = `[gradedTrade({ status: "graded", sides: ${sides18} }), gradedTrade({ status: "progress", sides: ${sidesEven} }), gradedTrade({ status: "nodata", sides: [] })]`;
 check('record of the winner', run(`tradeRecordOf("A", ${three})`), { w: 1, l: 0, t: 1, open: 1 });
 check('record of the other side', run(`tradeRecordOf("B", ${three})`), { w: 0, l: 1, t: 1, open: 1 });
+const told = (w, l, t, open, at = '') => run(`tradesWonText({ w: ${w}, l: ${l}, t: ${t}, open: ${open} }, "${at}")`);
+check('record in words', [told(2, 5, 0, 0), told(0, 3, 0, 0), told(1, 1, 1, 2, ' in Test')], ['Won 2 of 7 trades', 'Won none of 3 trades', 'Won 1 of 5 trades in Test, 1 even, 2 not graded yet']);
+check('one trade in words', [told(1, 0, 0, 0), told(0, 1, 0, 0), told(0, 0, 1, 0, ' in Test'), told(0, 0, 0, 1)], ['Won that trade', 'Lost that trade', 'An even trade in Test', 'Not graded yet']);
+check('trades without any grade in words', told(0, 0, 0, 3), 'Not graded yet');
 
 check('highlights empty', run('pickTradeHighlights([])'), { best: null, worst: null });
 check('highlights one win is best', run('pickTradeHighlights([{ id: "w", margin: 0.18 }])').best.id, 'w');

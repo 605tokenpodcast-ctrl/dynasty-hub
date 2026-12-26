@@ -141,7 +141,7 @@ function chatLeagueProfiles() {
 
 // Static facts from the master JSON: current records, recent trades, all-time owner stats, Hall of Records.
 function buildStaticSummary() {
-    const lines = [`Rule for all of the leagues: ${consolationRule()} They are left out of every record, head-to-head, streak and award below.`];
+    const lines = [`Rule for all of the leagues: ${consolationRule()} A team's bye week doesn't count either. All of that is left out of every record, head-to-head, streak and award below.`];
     const owners = {};
 
     chatLeagueProfiles().forEach(p => {
@@ -273,7 +273,7 @@ function chatAwardLines() {
     const leagues = [...new Set(Object.values(hub.seasons).map(s => s.league))].sort();
     const lines = ['## Awards (same as on the site\'s Weekly Awards and Annual Awards pages; the bad ones count too)',
         'Career: Elo = current all-time Elo rating; Ring Rate = titles per finished season; Ice Veins = playoff win% minus regular-season win%; All-Play = win% vs every team every week; Sacko Collector = most last places; Cursed Career = most points against; Iron Man = most seasons; Trade Shark = best average outcome-grade margin on finished trades (negative = got fleeced; deal margin breaks ties); HOF Coach = best career Lineup IQ (actual / best possible points).',
-        'Season: Fraud = #1 seed that lost its first playoff game; Cursed = most points against; Improved = biggest jump in win%; Mr. Average = closest to .500 and median points; Trade Baron = most trades (with their net grade margin); Coach = best Lineup IQ; MVP = most starting points by one player for one team; Waiver Wizard = most starting points from pickups; Big Spender = most FAAB. Last place is in the season finishes above.',
+        'Season: Fraud = #1 seed that lost its first playoff game; Cursed = most points against; Improved = biggest jump in win%; Mr. Average = closest to .500 and median points; Trade Baron = most trades (with how many of them they won); Coach = best Lineup IQ; MVP = most starting points by one player for one team; Waiver Wizard = most starting points from pickups; Big Spender = most FAAB. Last place is in the season finishes above.',
         'Weekly: Belt = top score; Toilet = lowest score; Robbed = 2nd-best score and still lost; Lucky = won with one of the lowest scores; Upset = beat a team averaging more; Army = biggest share of a team score from one player; Blunder = lost, but the best lineup on the bench would have won; Waiver Hero = best game from a pickup.',
         '### Career, all leagues (top 3)', ...pick(careerAwards('ALL'), career, 3)];
     // Overall Best Coach and Regular Season Coach: one winner per season across every league (coaches in 3+ leagues)

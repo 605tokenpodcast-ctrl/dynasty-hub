@@ -82,7 +82,7 @@ function renderAwardsCenter() {
     const running = Object.values(buildHubData().seasons).some(st => st.season === season && !st.complete && (league === 'ALL' || st.league === league));
     document.getElementById('annual-awards-title').textContent = `${season} season awards`;
     document.getElementById('annual-awards-note').textContent = [
-        !games.length ? '' : `${running ? 'The season isn\'t over, so most of these show who leads so far.' : 'The season is over, so these are final.'} Consolation games never count.`,
+        !games.length ? '' : `${running ? 'The season isn\'t over, so most of these show who leads so far.' : 'The season is over, so these are final.'} Consolation games and bye weeks never count.`,
         missingAwards(league, 'Coach of the Year')
     ].filter(Boolean).join(' ');
     document.getElementById('annual-awards-grid').innerHTML = games.length ? annualAwardCards(league, season).join('') : noAwardsYet();

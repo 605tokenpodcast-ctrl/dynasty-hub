@@ -75,6 +75,22 @@ try {
   });
   if (!split.weekly.cards || split.weekly.annual) failures.push(`Weekly Awards tab: ${split.weekly.cards} cards, annual content ${split.weekly.annual}`);
   if (!split.annualCards || split.weekSel) failures.push(`Annual Awards tab: ${split.annualCards} cards, week picker ${split.weekSel}`);
+  // The Trade Baron's line says how many of the trades were won, by the same record as on Trade Partners
+  const barons = await page.evaluate(() => {
+    const hub = buildHubData(), off = [];
+    let n = 0;
+    Object.values(hub.seasons).forEach(({ league, season }) => annualAwards(league, season).baron.forEach(e => {
+      const trades = hub.trades.filter(t => t.league === league && t.season === season && t.sides.some(s => s.owner === e.name)), { w, l, t, open } = tradeRecordOf(e.name, trades);
+      const want = trades.length === 1 || open === trades.length ? /^(Won that trade|Lost that trade|An even trade|Not graded yet)$/ : new RegExp(`^Won ${w || 'none'} of ${w + l + t + open} trades(, ${t} even)?(, ${open} not graded yet)?$`);
+      n++;
+      if (!want.test(e.detail)) off.push(`${e.name} in ${league} ${season}: ${e.detail}`);
+    }));
+    return { n, off };
+  });
+  if (barons.n < 150 || barons.off.length) failures.push(`Trade Baron: ${barons.off.length} of ${barons.n} lines don't match the trades, like ${barons.off.slice(0, 3).join('; ')}`);
+  // Annual Awards and the Trash Talk Bot say that bye weeks don't count
+  const byeNotes = await page.evaluate(() => [document.getElementById('annual-awards-note').textContent, buildStaticSummary().split('\n')[0]]);
+  if (!/Consolation games and bye weeks never count\./.test(byeNotes[0]) || !/A team's bye week doesn't count either\./.test(byeNotes[1])) failures.push(`the notes about bye weeks: ${byeNotes.join(' | ')}`);
   // Trade Partners: a pair opens every trade between the two, each with both of its grades, like the Trade Log
   await page.evaluate(() => { switchTab('synergy'); openTradeModal(0); });
   const modal = await page.evaluate(() => {
@@ -122,7 +138,8 @@ try {
   if (median.off.length) failures.push(`median-game records differ from the standings: ${median.off.slice(0, 3).join('; ')}`);
   // Playoff brackets retraced from the games end the way every finished season was saved: same champion and runner-up,
   // and the same 3rd place in the leagues whose 3rd place game counts. No consolation game counts for anything: a field
-  // of six plays five bracket games, and every other game of the playoff weeks and its lineups stay out.
+  // of six plays five bracket games, and every other game of the playoff weeks stays out, as do the lineups of teams
+  // without one of those five, in a bye week too.
   const THIRD_PLACE_COUNTS = ['Andys league', "Branden's League", "Dante's league", "Fish's League", 'Hail Mary Jane Congregation'];
   const brackets = await page.evaluate(THIRD_PLACE_COUNTS => {
     const off = [], hub = buildHubData();
@@ -134,8 +151,7 @@ try {
       if (counts ? !third || third !== st.third : third || st.third) off.push(`${name}: 3rd ${third}, saved ${st.third}`);
       const played = hub.games.filter(inPlayoffs), want = b.field.length - 1 + counts;
       if (played.length !== want || st.playoffGames.length !== want) off.push(`${name}: ${played.length} games count in the playoff weeks, not ${want}`);
-      const teams = new Set(played.flatMap(g => [`${g.weekNum} ${g.t1}`, `${g.weekNum} ${g.t2}`])), byes = b.field.filter(o => !b.rounds[0].games.some(g => [g.t1, g.t2].includes(o)));
-      const extra = hub.lineups.filter(inPlayoffs).filter(l => !teams.has(`${l.weekNum} ${l.owner}`) && !(l.weekNum === b.rounds[0].week && byes.includes(l.owner)));
+      const teams = new Set(played.flatMap(g => [`${g.weekNum} ${g.t1}`, `${g.weekNum} ${g.t2}`])), extra = hub.lineups.filter(inPlayoffs).filter(l => !teams.has(`${l.weekNum} ${l.owner}`));
       if (extra.length) off.push(`${name}: ${extra.length} lineups count without a playoff game, like ${extra[0].owner} in ${extra[0].week}`);
     });
     return { seasons: seasons.length, off, left: hub.uncounted.games.length };
@@ -158,6 +174,23 @@ try {
   });
   if (awardWeeks.join(' | ') !== ['Week 16: awards. 2 games. Consolation games don\'t count.',
     'Week 17: Only the final counts this week, and awards need at least two games.. 1 game. Consolation games don\'t count.', 'Week 14: awards. 6 games.'].join(' | ')) failures.push(`Weekly Awards in the playoffs: ${awardWeeks.join(' | ')}`);
+  // A week has one top score: High Scores & Bench names the same team as Weekly Awards, in the playoffs too
+  const tops = await page.evaluate(() => {
+    const off = [], all = ['ALL', ...Object.keys(globalMasterData).filter(l => Array.isArray(globalMasterData[l]) && !isAwardExcluded(l))];
+    let n = 0, playoffs = 0;
+    all.forEach(lg => {
+      const { season, weeks } = seasonWeeks(lg);
+      weekRows(weeks, lg === 'ALL').forEach(({ week, teams: [t] }) => {
+        const [belt] = weeklyAwards(lg, season, week).belt;
+        if (!belt) return;
+        n++; playoffs += week >= playoffStartWeek(t.league, season);
+        if (belt.name !== t.owner || belt.value !== `${t.score.toFixed(2)} pts`) off.push(`${lg} Week ${week}: ${t.owner} ${t.score.toFixed(2)}, not ${belt.name} ${belt.value}`);
+      });
+    });
+    return { n, playoffs, off };
+  });
+  if (tops.n < 80 || tops.playoffs < 6) failures.push(`only ${tops.n} top scores were compared, ${tops.playoffs} of them in the playoffs`);
+  if (tops.off.length) failures.push(`the top score of a week differs from Weekly Awards: ${tops.off.join('; ')}`);
   // Commissioner score corrections from leagues.json replace the saved score of that game
   const fixes = await page.evaluate(async () => {
     const cfg = await (await fetch('leagues.json')).json();

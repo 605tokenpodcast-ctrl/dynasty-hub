@@ -109,6 +109,14 @@ function tradeRecordOf(owner, trades) {
     return rec;
 }
 
+// That record in words: "Won 2 of 7 trades, 1 even". at: where, like " in Fish's League"
+function tradesWonText({ w, l, t, open }, at = '') {
+    const n = w + l + t + open;
+    if (open === n) return `Not graded yet${at}`;
+    if (n === 1) return `${w ? 'Won that trade' : l ? 'Lost that trade' : 'An even trade'}${at}`;
+    return [`Won ${w || 'none'} of ${n} trades${at}`, t && `${t} even`, open && `${open} not graded yet`].filter(Boolean).join(', ');
+}
+
 // One line for text (chat, notes): "Deal: ✅ A won by 18% (A: A-, B: C) · Outcome so far: ⚖️ Even (A: B, B: B)"
 function tradeGradeText(grades) {
     const letters = g => g.sides.map(s => `${s.owner}: ${s.letter}`).join(', ');
@@ -170,7 +178,7 @@ function tradePlayerKey(name, pos) {
 // Per league: replacement levels and every started week, keyed "owner||player key":
 // { starts: { key: [{ ts, season, pts, por }] }, seen: { key: [ts] } (any week on the roster), weeks: [ts],
 //   ownerWeeks: { owner: [ts] } (weeks with a lineup row), seasons }. Starts and replacement levels leave out the weeks that
-// don't count (weekCounts), such as consolation games. Each player is also filed under his plain name ("n:..."), for a
+// don't count (weekCounts), such as consolation games and byes. Each player is also filed under his plain name ("n:..."), for a
 // trade label whose name is shared by two players and has no position to tell them apart.
 const tradeStartsCache = {};
 function tradeStartsIndex(leagueName) {

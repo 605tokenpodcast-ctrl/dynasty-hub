@@ -124,7 +124,7 @@ function wrappedMoments(d) {
     const where = (league, word = ' in') => d.leagues.length > 1 ? `${word} ${league}` : ''; // no need to say it when there is only one
     const week = (mark, label, w, value) => {
         const g = buildHubData().games.find(x => x.league === w.league && x.season === season && x.weekNum === w.weekNum && (x.t1 === owner || x.t2 === owner));
-        return { mark, label, value, detail: `Week ${w.weekNum}${g ? ` against ${g.t1 === owner ? g.t2 : g.t1}` : ''}${where(w.league)}${g ? '' : ', without a game'}`, open: g && (text => gameLink(w.league, season, w.weekNum, owner, text)) };
+        return { mark, label, value, detail: `Week ${w.weekNum} against ${g.t1 === owner ? g.t2 : g.t1}${where(w.league)}`, open: text => gameLink(w.league, season, w.weekNum, owner, text) };
     };
     const trade = (mark, label, { t, h, margin, letter, others }) => ({
         mark, label, letter, value: marginText(margin).replace('won', h.progress ? 'Ahead' : 'Won').replace('lost', h.progress ? 'Behind' : 'Lost').replace('even', 'Even'),

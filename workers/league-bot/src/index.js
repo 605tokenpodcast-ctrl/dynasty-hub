@@ -431,6 +431,8 @@ async function latestWeek(lg, season, stateWeek, exactWeek) {
 }
 
 const pts = n => n.toFixed(2);
+// A team under this had stopped setting a lineup, so beating it is no blowout (the same rule as on the site, in config.js)
+const ABANDONED_SCORE = 20;
 function factsFor(week, games) {
   const facts = [], final = games.find(g => g.round === 'Championship');
   if (final && final.as !== final.bs) {
@@ -446,12 +448,13 @@ function weeklyAwards(games) {
   const sides = games.flatMap(g => [{ t: g.a, s: g.as, o: g.b, os: g.bs }, { t: g.b, s: g.bs, o: g.a, os: g.as }]).sort((x, y) => y.s - x.s);
   const margins = games.map(g => ({ w: g.as >= g.bs ? g.a : g.b, l: g.as >= g.bs ? g.b : g.a, ws: Math.max(g.as, g.bs), ls: Math.min(g.as, g.bs) }))
     .map(m => ({ ...m, m: m.ws - m.ls })).sort((x, y) => y.m - x.m);
+  const blowout = margins.find(m => m.ls >= ABANDONED_SCORE);
   const awards = [
     `🥊 High Score Belt: ${sides[0].t} (${pts(sides[0].s)})`,
     `🚽 Toilet Bowl: ${sides[sides.length - 1].t} (${pts(sides[sides.length - 1].s)})`,
-    `🚜 Biggest Blowout: ${margins[0].w} over ${margins[0].l}, ${pts(margins[0].ws)}–${pts(margins[0].ls)}`,
+    blowout && `🚜 Biggest Blowout: ${blowout.w} over ${blowout.l}, ${pts(blowout.ws)}–${pts(blowout.ls)}`,
     `😰 Nail-Biter: ${margins[margins.length - 1].w} over ${margins[margins.length - 1].l} by ${pts(margins[margins.length - 1].m)}`,
-  ];
+  ].filter(Boolean);
   if (sides[1].s < sides[1].os) awards.push(`🥷 Robbed: ${sides[1].t} scored ${pts(sides[1].s)} (2nd-most) and still lost`);
   // A win with one of the three lowest scores (with only two games, one of the two lowest)
   sides.slice(-Math.min(3, sides.length / 2)).filter(x => x.s > x.os).forEach(x => awards.push(`🍀 Lucky Win: ${x.t} won with just ${pts(x.s)}`));

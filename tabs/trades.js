@@ -130,7 +130,7 @@ function tradeGradesHelp() {
         ${text('Deal grade: was it fair on the day?', 'Every player and pick counts at its trade value on that day. Picks count as early, mid or late, by how the team they came from was doing. One star is worth more than several lesser players with the same total. Trade values go back to April 2019, so older trades have no deal grade.')}
         ${text('Outcome grade: how did it turn out?', `It covers the ${TRADE_GRADE_YEARS} years after the trade and counts three things:`)}
         <ul class="list-disc space-y-1 pl-5">
-            <li>Points the new players added as starters (${pct(OUTCOME_WEIGHTS.por)}): what they scored beyond a weak starter, one who beats only a quarter of the starters at the position. Consolation games don't count.</li>
+            <li>Points the new players added as starters (${pct(OUTCOME_WEIGHTS.por)}): what they scored beyond a weak starter, one who beats only a quarter of the starters at the position. Consolation games and bye weeks don't count.</li>
             <li>Trade value still on the team (${pct(OUTCOME_WEIGHTS.value)}).</li>
             <li>Playoffs and titles (${pct(OUTCOME_WEIGHTS.success)}), in seasons where the new players started at least ${SUCCESS_MIN_STARTS} times.</li>
         </ul>

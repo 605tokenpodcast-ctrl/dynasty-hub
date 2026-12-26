@@ -7,7 +7,7 @@
 // {...} }, rostered: [{ league, owner, nfl }] }. An event: { league, season, ts, kind: 'draft' | 'pick' (a traded pick that
 // became the player) | 'trade' | 'add' | 'drop', who, and what journeyHow and journeyPicksHtml say about it }.
 // One of starts: { starts, pts, weeks: on the roster, played: started at least once }. A week that doesn't count
-// (weekCounts), such as a consolation game, adds to weeks and played only
+// (weekCounts), such as a consolation game or a bye, adds to weeks and played only
 let journeyIndex = null;
 function buildJourneyIndex() {
     if (journeyIndex) return journeyIndex;
@@ -152,7 +152,7 @@ function journeyHow(x) {
     return `${x.waiver ? 'Claimed off waivers' : 'Signed as a free agent'}${x.bid ? ` for $${x.bid}` : ''}, ${escHtml(x.when)}`;
 }
 
-// A week's points, opening the game where there was one (not in a bye week)
+// A week's points, opening the game once it is saved (a week that is still being played has none yet)
 const journeyGame = (league, owner, w, label) => buildHubData().games.some(g => g.league === league && g.season === w.season && g.weekNum === w.week && (g.t1 === owner || g.t2 === owner))
     ? gameLink(league, w.season, w.week, owner, label) : label;
 
@@ -225,7 +225,7 @@ function journeyPlayerHtml(e) {
             <div class="grid grid-cols-2 gap-2 md:grid-cols-4 max-md:[&>:last-child:nth-child(odd)]:col-span-2">
                 ${value ? statTile('Trade value today', value.toLocaleString(), leagues.length > 1 ? 'the highest in any league' : '') : ''}
                 ${statTile('Managers', managers, `in ${plural(leagues.length, 'league')}`)}
-                ${statTile('Points as a starter', !total.starts ? '–' : total.pts < 1000 ? journeyPoints(total.pts) : Math.round(total.pts).toLocaleString(), total.starts ? `in ${plural(total.starts, 'start')}` : weeks.some(w => w.started) ? 'only in games that don\'t count' : 'never started')}
+                ${statTile('Points as a starter', !total.starts ? '–' : total.pts < 1000 ? journeyPoints(total.pts) : Math.round(total.pts).toLocaleString(), total.starts ? `in ${plural(total.starts, 'start')}` : weeks.some(w => w.started) ? 'only in weeks that don\'t count' : 'never started')}
                 ${best ? statTile('Best week', journeyGame(best.league, best.who, best, journeyPoints(best.pts)), `for ${escHtml(best.who)}, ${best.season} Week ${best.week}, ${escHtml(best.league)}`) : ''}
             </div>
             ${e.rostered.length ? `
@@ -276,7 +276,7 @@ function journeyManagersHtml(e) {
         <section class="space-y-4">
             <div>
                 <h2 class="section-title">Points for each manager</h2>
-                <p class="section-sub">Only weeks in the starting lineup count, all leagues together. Consolation games don't.</p>
+                <p class="section-sub">Only weeks in the starting lineup count, all leagues together. Consolation games and bye weeks don't.</p>
             </div>
             <div class="card overflow-hidden">${dataTable({
                 id: 'journey-managers', rows, sorted: 1, first: 8, noun: 'managers', cols: [

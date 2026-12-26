@@ -5,7 +5,7 @@
 const BENCHED_PLAYERS = 25;
 
 // The finished weeks of the newest season with lineups: { season, weeks }, weeks being a list of teams per league and week.
-// Each team is its lineup, plus starter and benched (the best player on either side of it) and res ('' without a game).
+// Each team is its lineup, plus starter and benched (the best player on either side of it) and res.
 function seasonWeeks(league) {
     const { lineups, games } = buildHubData(), picked = lineups.filter(l => league === 'ALL' || l.league === league);
     const season = picked.reduce((newest, l) => Math.max(newest, l.season), 0), key = (lg, week, owner = '') => `${lg}||${week}||${owner}`;
@@ -13,9 +13,9 @@ function seasonWeeks(league) {
     const top = list => list.reduce((best, p) => !best || p.pts > best.pts ? p : best, null), weeks = {};
     picked.filter(l => l.season === season).forEach(l => {
         const k = key(l.league, l.weekNum);
-        (weeks[k] = weeks[k] || []).push({ ...l, starter: top(l.starters), benched: top(l.bench), res: results.get(key(l.league, l.weekNum, l.owner)) || '' });
+        (weeks[k] = weeks[k] || []).push({ ...l, starter: top(l.starters), benched: top(l.bench), res: results.get(key(l.league, l.weekNum, l.owner)) });
     });
-    return { season, weeks: Object.values(weeks).filter(list => list.some(t => t.res)) }; // a week without a finished game is still being played
+    return { season, weeks: Object.values(weeks) };
 }
 
 function renderWeeklyAwards() {
@@ -43,14 +43,14 @@ function renderWeeklyAwards() {
 
 const oneDecimal = n => n.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const teamWeek = (t, all) => `in ${escHtml(`${all ? `${t.league}, ` : ''}${weekText(t)}`)}`;
-const teamGameLink = (t, points) => t.res ? gameLink(t.league, t.season, t.weekNum, t.owner, points.toFixed(2)) : points.toFixed(2); // no link in a week off
+const teamGameLink = (t, points) => gameLink(t.league, t.season, t.weekNum, t.owner, points.toFixed(2));
 const lineupPlayer = p => `${playerLink(p.name)} (${escHtml(p.pos)})`;
 
 // A line in an opened row: a name with a note on the left, points that open the game and its result on the right
 const teamLine = (t, points, name, note) => `
     <div class="flex items-start justify-between gap-3 py-2">
         <div class="min-w-0"><p class="break-words">${name}</p><p class="note">${note}</p></div>
-        <span class="flex shrink-0 items-center gap-2 tabular-nums">${teamGameLink(t, points)}${t.res ? resultTag(t.res) : ''}</span>
+        <span class="flex shrink-0 items-center gap-2 tabular-nums">${teamGameLink(t, points)}${resultTag(t.res)}</span>
     </div>`;
 
 // --- High scores ---
@@ -76,15 +76,11 @@ function weekTopsHtml(rows, all) {
             <div class="card overflow-hidden">${dataTable({
                 id: 'week-tops', rows, first: 8, noun: 'weeks', sorted: 0, cols: [
                     { label: 'Week', value: r => r.week, html: r => r.week },
-                    { label: 'Manager', html: ({ teams: [t] }) => {
-                        const note = [all && t.league, !t.res && 'no game that week'].filter(Boolean).join(', ');
-                        return `${managerLink(t.owner)}${note ? `<span class="note block">${escHtml(note)}</span>` : ''}`;
-                    } },
+                    { label: 'Manager', html: ({ teams: [t] }) => `${managerLink(t.owner)}${all ? `<span class="note block">${escHtml(t.league)}</span>` : ''}` },
                     { label: 'Best starter', from: 'md', fold: false, html: ({ teams: [t] }) => starter(t) },
                     { label: 'Score', num: true, value: r => r.teams[0].score, html: ({ teams: [t] }) => `<span class="font-semibold">${teamGameLink(t, t.score)}</span>` }
                 ],
-                detail: r => `<div class="divided">${r.teams.map(t => teamLine(t, t.score, `${managerLink(t.owner)}${all ? ` in ${leagueLink(t.league)}` : ''}`,
-                    `Best starter: ${starter(t)}${t.res ? '' : '. No game that week.'}`)).join('')}</div>`
+                detail: r => `<div class="divided">${r.teams.map(t => teamLine(t, t.score, `${managerLink(t.owner)}${all ? ` in ${leagueLink(t.league)}` : ''}`, `Best starter: ${starter(t)}`)).join('')}</div>`
             })}</div>
         </section>`;
 }
@@ -116,7 +112,7 @@ function benchHtml(benched, managers, league) {
                     ${dataTable({
                         id: 'bench-players', rows: benched.slice(0, BENCHED_PLAYERS), first: 8, noun: 'players', cols: [
                             { label: 'Player', html: t => `${lineupPlayer(t.benched)}<span class="note block">${managerLink(t.owner)} ${teamWeek(t, all)}</span>` },
-                            { label: 'Result', html: t => t.res ? resultTag(t.res) : '–' },
+                            { label: 'Result', html: t => resultTag(t.res) },
                             { label: 'Points', num: true, html: t => `<span class="font-semibold">${teamGameLink(t, t.benched.pts)}</span>` }
                         ]
                     })}
@@ -136,7 +132,7 @@ function benchHtml(benched, managers, league) {
                 </div>
             </div>
             ${expander('What counts here', `
-                <p>Every finished week counts, but consolation games don't. A benched player counts even when there was no spot for them in the lineup.</p>
+                <p>Every finished week counts, but not consolation games and bye weeks. A benched player counts even when there was no spot for them in the lineup.</p>
                 ${all ? `<p>The total covers every league a manager plays in, so it grows with the number of teams. The average per team and week is the fairer comparison.</p>
                 <p>The RSO leagues are missing because their lineups aren't saved.${noBench ? ` ${escHtml(noBench)} has no bench, so it only adds the odd player who was left out of a lineup.` : ''}</p>` : ''}`)}
         </section>`;

@@ -128,6 +128,7 @@ function seasonTotals(games) {
 const weekText = g => g.week.replace(' ', '\u00a0'); // "Week 5" stays on one line
 const recordWeek = g => `${g.season} ${weekText(g)}`;
 const recordGame = ({ owner, g }) => ({ league: g.league, season: g.season, week: g.weekNum, owner }); // what entryValue links to
+const realWin = x => x.res === 'W' && x.oppScore >= ABANDONED_SCORE; // one that can be a blowout: the other team had a lineup
 
 // --- Record watch: what this season did to the records of its league ---
 
@@ -138,7 +139,7 @@ const WATCHED_GAMES = [
     { icon: '💥', title: 'Highest score', did: 'scored', near: 15, val: x => x.score },
     { icon: '🪫', title: 'Lowest score', did: 'scored', near: 10, low: true, val: x => x.score, only: x => x.score >= ABANDONED_SCORE },
     { icon: '💔', title: 'Most points in a loss', did: 'lost with', near: 12, val: x => x.score, only: x => x.res === 'L' },
-    { icon: '🚜', title: 'Biggest blowout', did: 'won by', near: 15, val: x => x.score - x.oppScore }
+    { icon: '🚜', title: 'Biggest blowout', did: 'won by', near: 15, val: x => x.score - x.oppScore, only: realWin }
 ];
 const WATCHED_AVERAGE = { icon: '🚀', title: 'Most points per game', did: 'averaged', near: 6, digits: 1 };
 
@@ -315,7 +316,7 @@ function gameRecords({ games, all }) {
     });
     return [
         recordCard('💥', 'Highest score', 'Most points in one game.', topTen(sides, x => x.score, score)),
-        recordCard('🚜', 'Biggest blowout', 'Largest margin of victory.', topTen(wins, margin, win)),
+        recordCard('🚜', 'Biggest blowout', `Largest win over a team with ${ABANDONED_SCORE} points or more.`, topTen(wins.filter(realWin), margin, win), { empty: 'No win like that yet.' }),
         recordCard('😰', 'Nail-Biter', 'Closest win on record.', topTen(wins, x => -margin(x), win)),
         recordCard('💔', 'Heartbreak Award', 'Most points in a loss.', topTen(losses, x => x.score, score)),
         recordCard('🪦', 'Lowest playoff score', 'Fewest points in a playoff game.', topTen(playoffs, x => -x.score, score), { empty: 'No playoff games yet.' })
@@ -403,6 +404,6 @@ function recordRulesHtml({ games, all }) {
         ${all ? '<p>Some leagues score higher than others, which is why a few of them fill these lists. Pick a league at the top of the page to see its own records.</p>' : ''}
         ${!all && hasMedianGame(league, newest) ? `<p>Season records in ${escHtml(league)} include a second result each week, against the league median.</p>` : ''}
         <p>Streaks stay within one league and carry over from one season to the next. A highest-scoring season takes at least 10 games, and a nemesis at least 5 meetings. When two managers lost as many finals, the one with fewer titles comes first.</p>
-        <p>Scores under ${ABANDONED_SCORE} are left out of the lowest scores, because those teams had stopped setting a lineup.</p>
+        <p>A team under ${ABANDONED_SCORE} points had stopped setting a lineup. So its score is left out of the lowest scores, and a win over it out of the blowouts. Both count for everything else.</p>
         <p>Record watch shows a score within 15 points of the record (10 for the lowest score, 12 for points in a loss), an average within 6 points and a streak within 3 games.${all ? ' The RSO leagues only show up there when you pick one.' : ''}</p>`);
 }

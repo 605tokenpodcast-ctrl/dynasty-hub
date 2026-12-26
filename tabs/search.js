@@ -135,11 +135,12 @@ function spotlight(el) {
     if (el.tabIndex < 0) el.tabIndex = -1; // so that it can have the focus
     el.focus({ preventScroll: true });
     requestAnimationFrame(() => {
+        updateSectionBar(); // on a page that has just opened
         // What stays on screen above it: the header on a computer, and the page's section buttons
         const header = document.querySelector('header'), bar = document.querySelector(`#tab-${currentActiveTab} > .section-bar`);
         const covered = Math.max(0, header.offsetHeight + parseFloat(getComputedStyle(header).top)) + (bar && getComputedStyle(bar).position === 'sticky' ? bar.offsetHeight : 0);
         const top = el.getBoundingClientRect().top + window.scrollY - covered - 12;
-        window.scrollTo(0, Math.max(0, top));
+        window.scrollTo(0, top > 100 ? top : 0); // so close to the top of the page, all of it can stay
         sectionJump = { id: el.id, y: window.scrollY }; // ui.js
         updateSectionBar();
         el.classList.add('ring-2', 'ring-accent', 'ring-offset-4', 'ring-offset-darkbg');

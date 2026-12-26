@@ -200,18 +200,36 @@ async function changingPages() {
   await page.context().close();
 }
 
+// A link on another page, or the search, leads to a section of a page that wasn't open yet
+async function linksToSections() {
+  const { page, problem } = await openSite('390px', 390, 844, '?tab=luck');
+  for (const [tab, id, name] of [['home', 'home-latest', 'Trades'], ['records', 'records-streaks', 'Streaks'], ['analytics', 'lineup-iq', 'Lineup IQ']]) {
+    await page.evaluate(([t, el]) => goToPage(t, el), [tab, id]);
+    await settle(page);
+    const at = await barOf(page), pill = at && at.pills.find(p => p.name === name && p.section), gap = pill && pill.section.top - at.bottom;
+    if (!pill) problem(`a link to "${name}" on the page "${tab}" shows no button for it`);
+    else if (gap < 0 || gap > 40) problem(`a link to "${name}" on the page "${tab}" leads to ${Math.round(gap)}px below the buttons`);
+    else if (marked(at) !== name) problem(`after a link to "${name}" on the page "${tab}", "${marked(at)}" is marked`);
+  }
+  await page.context().close();
+}
+
 // Home between two seasons has other sections
 async function offseason() {
   for (const [what, width, height] of [['390px in the offseason', 390, 844], ['1280px in the offseason', 1280, 800]]) {
     const { page, show, problem } = await openSite(what, width, height, '?offseason=1');
     await page.waitForFunction(() => /[▲▼]/.test(document.getElementById('offseason-movers').textContent), null, { timeout: 20000 });
     await checkPage(page, show, 'home', OFFSEASON, problem);
+    // The search for it leads to the page from the top
+    await page.evaluate(() => { window.scrollTo(0, 2000); searchFor('offseason home').flatMap(g => g.items)[0].go(); });
+    await settle(page);
+    if (await page.evaluate(() => window.scrollY)) problem('the search for "offseason home" doesn\'t lead to the top of the page');
     await page.context().close();
   }
 }
 
 try {
-  await Promise.all([everyPage('390px', 390, 844), everyPage('1280px', 1280, 800), changingPages(), offseason()]);
+  await Promise.all([everyPage('390px', 390, 844), everyPage('1280px', 1280, 800), changingPages(), linksToSections(), offseason()]);
   if (!failures.length) console.log('sections check passed');
 } finally {
   await browser.close();

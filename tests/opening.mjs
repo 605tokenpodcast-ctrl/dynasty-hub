@@ -65,7 +65,15 @@ async function openSite(what, { query = '', before } = {}) {
       .observe(document.getElementById('app-container'), { childList: true, subtree: true });
   });
   const drawn = () => page.waitForFunction(() => drawings.length && !document.querySelector('.page-loading'));
-  return { page, drawn, problem };
+  // Until whatever waits for the next paint has had its turn, however slow the machine is
+  const settled = () => page.evaluate(() => new Promise(done => requestAnimationFrame(() => setTimeout(() => requestAnimationFrame(() => setTimeout(done))))));
+  // What ok says about the page: true, or what's still wrong after a few seconds
+  const reaches = async ok => {
+    await settled();
+    await page.waitForFunction(f => (0, eval)(f)() === true, `(${ok})`, { timeout: 5000 }).catch(() => {});
+    return page.evaluate(ok);
+  };
+  return { page, drawn, settled, reaches, problem };
 }
 
 const ALWAYS_DRAWN = ['matchups', 'playoffs', 'weeklyawards', 'review']; // each time they open: scores, odds and articles can be newer
@@ -92,12 +100,12 @@ async function answersFirst() {
 
 // Every later time: all there in the same moment, without a loading line. The pages with news are drawn again after that
 async function thereAtOnce() {
-  const { page, problem } = await openSite('second opening');
+  const { page, settled, problem } = await openSite('second opening');
   for (const tab of await pagesOf(page)) {
     await page.evaluate(t => switchTab(t), tab);
     await page.evaluate(() => { switchTab('home'); drawings.length = 0; lines = 0; window.scrollTo(0, 600); });
     const now = await page.evaluate(t => { tap(t); return look(t); }, tab);
-    await page.waitForTimeout(120);
+    await settled();
     const { again, line } = await page.evaluate(() => ({ again: drawings.map(d => d.tab).join(), line: lines }));
     if (!now.rest || now.scroll || line) problem(`"${tab}" shows ${now.rest} parts, scrolled to ${now.scroll}, with ${line} loading lines`);
     if (again !== (ALWAYS_DRAWN.includes(tab) ? tab : '')) problem(`"${tab}" is drawn again: ${again || 'no'}`);
@@ -111,7 +119,7 @@ async function thereAtOnce() {
 
 // Someone who taps on before a page is drawn: it isn't drawn for nothing, and it's fine later on
 async function quickTaps() {
-  const { page, drawn, problem } = await openSite('two quick taps');
+  const { page, drawn, settled, problem } = await openSite('two quick taps');
   await page.evaluate(() => { tap('records'); tap('drafts'); });
   await drawn();
   const first = await page.evaluate(() => ({ drawn: drawings.map(d => d.tab).join(), at: look('drafts'), records: look('records').open }));
@@ -126,7 +134,7 @@ async function quickTaps() {
   if (on.focus !== 'H1' || on.scroll) problem(`a manager who was picked first moves the page after it: the focus is on ${on.focus}, at ${on.scroll}px`);
   // A page that a script opens is drawn in the same moment, also while another one waits
   const direct = await page.evaluate(() => { drawings.length = 0; tap('trades'); switchTab('luck'); return look('luck'); });
-  await page.waitForTimeout(150);
+  await settled();
   const all = await page.evaluate(() => drawings.map(d => d.tab).join());
   if (!direct.rest || direct.line || all !== 'luck') problem(`a page opened by a script shows ${direct.rest} parts right away, and draws ${all}`);
   await page.context().close();
@@ -134,12 +142,11 @@ async function quickTaps() {
 
 // What leads to a part of a page, or changes something on it, still does when the page had yet to be drawn
 async function leadsThere() {
-  const { page, drawn, problem } = await openSite('links to a part of a page');
+  const { page, drawn, settled, reaches, problem } = await openSite('links to a part of a page');
   const go = async (what, call, ok) => {
     await page.evaluate(f => { drawings.length = 0; tap((0, eval)(f)); }, call);
     await drawn();
-    await page.waitForTimeout(200);
-    const got = await page.evaluate(ok);
+    const got = await reaches(ok);
     if (got !== true) problem(`${what}: ${got}`);
   };
   await go('a section', `() => goToPage('awardcenter', 'career-awards')`, () => {
@@ -158,9 +165,10 @@ async function leadsThere() {
   // Back to where someone was on the page before
   await page.evaluate(() => tap('records')); await drawn();
   const was = await page.evaluate(() => { window.scrollTo(0, 1500); return Math.round(scrollY); });
-  await page.waitForTimeout(100);
+  await settled();
   await page.evaluate(() => { drawings.length = 0; tap('luck'); }); await drawn();
-  await page.goBack(); await page.waitForTimeout(300);
+  await page.goBack();
+  await page.waitForFunction(y => currentActiveTab === 'records' && Math.abs(scrollY - y) <= 60, was, { timeout: 5000 }).catch(() => {});
   const at = await page.evaluate(() => ({ tab: currentActiveTab, y: Math.round(scrollY) }));
   if (at.tab !== 'records' || Math.abs(at.y - was) > 60) problem(`Back leads to "${at.tab}" at ${at.y}px instead of "records" at ${was}px`);
   await page.context().close();
@@ -168,7 +176,7 @@ async function leadsThere() {
 
 // A page that was drawn before still takes in what has changed since
 async function staysCurrent() {
-  const { page, drawn, problem } = await openSite('what changes between two visits');
+  const { page, drawn, settled, problem } = await openSite('what changes between two visits');
   // The charts on Analytics start on the manager this device belongs to
   const starts = () => page.evaluate(() => Object.values(dotCharts).map(c => c.dots[c.at].owner).join());
   await page.evaluate(() => tap('analytics')); await drawn();
@@ -183,7 +191,8 @@ async function staysCurrent() {
       window.chatFetchJson = async url => { if (!url.includes('/gazette')) throw new Error('offline'); asked++; if (!ok) throw new Error('offline'); return [{ week: Number(document.getElementById('weeklyawards-week').value), text: 'A title\nA story' }]; };
       switchTab('home'); drawings.length = 0; tap('weeklyawards');
     }, works);
-    await page.waitForTimeout(400);
+    await settled();
+    if (works) await page.waitForSelector('[id^="sleeper-gazette-"] button', { timeout: 5000 }).catch(() => {});
     return page.evaluate(() => ({ asked, buttons: document.querySelectorAll('[id^="sleeper-gazette-"] button').length }));
   };
   const off = await gazettes(false), on = await gazettes(true), again = await gazettes(true);

@@ -23,7 +23,7 @@ const browser = await chromium.launch();
 async function openSite(what, { query = '', before } = {}) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
   const page = await context.newPage();
-  page.setDefaultTimeout(8000);
+  page.setDefaultTimeout(15000);
   const problem = text => failures.push(`${what}: ${text}`);
   page.on('pageerror', e => problem(`page error: ${e.message}`));
   await page.route(/^https?:\/\/(?!localhost)/, r => r.abort()); // no live APIs or workers

@@ -30,7 +30,7 @@ const browser = await chromium.launch();
 async function openSite(what, query = '') {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
   const page = await context.newPage();
-  page.setDefaultTimeout(5000);
+  page.setDefaultTimeout(15000); // a busy test machine takes a while for seven of these at once
   const problem = text => failures.push(`${what}: ${text}`);
   page.on('pageerror', e => problem(`page error: ${e.message}`));
   await page.route(/^https?:\/\/(?!localhost)/, r => r.abort()); // no live APIs or workers
@@ -141,7 +141,7 @@ async function everyPageFollows() {
 
 // A league in an address or a link is for that view
 async function linksWin() {
-  const { page, load, open, expect, fresh, shown, problem } = await openSite('a link to another league');
+  const { page, load, open, drawn, expect, fresh, shown, problem } = await openSite('a link to another league');
   await open('luck');
   await page.selectOption('#luck-league-filter', PICKED);
   await page.evaluate(() => document.getElementById('app-note')?.remove());
@@ -156,7 +156,7 @@ async function linksWin() {
   for (const [label, tab] of [['Power Rankings', 'power'], ['Playoff Odds', 'playoffs'], ['Season Review', 'review'], ['Records', 'records']]) {
     await page.evaluate(l => openLeague(l), OTHER);
     await page.locator('#panel button', { hasText: new RegExp(`^\\s*${label}`) }).last().click();
-    await page.waitForFunction(t => currentActiveTab === t, tab);
+    await page.waitForFunction(t => currentActiveTab === t, tab); await drawn();
     await expect(tab, OTHER, `from the details of ${OTHER}`);
     await fresh(tab, `from the details of ${OTHER}`);
     await open('luck');

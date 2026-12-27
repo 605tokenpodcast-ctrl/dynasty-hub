@@ -95,7 +95,7 @@ try {
   await page.evaluate(() => { switchTab('synergy'); openTradeModal(0); });
   const modal = await page.evaluate(() => {
     const deals = [...document.querySelectorAll('#modal-body > div')];
-    return { count: Number(document.querySelector('#trade-pairs tbody .num').textContent), deals: deals.length, graded: deals.filter(d => /Deal grade.*(Outcome grade|Salary|Not graded)/s.test(d.textContent)).length };
+    return { count: Number(document.querySelector('#trade-pairs tbody .num').textContent), deals: deals.length, graded: deals.filter(d => /Deal grade.*(Outcome grade|Worth:|Not graded)/s.test(d.textContent)).length };
   });
   if (!modal.count || modal.deals !== modal.count || modal.graded !== modal.count) failures.push(`the first pair has ${modal.count} trades, its panel shows ${modal.deals}, ${modal.graded} with grades`);
   await page.evaluate(() => closePanel());

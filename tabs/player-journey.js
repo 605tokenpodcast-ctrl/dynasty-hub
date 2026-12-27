@@ -39,7 +39,7 @@ function addToJourneys() {
         if (e) e.events.push({ league, season, ts: new Date(season, 4, 1).getTime(), kind: 'draft', who: getMasterOwner(r[4]),
             type: String(r[1] || '').toLowerCase(), round: r[2], pick: r[3], from: r[6] ? getMasterOwner(r[6]) : '' });
     });
-    sectionRows(league, 'trades').forEach(r => {
+    if (!isHistoryOnly(league)) sectionRows(league, 'trades').forEach(r => { // without rosters, trades alone don't say who had a player
         if (!r[3] || !r[4]) return;
         const sides = tradeSidesOf(r[4]);
         sides.forEach(side => side.items.forEach(item => {
@@ -398,7 +398,7 @@ function journeyCoverHtml() {
         <p>Drafts, trades, waiver moves and weekly lineups: ${Object.entries(since).sort((a, b) => a[1] - b[1]).map(([l, y]) => `${escHtml(l)} since ${y}`).join(', ')}.</p>
         <p>Starts, weeks on the bench and points leave out consolation games.</p>
         <p>When a pickup was never saved, or a new manager took over a team, the first lineup a player was in stands for the day they arrived.</p>
-        ${none.length ? `<p>${escHtml(nameList(none))} ${none.length === 1 ? 'has' : 'have'} scores and standings only, so no players.</p>` : ''}`);
+        ${none.length ? `<p>${escHtml(nameList(none))} ${none.length === 1 ? 'has' : 'have'} no rosters saved, so only the <a href="?tab=trades" data-go="trades" class="link">Trade Log</a> shows who was traded there.</p>` : ''}`);
 }
 
 // --- The page ---

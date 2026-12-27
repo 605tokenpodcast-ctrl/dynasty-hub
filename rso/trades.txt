@@ -1,0 +1,137 @@
+# Trades of the RSO leagues, read from RSO's Transactions pages on 2026-12-26.
+# league|season|week|date|team: what it got|team: what it got   (2027 R3 = third round pick of 2027)
+3466|2026|10|2026-11-10|Smokers Haven: 2028 R3, 2027 R3, Darius Cooper (WR), Keaton Mitchell (RB)|Russini's rumor mills: Adonai Mitchell (WR), Zach Charbonnet (RB)
+3466|2026|10|2026-11-10|Burnt Cookies: 2027 R2|Russini's rumor mills: Kirk Cousins (QB)
+3466|2026|8|2026-10-27|Russini's rumor mills: 2027 R3, Zachariah Branch (WR)|DarkStar Dragons: Xavier Worthy (WR)
+3466|2026|7|2026-10-21|Smokers Haven: 2027 R2|No Rings Just Bling: Michael Wilson (WR)
+3466|2026|1|2026-06-28|Leno: 2028 R1, 2027 R1|No Rings Just Bling: Jaxon Smith-Njigba (WR)
+3466|2026|1|2026-05-07|Russini's rumor mills: 2026 R3|DarkStar Dragons: 2027 R3
+3466|2026|1|2026-05-05|Straight trash: 2027 R3, 2026 R2|Bend over and Goff: 2026 R2
+3466|2026|1|2026-03-03|Bend over and Goff: 2026 R3, 2026 R3|Leno: Tucker Kraft (TE)
+3466|2025|1|2025-08-24|Smokers Haven: Tyjae Spears (RB), Zach Charbonnet (RB)|Leno: 2026 R3, 2026 R3, 2026 R1, Rasheen Ali (RB), Anthony Richardson Sr. (QB)
+3466|2025|1|2025-05-09|Burnt Cookies: 2025 R3|No Rings Just Bling: 2027 R3, 2026 R3
+3466|2025|1|2025-05-08|Smokers Haven: Jaydon Blue (RB)|Bend over and Goff: 2026 R3, 2026 R2
+3466|2024|7|2024-10-15|Won't you be my naber: DeVonta Smith (WR)|Smokers Haven: 2026 R3, Dalvin Cook (RB)
+3466|2024|7|2024-10-15|No Rings Just Bling: Joe Burrow (QB)|Smokers Haven: 2025 R2, 2026 R3, Pierre Strong Jr. (RB), KJ Hamler (WR), Hunter Henry (TE)
+3466|2024|3|2024-09-18|Burnt Cookies: Dak Prescott (QB)|Smokers Haven: 2025 R1, Tua Tagovailoa (QB)
+3466|2024|1|2024-05-06|Fish: 2025 R2|Smokers Haven: 2024 R2
+3466|2024|1|2024-05-06|No Rings Just Bling: 2024 R2|Donkey Puncher: 2024 R3, 2024 R3
+3466|2024|1|2024-05-05|Jarvis: 2024 R2, 2024 R3|Burnt Cookies: 2024 R2
+3466|2024|1|2024-05-05|baldbeavers: 2024 R2, 2024 R3|Smokers Haven: 2024 R2
+3466|2023|9|2023-11-03|Andy: Mike White (QB), 2024 R2|Killer Cardz: 2024 R3, Zach Wilson (QB)
+3466|2023|8|2023-10-27|Inside Insight: Evan Engram (TE), 2025 R3|Smokers Haven: 2025 R3, 2024 R2, Noah Fant (TE)
+3466|2023|8|2023-10-26|Teabaggers: Geno Smith (QB)|Smokers Haven: 2024 R3, Deshaun Watson (QB)
+3466|2023|8|2023-10-26|DarkStar Dragons: Gardner Minshew (QB)|Burnt Cookies: 2024 R2
+3466|2023|8|2023-10-25|Teabaggers: Justin Fields (QB)|baldbeavers: 2025 R3, 2024 R2, Jameson Williams (WR)
+3466|2023|8|2023-10-25|Donkey Puncher: Josh Jacobs (RB)|baldbeavers: Tee Higgins (WR), Allen Robinson II (WR)
+3466|2023|8|2023-10-25|Leno: Jaylen Waddle (WR), CeeDee Lamb (WR)|Smokers Haven: 2024 R3, 2024 R2, 2024 R1, DeVonta Smith (WR)
+3466|2023|1|2023-05-02|baldbeavers: 2024 R1, 2023 R1|Smokers Haven: 2024 R3, 2023 R1
+3466|2023|1|2023-04-23|Donkey Puncher: Logan Thomas (TE)|Andy: 2024 R3
+3466|2023|1|2023-04-06|Teabaggers: Deshaun Watson (QB)|Andy: George Pickens (WR), Amari Cooper (WR)
+3466|2022|6|2022-10-13|Smokers Haven: Alvin Kamara (RB)|Fish: 2024 R3, 2023 R3, 2024 R2, Jameis Winston (QB)
+3466|2022|6|2022-10-13|Smokers Haven: Tyler Higbee (TE)|baldbeavers: 2023 R3, Cole Kmet (TE)
+3466|2022|6|2022-10-13|Smokers Haven: Dawson Knox (TE), Zach Ertz (TE)|Donkey Puncher: Tee Higgins (WR), Austin Hooper (TE)
+3466|2022|6|2022-10-13|Killer Cardz: Derek Carr (QB)|baldbeavers: 2023 R2, Matt Ryan (QB)
+3466|2022|1|2022-05-21|Killer Cardz: Miles Sanders (RB)|Smokers Haven: 2023 R3
+3466|2022|1|2022-05-20|Burnt Cookies: Tua Tagovailoa (QB)|Smokers Haven: 2023 R3, 2024 R2
+3466|2022|1|2022-05-12|Smokers Haven: 2022 R3|Leno: 2023 R3
+3466|2022|1|2022-05-11|baldbeavers: 2023 R2|Burnt Cookies: 2022 R3
+3466|2022|1|2022-05-10|DarkStar Dragons: 2023 R2|Smokers Haven: 2022 R3
+3466|2022|1|2022-05-08|Andy: 2022 R2|Leno: 2022 R3, 2023 R2
+3466|2022|1|2022-05-07|Donkey Puncher: 2022 R2, 2024 R1|Fish: 2022 R1
+3466|2021|11|2021-11-18|Killer Cardz: George Kittle (TE), Russell Wilson (QB)|Fish: 2022 R1, Jace Sternberger (TE), Christopher Herndon IV (TE), Hayden Hurst (TE), Jared Goff (QB)
+3466|2021|11|2021-11-17|baldbeavers: Justin Fields (QB), 2022 R2|Smokers Haven: 2023 R3, Lamar Jackson (QB)
+3466|2021|1|2021-05-19|Smokers Haven: nothing|Burnt Cookies: 2022 R3, JuJu Smith-Schuster (WR)
+3466|2021|1|2021-05-06|DarkStar Dragons: 2023 R3, 2022 R1|Smokers Haven: 2021 R2, 2021 R3, 2021 R3
+3466|2020|11|2020-11-17|Killer Cardz: Mark Andrews (TE)|Donkey Puncher: 2021 R3
+3466|2020|10|2020-11-11|Fish: Jake Luton (QB)|Osirus: nothing
+3466|2020|10|2020-11-11|Fish: Cam Newton (QB)|Osirus: 2021 R2
+3466|2020|6|2020-10-16|Leno: Hunter Henry (TE)|Smokers Haven: 2021 R2, Royce Freeman (RB), Vance McDonald (TE)
+3466|2020|6|2020-10-14|baldbeavers: Ian Thomas (TE), Baker Mayfield (QB)|Smokers Haven: 2021 R1, Dak Prescott (QB)
+3466|2020|1|2020-04-30|Joe: 2021 R3|Smokers Haven: 2020 R3
+3466|2020|1|2020-04-30|Smokers Haven: 2020 R2|Killer Cardz: 2021 R2, 2021 R3, 2021 R3
+3466|2020|1|2020-04-29|baldbeavers: Dak Prescott (QB), 2022 R2|Donkey Puncher: 2021 R3, 2020 R3, Drew Lock (QB)
+3466|2020|1|2020-04-27|Smokers Haven: 2021 R3, 2020 R1|Donkey Puncher: 2020 R3, 2020 R3, 2020 R3, 2021 R1
+3466|2020|1|2020-04-26|Smokers Haven: 2020 R1|Jarvis: 2020 R1, 2020 R2
+3466|2020|1|2020-04-25|Jarvis: 2020 R2|Leno: 2021 R1
+3466|2020|1|2020-04-25|Joe: Courtland Sutton (WR)|Smokers Haven: 2020 R1
+3466|2020|1|2020-04-19|Leno: Aaron Rodgers (QB)|Killer Cardz: 2022 R3, 2021 R2, Kenyan Drake (RB)
+3466|2020|1|2020-04-16|Leno: nothing|Jarvis: 2020 R3, Corey Coleman (WR)
+3466|2020|1|2020-04-14|Leno: nothing|Smokers Haven: 2020 R2, Marcus Mariota (QB)
+3466|2020|1|2020-04-12|Killer Cardz: Chase Edmonds (RB)|Osirus: 2021 R3
+3466|2020|1|2020-04-09|Killer Cardz: Daniel Jones (QB)|Teabaggers: 2021 R2, 2020 R1
+3466|2019|9|2019-11-02|Inside Insight: Darren Fells (TE)|Smokers Haven: 2020 R3, Albert Wilson (WR)
+3466|2019|8|2019-10-22|Inside Insight: Drew Brees (QB)|Leno: 2020 R2, Marcus Mariota (QB)
+3466|2019|7|2019-10-15|Donkey Puncher: Austin Ekeler (RB)|Smokers Haven: 2020 R3, AJ McCarron (QB), Darren Sproles (RB)
+3466|2019|7|2019-10-15|baldbeavers: Evan Engram (TE), Greg Olsen (TE)|Smokers Haven: 2021 R2, 2020 R1, Jordan Reed (TE)
+3466|2019|5|2019-10-01|Leno: Jacoby Brissett (QB)|Smokers Haven: 2021 R3, JJ Arcega-Whiteside (WR)
+3466|2019|3|2019-09-17|Donkey Puncher: Dawson Knox (TE), Chris Thompson (RB)|baldbeavers: Dallas Goedert (TE), Keelan Cole (WR)
+3466|2019|1|2019-06-12|Osirus: Jimmy Garoppolo (QB)|Smokers Haven: 2020 R1
+3466|2019|1|2019-05-29|Leno: 2021 R2|Smokers Haven: 2019 R3, Evan Engram (TE)
+3466|2019|1|2019-05-28|Smokers Haven: Hunter Henry (TE)|Teabaggers: 2020 R2
+3466|2019|1|2019-05-20|Osirus: nothing|Smokers Haven: 2019 R2, Greg Olsen (TE)
+3466|2018|5|2018-10-03|baldbeavers: Andy Dalton (QB), 2019 R3|Smokers Haven: 2019 R2, Spencer Ware (RB), C.J. Anderson (RB)
+3466|2018|5|2018-10-02|Joe: Robert Woods (WR), Adrian Peterson (RB)|Smokers Haven: 2019 R3, 2019 R2, Julius Thomas (TE), Brandon Marshall (WR)
+3466|2018|1|2018-08-07|Smokers Haven: Adrian Peterson (RB)|Leno: Corey Coleman (WR)
+3466|2018|1|2018-08-05|Teabaggers: Allen Hurns (WR)|Joe: 2020 R3
+3466|2018|1|2018-05-28|Smokers Haven: Michael Gallup (WR)|Jarvis: 2019 R2
+3466|2018|1|2018-05-23|Teabaggers: Jake Butt (TE)|Smokers Haven: 2018 R3
+3466|2018|1|2018-05-07|Joe: 2019 R2|Inside Insight: 2018 R2
+3466|2018|1|2018-02-23|Osirus: nothing|Smokers Haven: 2019 R3, DeVante Parker (WR)
+3466|2017|10|2017-11-08|Donkey Puncher: Josh McCown (QB)|Teabaggers: 2018 R2, Hunter Henry (TE)
+3466|2017|7|2017-10-17|Fish: Coby Fleener (TE)|Killer Cardz: nothing
+5149|2026|1|2026-09-02|Bend over and Goff: 2028 R2, 2027 R1|equipo ocho: Jayden Daniels (QB)
+5149|2026|1|2026-08-31|Locked and loaded: 2027 R2|equipo ocho: nothing
+5149|2026|1|2026-08-30|Bend over and Goff: 2027 R3, 2027 R2|Locked and loaded: Sam Darnold (QB)
+5149|2026|1|2026-08-30|Commish: 2027 R2, C.J. Stroud (QB)|DarkStar Dragons: Xavier Worthy (WR), Javonte Williams (RB)
+5149|2026|1|2026-06-30|Commish: 2028 R2, 2028 R1, 2027 R1, Nick Chubb (RB), Joe Mixon (RB)|No Rings Just Bling!: Jaxon Smith-Njigba (WR)
+5149|2026|1|2026-05-27|The fighting rabbits: 2026 R2, 2026 R2|Burnt cookies: 2026 R2
+5149|2026|1|2026-05-25|DarkStar Dragons: Kenneth Walker III (RB)|Locked and loaded: Rome Odunze (WR)
+5149|2026|1|2026-05-25|DarkStar Dragons: 2026 R1|Locked and loaded: 2027 R1, 2026 R1
+5149|2026|1|2026-03-13|Commish: 2028 R1, 2026 R1|Bend over and Goff: 2026 R1
+5149|2025|13|2025-11-25|DarkStar Dragons: Tony Pollard (RB)|Burnt cookies: 2026 R2
+5149|2025|10|2025-11-04|Green solutions Dynasty: Christian McCaffrey (RB)|Bend over and Goff: Brandon Aiyuk (WR), A.J. Brown (WR)
+5149|2025|6|2025-10-07|Locked and loaded: Ricky Pearsall (WR)|Team eight: 2026 R3, RJ Harvey (RB)
+5149|2025|4|2025-09-28|No Rings Just Bling!: Zay Flowers (WR)|Bend over and Goff: 2026 R1
+5149|2025|3|2025-09-17|Bend over and Goff: Sam Darnold (QB)|Team eight: 2026 R2
+5149|2025|2|2025-09-12|No Rings Just Bling!: Joe Flacco (QB)|Locked and loaded: 2027 R2
+5149|2025|1|2025-08-18|Green solutions Dynasty: Tyler Allgeier (RB)|No Rings Just Bling!: 2027 R3, 2026 R3
+5149|2025|1|2025-06-06|Team eight: Alvin Kamara (RB)|Locked and loaded: 2025 R3, 2025 R3, 2025 R3
+5149|2025|1|2025-06-04|Commish: 2026 R1|Burnt cookies: 2027 R3, 2026 R3, 2025 R3, 2025 R2
+5149|2025|1|2025-06-03|Smokey Wayland: 2025 R2, 2025 R2|No Rings Just Bling!: 2027 R3, 2026 R3, 2025 R3, 2026 R2
+5149|2024|12|2024-11-21|Mission completed: Matthew Stafford (QB)|Team eight: 2025 R3, 2025 R3
+5149|2024|12|2024-11-21|Smokers Haven: Najee Harris (RB)|Team eight: 2026 R3, Jordan Whittington (WR)
+5149|2024|12|2024-11-19|Jerry's Jester's: Cooper Kupp (WR)|Team eight: 2025 R3
+5149|2024|10|2024-11-08|Mission completed: Daniel Jones (QB)|Jerry's Jester's: 2025 R2
+5149|2024|10|2024-11-08|Green solutions victory: Amon-Ra St. Brown (WR)|DarkStar Dragons: 2026 R1, Marvin Mims Jr. (WR)
+5149|2024|1|2024-05-10|Burnt cookies: 2024 R3|The fighting rabbits: 2025 R3, 2024 R3
+5149|2024|1|2024-05-09|DarkStar Dragons: 2024 R2, 2024 R2|Mission completed: 2025 R1
+5149|2024|1|2024-05-07|Mission completed: 2024 R2, 2025 R1|The fighting rabbits: 2024 R3, 2024 R3, 2024 R1
+5149|2023|15|2023-12-13|Green solutions victory: Christian Kirk (WR), Travis Kelce (TE)|Team eight: 2024 R2, 2025 R2, Gus Edwards (RB), Dallas Goedert (TE)
+5149|2023|13|2023-11-28|Smokers Haven: Dak Prescott (QB)|Tankforcaleb: 2024 R3, 2025 R3, Antonio Gibson (RB), Cole Kmet (TE), Daniel Jones (QB)
+5149|2023|13|2023-11-28|Smokers Haven: Zack Moss (RB)|Tankforcaleb: Chris Godwin (WR)
+5149|2023|8|2023-10-24|Smokers Haven: Puka Nacua (WR)|Tankforcaleb: 2025 R2, 2024 R3, Matt Breida (RB)
+5149|2023|1|2023-08-25|Green solutions victory: Calvin Ridley (WR)|Tankforcaleb: 2024 R2, 2024 R2, Terry McLaurin (WR)
+5149|2023|1|2023-08-22|Smokers Haven: Chris Evans (RB), Patrick Mahomes (QB)|Tankforcaleb: 2024 R3, 2025 R1, Trey Palmer (WR), Dak Prescott (QB)
+5149|2023|1|2023-08-22|KillerCards: James Conner (RB)|Tankforcaleb: 2025 R1, James Robinson (RB)
+5149|2023|1|2023-05-25|DarkStar Dragons: 2023 R3, 2023 R1|Green solutions victory: 2023 R2, 2024 R2
+5149|2022|14|2022-12-09|TONYROMO9: Derrick Henry (RB)|Kronik: 2023 R1, Drake London (WR)
+5149|2022|14|2022-12-07|Commish: Tyler Huntley (QB), Demarcus Robinson (WR)|Smokers Haven: 2024 R3, 2024 R3, Carson Wentz (QB), David Johnson (RB)
+5149|2022|13|2022-12-03|KillerCards: Nick Chubb (RB)|Cousins Focker: 2023 R3, 2024 R1
+5149|2022|9|2022-11-01|Smokers Haven: Geno Smith (QB)|DarkStar Dragons: 2024 R2, 2023 R2, Albert Okwuegbunam (TE)
+5149|2022|1|2022-08-30|Commish: Tyquan Thornton (WR), Odell Beckham Jr. (WR)|Burnt cookies: 2023 R3, A.J. Brown (WR)
+5149|2022|1|2022-06-14|DarkStar Dragons: 2022 R3|Green solutions victory: 2023 R3
+5149|2022|1|2022-06-08|Burnt cookies: 2022 R2, 2022 R2, 2022 R2|Commish: 2024 R1, 2023 R2
+5149|2022|1|2022-06-07|Burnt cookies: Ezekiel Elliott (RB)|Smokers Haven: 2022 R1
+5149|2022|1|2022-06-06|KillerCards: 2022 R1|Green solutions victory: 2024 R2, 2022 R1
+5149|2022|1|2022-06-02|KillerCards: 2022 R1|Commish: 2022 R2, 2024 R3, 2023 R2, 2023 R1
+5149|2022|1|2022-03-25|Burnt cookies: 2022 R3|Smokers Haven: 2023 R3
+5149|2022|1|2022-02-17|Smokers Haven: Justin Herbert (QB)|Commish: 2022 R2, 2024 R1, 2023 R1
+5149|2021|1|2021-05-16|House Gordon: nothing|The fighting rabbits: 2021 R3
+5149|2021|1|2021-05-14|Commish: 2023 R1|The fighting rabbits: 2021 R2, 2021 R2
+5149|2021|1|2021-05-13|Burnt cookies: 2021 R3, 2021 R3, 2022 R1|Smokers Haven: 2021 R1
+5149|2021|1|2021-05-03|Burnt cookies: 2023 R3|Smokers Haven: 2021 R3
+5149|2021|1|2021-03-27|Burnt cookies: 2021 R2|KillerCards: 2023 R3, 2022 R2
+5149|2021|1|2021-03-26|The fighting rabbits: 2021 R3, 2021 R1|KillerCards: 2023 R2, 2022 R1
+5149|2020|12|2020-11-24|Burnt cookies: D'Andre Swift (RB)|Commish: 2022 R3, 2021 R2, Will Fuller V (WR)
+5149|2020|1|2020-09-13|Commish: Ryan Fitzpatrick (QB)|Green solutions victory: 2021 R3, Marvin Jones Jr. (WR)

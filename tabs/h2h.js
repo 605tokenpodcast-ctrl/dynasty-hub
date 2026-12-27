@@ -516,7 +516,7 @@ async function renderRivalryTrades(a, b) {
             <p id="rivalry-trade-tally" class="section-sub">${escHtml(tally)}</p>
         </div>
         <div>${moreList('rivalry-trades', trades, t => `<div class="px-4 py-3.5">${tradeCardHtml(t.row, t.league, tradeGradeCell(t.row, t.league, t.ts))}</div>`, { first: 2, noun: 'trades', cls: 'card divided' })}</div>
-        <p class="note">Judged by how each trade has played out, or by the trade values of the day when it's too early to tell.</p>`;
+        <p class="note">Judged by how each trade has played out, or by the trade values of the day when it's too early to tell.${trades.some(t => isHistoryOnly(t.league)) ? ' Trades in the RSO leagues have no grades yet.' : ''}</p>`;
 }
 
 // --- Career comparison ---

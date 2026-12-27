@@ -21,7 +21,7 @@ const AWARD_HISTORY_OPTIONS = [
     { key: 'mvp', icon: '🌟', title: 'Season MVP', lineups: true, player: true },
     { key: 'wizard', icon: '🎣', title: 'Waiver Wizard', lineups: true },
     { key: 'spender', icon: '💸', title: 'Big Spender', lineups: true },
-    { key: 'baron', icon: '🤝', title: 'Trade Baron', lineups: true }
+    { key: 'baron', icon: '🤝', title: 'Trade Baron' }
 ];
 
 function populateAwardHistorySelect() {
@@ -82,7 +82,7 @@ function renderAwardHistory() {
     const rows = awardHistoryRows(opt.key, league).flatMap(r => r.winners.map(w => ({ ...w, season: r.season, open: w.soFar || (!!opt.cross && !r.final) })));
     document.getElementById('award-history-note').textContent = [
         opt.cross ? 'One winner a season across every league, whatever league is picked above.' : league === 'ALL' ? 'One winner per league each season.' : `Every winner in ${league}.`,
-        opt.note || (opt.lineups && league === 'ALL' ? 'The RSO leagues sit this one out, since only their scores and standings are saved.' : '')
+        opt.note || (opt.lineups && league === 'ALL' ? 'The RSO leagues sit this one out, since their lineups and waivers aren\'t saved.' : '')
     ].filter(Boolean).join(' ');
 
     const wins = {}; // finished seasons only
@@ -92,7 +92,7 @@ function renderAwardHistory() {
     const year = w => w.league ? seasonLink(w.league, w.season, { cls: 'name-link tabular-nums' })
         : `<button type="button" onclick="showAwardSeason(${w.season}, '${opt.key}-coach')" class="name-link tabular-nums">${w.season}</button>`;
     const showLeague = opt.key === 'cinderella' || (!opt.cross && league === 'ALL');
-    const lacks = opt.lineups && isHistoryOnly(league) ? 'has scores and standings only' : opt.key === 'coach' && hasNoBench(league) ? 'has no bench' : '';
+    const lacks = opt.lineups && isHistoryOnly(league) ? 'has no lineups or waivers saved' : opt.key === 'coach' && hasNoBench(league) ? 'has no bench' : '';
     document.getElementById('award-history-list').innerHTML = !rows.length ? emptyNote(lacks ? `${league} ${lacks}, so this award isn't given there.` : 'Nobody has won this award yet.') : `
         ${most.length ? `<p class="text-sm text-slate-300">Most wins: ${most.map(([name, n]) => `${managerLink(name)} (${n})`).join(', ')}.</p>` : ''}
         <div class="card overflow-hidden">${dataTable({

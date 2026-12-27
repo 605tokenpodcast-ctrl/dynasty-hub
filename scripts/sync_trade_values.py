@@ -25,6 +25,7 @@ Kept once set, recomputed only when DEAL_VERSION changes. For the outcome grade'
 finished trades get "final": {"v", "mark", "as_of", "values", "tiers"} on the grading date, and pending
 trades get "now": {"as_of", "values", "tiers"}, today's values, refreshed every run. Both use the same rules
 except that a used pick counts as the player it became (an unused one stays a pick until Sept 1).
+In weeks when the source's pick values are off (FLAT_PICKS), these values take the picks from the last normal snapshot.
 
 The trades of the RSO leagues (rso_history.json) only get "deal": their grade weighs these values against the
 players' contracts (rsoWorth in trade-grades.js), and RSO has no lineups for an outcome grade.
@@ -542,7 +543,7 @@ def main(today=None):
         superflex = league in rso or '_sf_' in formats.get(league, '')
         snap = snapshot(raw, superflex)
         snap.aliases = aliases
-        pick_snap = with_normal_picks(raw, superflex) if league in rso else snap
+        pick_snap = with_normal_picks(raw, superflex)
         if league not in games:
             games[league] = league_games(master.get(league) or rso.get(league) or [], owner_aliases)
         sides = trade_sides(r[4])

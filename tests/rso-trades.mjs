@@ -66,8 +66,11 @@ check('taking on a bad contract loses the trade', (() => {
   values(dump, { 'Di Dean (TE)': 0 });
   return ctx.dealGrade(dump, LEAGUE, 0).sides.map(s => s.letter);
 })(), ['A', 'D']);
+const missing = [...OPEN.slice(0, 5), PAY.replace(/Al Able[^;]+; /, '')];
+values(missing, {});
 const why = (r, ts = ctx.tradeTimestamp(r)) => { const g = ctx.dealGrade(r, LEAGUE, ts); return [g.status, g.reason]; };
 check('no grade without every contract', why(OPEN), ['na', 'Di Dean\'s contract isn\'t known']);
+check('nor when several are missing', why(missing), ['na', 'the contracts of Al Able and Di Dean aren\'t known']);
 check('or before the trade values start', why(['2018', '5/6/2018', ...TRADE.slice(2)]), ['na', 'trade values only go back to April 2019']);
 check('RSO has no lineups for the other grade', ctx.outcomeGrade(TRADE, LEAGUE, ctx.tradeTimestamp(TRADE)).status, 'na');
 
@@ -75,8 +78,12 @@ const card = words(ctx.tradeCardHtml(TRADE, LEAGUE, ''));
 check('the card has the contracts', /A- Ann got Al Able QB \(\$30\.0M through 2027\), 2027 round 3 pick C Bob got Cy Cole RB \(about \$2\.0M through 2027\), Di Dean TE \(\$10\.0M through 2026\)/.test(card), true);
 check('and who won', /Ann won by 31% on the day/.test(card), true);
 const cell = words(ctx.tradeGradeCell(TRADE, LEAGUE, ctx.tradeTimestamp(TRADE)));
-check('opened, it shows the price, the pay and the worth', /A- Ann \+\$49\.9M Al Able QB through 2027 \$58\.3M \$30\.0M \+\$45\.7M 2027 round 3 pick \(late\) – – \+\$4\.2M/.test(cell)
-  && /Cy Cole RB through 2027 \$14\.4M about \$2\.0M \+\$20\.0M Di Dean TE through 2026 \$500K \$10\.0M -\$6\.1M/.test(cell), true);
+check('opened, it shows the price, the pay and the worth', /A- Ann \+\$49\.9M Al Able QB Auction price \$58\.3M, salary \$30\.0M through 2027 \+\$45\.7M 2027 round 3 pick \(late\) \+\$4\.2M/.test(cell)
+  && /Cy Cole RB Auction price \$14\.4M, salary about \$2\.0M through 2027 \+\$20\.0M Di Dean TE Auction price \$500K, salary \$10\.0M through 2026 -\$6\.1M/.test(cell), true);
+check('it says that only the rest of the season counts', [TRADE, [TRADE[0], '5/6/2026', 'Week 1', ...TRADE.slice(3)]].map(r => {
+  ctx.tradeValuesAtGrade[ctx.tradeValueKey(LEAGUE, r)] = ctx.tradeValuesAtGrade[ctx.tradeValueKey(LEAGUE, TRADE)];
+  return /for every year left on the contract\. In 2026 only the weeks after the trade count\./.test(words(ctx.tradeGradeCell(r, LEAGUE, ctx.tradeTimestamp(r))));
+}), [true, false]);
 check('and no outcome grade', /Outcome/.test(cell), false);
 const open = words(ctx.tradeGradeCell(OPEN, LEAGUE, ctx.tradeTimestamp(OPEN)));
 check('without a grade, it lists the contracts and says why', /Al Able QB \$30\.0M 2027 Bo Best WR \$500K 2026/.test(open) && /Cy Cole RB about \$2\.0M 2027 Di Dean TE – –/.test(open)

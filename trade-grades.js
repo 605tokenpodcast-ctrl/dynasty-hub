@@ -353,8 +353,8 @@ function rsoDealGrade(r, sides, deal) {
         const contract = contracts[label], { pos } = tradeItemPlayer(label);
         return { label, value, tier, contract, price: auctionPrice(value, pos, season), worth: contract ? contractWorth(contract, value, pos, season, week) : null };
     }) }));
-    const unknown = out.flatMap(sd => sd.items).find(x => x.worth === null);
-    if (unknown) return { status: 'na', reason: `${tradeItemPlayerName(unknown.label)}'s contract isn't known` };
+    const unknown = out.flatMap(sd => sd.items).filter(x => x.worth === null).map(x => tradeItemPlayerName(x.label));
+    if (unknown.length) return { status: 'na', reason: unknown.length > 1 ? `the contracts of ${nameList(unknown)} aren't known` : `${unknown[0]}'s contract isn't known` };
     out.forEach(sd => { sd.value = sd.items.reduce((a, x) => a + x.worth, 0); });
     const all = out.flatMap(sd => sd.items).reduce((a, x) => a + Math.abs(x.worth), 0), margin = (out[0].value - out[1].value) / (all + 2 * RSO_PRIOR_WORTH);
     gradeSides([(1 + margin) / 2, (1 - margin) / 2]).forEach((g, i) => Object.assign(out[i], g));

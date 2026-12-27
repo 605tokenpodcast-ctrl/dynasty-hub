@@ -126,29 +126,22 @@ const worthText = n => { const text = payText(Math.abs(n) * 1e6); return text ==
 
 // The deal grade in an RSO league, with the contracts behind it. Without a grade: what the players cost and for how long
 function rsoGradeHtml(d, r) {
-    const br = '<br class="sm:hidden">', salary = x => x.contract ? salaryText(x.contract) : '–';
-    if (d.status !== 'graded') {
-        const contracts = tradeContracts(r);
-        const sides = tradeSidesOf(r[4]).map(sd => ({ ...sd, items: sd.items.filter(tradeItemPlayer).filter(x => !parsePickSlot(x)).map(label => ({ label, contract: contracts[label] })) })).filter(sd => sd.items.length);
-        return panelSection('Deal grade', `
-        <div class="space-y-3">
-            ${gradeText(`Not graded: ${escHtml(d.reason)}.`)}
-            ${!sides.length ? '' : gradeTableHtml(sides, x => tradePlayerHtml(x.label, true), [
-                { label: `Salary${br} in ${escHtml(r[0])}`, side: () => '', item: salary },
-                { label: `Signed${br} through`, side: () => '', item: x => x.contract ? x.contract.through : '–' }
-            ])}
-        </div>`, 'Was it fair on the day?');
-    }
-    return panelSection('Deal grade', `
+    const graded = d.status === 'graded', contracts = tradeContracts(r), br = '<br class="sm:hidden">';
+    const name = (x, giver, getter) => !x.contract ? `${tradePickHtml(x.label, giver, getter)}${x.tier ? ` <span class="text-slate-400">(${escHtml(x.tier.toLowerCase())})</span>` : ''}`
+        : `${tradePlayerHtml(x.label, true)}<p class="note">Auction price ${payText(x.price * 1e6)}, salary ${contractText(x.contract)}</p>`;
+    const players = graded ? [] : tradeSidesOf(r[4]).map(sd => ({ ...sd, items: sd.items.filter(x => !parsePickSlot(x)).map(label => ({ label, contract: contracts[label] })) })).filter(sd => sd.items.length);
+    return panelSection('Deal grade', graded ? `
         <div class="space-y-3">
             ${gradeText(gradeLine({ kind: 'deal', g: d }))}
-            ${gradeTableHtml(d.sides, (x, giver, getter) => x.contract ? `${tradePlayerHtml(x.label, true)}<p class="note">through ${x.contract.through}</p>`
-                : `${tradePickHtml(x.label, giver, getter)}${x.tier ? ` <span class="text-slate-400">(${escHtml(x.tier.toLowerCase())})</span>` : ''}`, [
-                { label: `Auction${br} price`, side: () => '', item: x => x.contract ? payText(x.price * 1e6) : '–' },
-                { label: 'Salary', side: () => '', item: salary },
-                { label: 'Worth', side: sd => worthText(sd.value), item: x => worthText(x.worth) }
-            ])}
-            <p class="note">Worth: the auction price less the salary, for every year left on the contract. A minus is a bad contract. The auction price comes from the trade values as of ${shortDate(d.asOf)}, and the salary is for ${escHtml(r[0])}.</p>
+            ${gradeTableHtml(d.sides, name, [{ label: 'Worth', side: sd => worthText(sd.value), item: x => worthText(x.worth) }])}
+            <p class="note">Worth: the auction price less the salary, for every year left on the contract.${weekNumber(r[2]) > 1 ? ` In ${escHtml(r[0])} only the weeks after the trade count.` : ''} A minus is a bad contract. The auction price comes from the trade values as of ${shortDate(d.asOf)}, and the salary is for ${escHtml(r[0])}.</p>
+        </div>` : `
+        <div class="space-y-3">
+            ${gradeText(`Not graded: ${escHtml(d.reason)}.`)}
+            ${players.length ? gradeTableHtml(players, x => tradePlayerHtml(x.label, true), [
+                { label: `Salary${br} in ${escHtml(r[0])}`, side: () => '', item: x => x.contract ? salaryText(x.contract) : '–' },
+                { label: `Signed${br} through`, side: () => '', item: x => x.contract ? x.contract.through : '–' }
+            ]) : ''}
         </div>`, 'Was it fair on the day?');
 }
 

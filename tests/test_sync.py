@@ -792,7 +792,7 @@ class TradeValuesAtGrade(unittest.TestCase):
     def test_picks_skip_the_weeks_with_flat_pick_values(self):
         # Every February the source has ranked 3rd-round picks nearly like 1sts: those weeks use the last normal pick values
         date = sync_trade_values.dt.date
-        normal = '"player","pos","ecr_1qb","ecr_2qb"\n"2027 1st","PICK",50,40\n"2027 3rd","PICK",150,150\n'
+        normal = '"player","pos","ecr_1qb","ecr_2qb"\n"2027 1st","PICK",20,30\n"2027 3rd","PICK",150,150\n'
         flat = '"player","pos","ecr_1qb","ecr_2qb"\n"2027 1st","PICK",50,40\n"2027 3rd","PICK",60,50\n'
         old = TradeValuesAtGrade.PLAYERS.replace('9000', '8000')
 

@@ -535,7 +535,7 @@ try {
     ['power-league-selector', 'awards-league-filter', 'playoffs-league'].forEach(id => { if (listed(id)) bad.push(`listed in ${id}`); });
     ['league-selector', 'luck-league-filter', 'records-league-filter', 'review-league', 'awardcenter-league', 'weeklyawards-league', 'analytics-league']
       .forEach(id => { if (listed(id) !== names.length) bad.push(`missing from ${id}`); });
-    if (podcastLeagues().some(isHistoryOnly)) bad.push('in the podcast show notes');
+    if (podcastLeagues().filter(isHistoryOnly).length !== names.length) bad.push('missing from the podcast show notes');
     if (!/7 active leagues/i.test(text('sync-banner')) || !/3 RSO/.test(text('sync-banner'))) bad.push(`banner says "${text('sync-banner')}"`);
     document.getElementById('power-mode').value = 'weekly';
     switchTab('power'); onPowerModeChange(); await wait();

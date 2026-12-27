@@ -25,6 +25,7 @@ Kept once set, recomputed only when DEAL_VERSION changes. For the outcome grade'
 finished trades get "final": {"v", "mark", "as_of", "values", "tiers"} on the grading date, and pending
 trades get "now": {"as_of", "values", "tiers"}, today's values, refreshed every run. Both use the same rules
 except that a used pick counts as the player it became (an unused one stays a pick until Sept 1).
+In weeks when the source's pick values are off (FLAT_PICKS), these values take the picks from the last normal snapshot.
 
 The trades of the RSO leagues (rso_history.json) only get "deal": their grade weighs these values against the
 players' contracts (rsoWorth in trade-grades.js), and RSO has no lineups for an outcome grade.
@@ -61,7 +62,7 @@ EARLIEST_SNAPSHOT = dt.date(2019, 4, 6)  # first DynastyProcess snapshot
 REFERENCE_SNAPSHOT = dt.date(2020, 6, 1)  # an early snapshot with both rankings and values
 ROUND_SUFFIX = {1: '1st', 2: '2nd', 3: '3rd'}
 DEAL_VERSION = 2  # bump to recompute every saved deal value after changing the deal item rules
-FLAT_PICKS = 0.1  # a 3rd-round pick is worth 2 to 5% of a 1st. In February the source's picks say 30 to 40%, which nobody pays
+FLAT_PICKS = 0.07  # a 3rd-round pick is worth 1 to 6% of a 1st. In some weeks, every February among them, the source has 8% or far more
 DP_IDS = DP_RAW + 'db_playerids.csv'
 META = 'player_meta.json'
 LEAGUES_FILE = 'leagues.json'
@@ -542,7 +543,7 @@ def main(today=None):
         superflex = league in rso or '_sf_' in formats.get(league, '')
         snap = snapshot(raw, superflex)
         snap.aliases = aliases
-        pick_snap = with_normal_picks(raw, superflex) if league in rso else snap
+        pick_snap = with_normal_picks(raw, superflex)
         if league not in games:
             games[league] = league_games(master.get(league) or rso.get(league) or [], owner_aliases)
         sides = trade_sides(r[4])

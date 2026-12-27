@@ -4607,9 +4607,9 @@
     "v": 2,
     "as_of": "2020-10-16",
     "values": {
-     "2021 Round 2nd Pick": 907,
+     "2021 Round 2nd Pick": 328,
      "Bryan Edwards (WR)": 1087,
-     "2021 Round 3rd Pick": 230,
+     "2021 Round 3rd Pick": 57,
      "2021 Round 5th Pick -> pick unused": 57
     },
     "tiers": {
@@ -5115,10 +5115,10 @@
     "v": 2,
     "as_of": "2020-08-07",
     "values": {
-     "2021 Round 2nd Pick -> Resulted in drafting: Rhamondre Stevenson (RB)": 1656,
-     "2022 Round 2nd Pick -> Resulted in drafting: Zamir White (RB)": 1656,
+     "2021 Round 2nd Pick -> Resulted in drafting: Rhamondre Stevenson (RB)": 305,
+     "2022 Round 2nd Pick -> Resulted in drafting: Zamir White (RB)": 305,
      "Le'Veon Bell (RB)": 1956,
-     "2021 Round 3rd Pick -> Resulted in drafting: Alex Collins (RB)": 730
+     "2021 Round 3rd Pick -> Resulted in drafting: Alex Collins (RB)": 58
     },
     "tiers": {}
    },
@@ -6293,18 +6293,18 @@
     "values": {
      "Lamar Jackson (QB)": 4927,
      "DeVonta Smith (WR)": 5249,
-     "2025 Round 3rd Pick (originally from Leno'S Team (Leno)) -> Resulted in drafting: Tre' Harris (WR)": 455,
-     "2026 Round 3rd Pick (originally from Leno'S Team (Leno)) -> Resulted in drafting: Germie Bernard (WR)": 446,
-     "2026 Round 4th Pick (originally from Leno'S Team (Leno)) -> Resulted in drafting: Eli Heidenreich (RB)": 253,
-     "2026 Round 5th Pick (originally from Leno'S Team (Leno)) -> Resulted in drafting: Dallas Cowboys (D/ST)": 168,
-     "2027 Round 3rd Pick (originally from Leno'S Team (Leno))": 354,
-     "2027 Round 4th Pick (originally from Leno'S Team (Leno))": 201,
-     "2027 Round 5th Pick (originally from Leno'S Team (Leno))": 134,
+     "2025 Round 3rd Pick (originally from Leno'S Team (Leno)) -> Resulted in drafting: Tre' Harris (WR)": 29,
+     "2026 Round 3rd Pick (originally from Leno'S Team (Leno)) -> Resulted in drafting: Germie Bernard (WR)": 40,
+     "2026 Round 4th Pick (originally from Leno'S Team (Leno)) -> Resulted in drafting: Eli Heidenreich (RB)": 11,
+     "2026 Round 5th Pick (originally from Leno'S Team (Leno)) -> Resulted in drafting: Dallas Cowboys (D/ST)": 5,
+     "2027 Round 3rd Pick (originally from Leno'S Team (Leno))": 30,
+     "2027 Round 4th Pick (originally from Leno'S Team (Leno))": 8,
+     "2027 Round 5th Pick (originally from Leno'S Team (Leno))": 4,
      "Ladd McConkey (WR)": 6846,
-     "2025 Round 2nd Pick (originally from Smokers Haven (SmokersHaven)) -> Resulted in drafting: Colston Loveland (TE)": 825,
-     "2025 Round 2nd Pick (originally from Burnt cookies (Peopleaters420)) -> Resulted in drafting: Bhayshul Tuten (RB)": 825,
-     "2026 Round 2nd Pick (originally from Burnt cookies (Peopleaters420)) -> Resulted in drafting: Kaytron Allen (RB)": 845,
-     "2027 Round 2nd Pick (originally from Burnt cookies (Peopleaters420))": 666
+     "2025 Round 2nd Pick (originally from Smokers Haven (SmokersHaven)) -> Resulted in drafting: Colston Loveland (TE)": 143,
+     "2025 Round 2nd Pick (originally from Burnt cookies (Peopleaters420)) -> Resulted in drafting: Bhayshul Tuten (RB)": 143,
+     "2026 Round 2nd Pick (originally from Burnt cookies (Peopleaters420)) -> Resulted in drafting: Kaytron Allen (RB)": 238,
+     "2027 Round 2nd Pick (originally from Burnt cookies (Peopleaters420))": 171
     },
     "tiers": {
      "2025 Round 3rd Pick (originally from Leno'S Team (Leno)) -> Resulted in drafting: Tre' Harris (WR)": "Late",
@@ -6361,10 +6361,10 @@
     "as_of": "2024-02-23",
     "values": {
      "Drake London (WR)": 4422,
-     "2024 Round 1st Pick (originally from Burnt cookies (Peopleaters420)) -> Resulted in drafting: Malik Nabers (WR)": 2973,
+     "2024 Round 1st Pick (originally from Burnt cookies (Peopleaters420)) -> Resulted in drafting: Malik Nabers (WR)": 4962,
      "Justin Jefferson (WR)": 10184,
-     "2024 Round 3rd Pick -> Resulted in drafting: Ladd McConkey (WR)": 425,
-     "2024 Round 4th Pick (originally from Leno'S Team (Leno)) -> Resulted in drafting: Jalen McMillan (WR)": 250
+     "2024 Round 3rd Pick -> Resulted in drafting: Ladd McConkey (WR)": 31,
+     "2024 Round 4th Pick (originally from Leno'S Team (Leno)) -> Resulted in drafting: Jalen McMillan (WR)": 10
     },
     "tiers": {
      "2024 Round 1st Pick (originally from Burnt cookies (Peopleaters420)) -> Resulted in drafting: Malik Nabers (WR)": "Early",
@@ -6841,8 +6841,8 @@
     "as_of": "2026-02-27",
     "values": {
      "Kenneth Walker (RB)": 2883,
-     "2026 Round 1st Pick (originally from Fish's Team (DERRICKFISH)) -> Resulted in drafting: Jonah Coleman (RB)": 1787,
-     "2028 Round 2nd Pick (originally from Smokers Haven (SmokersHaven))": 674
+     "2026 Round 1st Pick (originally from Fish's Team (DERRICKFISH)) -> Resulted in drafting: Jonah Coleman (RB)": 1173,
+     "2028 Round 2nd Pick (originally from Smokers Haven (SmokersHaven))": 199
     },
     "tiers": {
      "2026 Round 1st Pick (originally from Fish's Team (DERRICKFISH)) -> Resulted in drafting: Jonah Coleman (RB)": "Late"
@@ -6880,8 +6880,8 @@
      "Quentin Johnston (WR)": 1018,
      "Alec Pierce (WR)": 1042,
      "Kyle Pitts (TE)": 2693,
-     "2026 Round 3rd Pick (originally from KillerCards (TheCards)) -> Resulted in drafting: Ted Hurst (WR)": 492,
-     "2026 Round 4th Pick (originally from KillerCards (TheCards)) -> Resulted in drafting: Ty Simpson (QB)": 272
+     "2026 Round 3rd Pick (originally from KillerCards (TheCards)) -> Resulted in drafting: Ted Hurst (WR)": 38,
+     "2026 Round 4th Pick (originally from KillerCards (TheCards)) -> Resulted in drafting: Ty Simpson (QB)": 12
     },
     "tiers": {
      "2026 Round 3rd Pick (originally from KillerCards (TheCards)) -> Resulted in drafting: Ted Hurst (WR)": "Late",
@@ -8655,9 +8655,9 @@
     "as_of": "2026-02-27",
     "values": {
      "Blake Corum (RB)": 706,
-     "2027 Round 4th Pick (originally from Lamb is damned (BigDEddie))": 261,
-     "2027 Round 3rd Pick (originally from JayLeno)": 480,
-     "2027 Round 3rd Pick (originally from Purdy ButtHole (Tstruck97))": 480
+     "2027 Round 4th Pick (originally from Lamb is damned (BigDEddie))": 14,
+     "2027 Round 3rd Pick (originally from JayLeno)": 52,
+     "2027 Round 3rd Pick (originally from Purdy ButtHole (Tstruck97))": 52
     },
     "tiers": {}
    },
@@ -8690,8 +8690,8 @@
     "as_of": "2026-02-27",
     "values": {
      "RJ Harvey (RB)": 2540,
-     "2026 Round 3rd Pick (originally from JayLeno) -> Resulted in drafting: Chris Bell (WR)": 716,
-     "2027 Round 1st Pick (originally from Purdy ButtHole (Tstruck97))": 2072
+     "2026 Round 3rd Pick (originally from JayLeno) -> Resulted in drafting: Chris Bell (WR)": 100,
+     "2027 Round 1st Pick (originally from Purdy ButtHole (Tstruck97))": 2231
     },
     "tiers": {
      "2026 Round 3rd Pick (originally from JayLeno) -> Resulted in drafting: Chris Bell (WR)": "Early"
@@ -8723,7 +8723,7 @@
     "as_of": "2026-02-27",
     "values": {
      "Woody Marks (RB)": 641,
-     "2028 Round 2nd Pick (originally from Purdy ButtHole (Tstruck97))": 674
+     "2028 Round 2nd Pick (originally from Purdy ButtHole (Tstruck97))": 199
     },
     "tiers": {}
    },
@@ -11074,11 +11074,11 @@
     "as_of": "2022-02-25",
     "values": {
      "Calvin Ridley (WR)": 3415,
-     "2022 Round 1st Pick (originally from DerrickFish) -> Resulted in drafting: Skyy Moore (WR)": 2073,
-     "2022 Round 2nd Pick (originally from Kronik) -> Resulted in drafting: David Bell (WR)": 1055,
-     "2022 Round 3rd Pick (originally from Kronik) -> Resulted in drafting: Khalil Shakir (WR)": 566,
-     "2022 Round 2nd Pick (originally from KillerCards) -> Resulted in drafting: Tyler Allgeier (RB)": 852,
-     "2022 Round 3rd Pick (originally from jarvisevans) -> Resulted in drafting: Wan'Dale Robinson (WR)": 566
+     "2022 Round 1st Pick (originally from DerrickFish) -> Resulted in drafting: Skyy Moore (WR)": 2537,
+     "2022 Round 2nd Pick (originally from Kronik) -> Resulted in drafting: David Bell (WR)": 323,
+     "2022 Round 3rd Pick (originally from Kronik) -> Resulted in drafting: Khalil Shakir (WR)": 61,
+     "2022 Round 2nd Pick (originally from KillerCards) -> Resulted in drafting: Tyler Allgeier (RB)": 178,
+     "2022 Round 3rd Pick (originally from jarvisevans) -> Resulted in drafting: Wan'Dale Robinson (WR)": 61
     },
     "tiers": {
      "2022 Round 1st Pick (originally from DerrickFish) -> Resulted in drafting: Skyy Moore (WR)": "Mid",
@@ -12705,7 +12705,7 @@
     "v": 2,
     "as_of": "2024-02-23",
     "values": {
-     "2025 Round 2nd Pick (originally from OverRated (Dontiddy)) -> Resulted in drafting: Luther Burden III (WR)": 808,
+     "2025 Round 2nd Pick (originally from OverRated (Dontiddy)) -> Resulted in drafting: Luther Burden III (WR)": 256,
      "Aaron Jones Sr. (RB)": 1640
     },
     "tiers": {}
@@ -18401,11 +18401,11 @@
     "as_of": "2026-02-27",
     "values": {
      "Trey McBride (TE)": 5567,
-     "2027 Round 2nd Pick (originally from Thielen Mythelf (DerrickFish))": 853,
-     "2028 Round 2nd Pick (originally from Thielen Mythelf (DerrickFish))": 674,
+     "2027 Round 2nd Pick (originally from Thielen Mythelf (DerrickFish))": 273,
+     "2028 Round 2nd Pick (originally from Thielen Mythelf (DerrickFish))": 199,
      "Joe Burrow (QB)": 3978,
-     "2026 Round 3rd Pick (originally from commish (JayLeno)) -> Resulted in drafting: Drew Allar (QB)": 600,
-     "2026 Round 1st Pick (originally from Love Hurts 🎶 (michaelpacheco)) -> Resulted in drafting: Omar Cooper Jr. (WR)": 1787
+     "2026 Round 3rd Pick (originally from commish (JayLeno)) -> Resulted in drafting: Drew Allar (QB)": 60,
+     "2026 Round 1st Pick (originally from Love Hurts 🎶 (michaelpacheco)) -> Resulted in drafting: Omar Cooper Jr. (WR)": 1173
     },
     "tiers": {
      "2026 Round 3rd Pick (originally from commish (JayLeno)) -> Resulted in drafting: Drew Allar (QB)": "Mid",
@@ -18452,19 +18452,19 @@
     "v": 2,
     "as_of": "2026-02-27",
     "values": {
-     "2026 Round 1st Pick (originally from Burntcooks) -> Resulted in drafting: KC Concepcion Jr. (WR)": 2489,
-     "2026 Round 2nd Pick (originally from Burntcooks) -> Resulted in drafting: Germie Bernard (WR)": 1039,
-     "2027 Round 2nd Pick (originally from Burntcooks)": 853,
-     "2028 Round 2nd Pick (originally from Burntcooks)": 674,
+     "2026 Round 1st Pick (originally from Burntcooks) -> Resulted in drafting: KC Concepcion Jr. (WR)": 2463,
+     "2026 Round 2nd Pick (originally from Burntcooks) -> Resulted in drafting: Germie Bernard (WR)": 310,
+     "2027 Round 2nd Pick (originally from Burntcooks)": 273,
+     "2028 Round 2nd Pick (originally from Burntcooks)": 199,
      "Aaron Jones Sr. (RB)": 137,
      "Jaylen Waddle (WR)": 4381,
      "Kenneth Walker III (RB)": 2883,
-     "2026 Round 4th Pick (originally from commish (JayLeno)) -> Resulted in drafting: Kevin Coleman Jr. (WR)": 320,
-     "2026 Round 5th Pick (originally from commish (JayLeno)) -> Resulted in drafting: Lewis Bond (WR)": 206,
-     "2027 Round 4th Pick (originally from commish (JayLeno))": 261,
-     "2027 Round 5th Pick (originally from commish (JayLeno))": 166,
-     "2028 Round 4th Pick (originally from commish (JayLeno))": 207,
-     "2028 Round 5th Pick (originally from commish (JayLeno))": 132
+     "2026 Round 4th Pick (originally from commish (JayLeno)) -> Resulted in drafting: Kevin Coleman Jr. (WR)": 17,
+     "2026 Round 5th Pick (originally from commish (JayLeno)) -> Resulted in drafting: Lewis Bond (WR)": 8,
+     "2027 Round 4th Pick (originally from commish (JayLeno))": 14,
+     "2027 Round 5th Pick (originally from commish (JayLeno))": 6,
+     "2028 Round 4th Pick (originally from commish (JayLeno))": 11,
+     "2028 Round 5th Pick (originally from commish (JayLeno))": 5
     },
     "tiers": {
      "2026 Round 1st Pick (originally from Burntcooks) -> Resulted in drafting: KC Concepcion Jr. (WR)": "Mid",
@@ -19495,7 +19495,7 @@
      "Hunter Henry (TE)": 973,
      "Royce Freeman (RB)": 93,
      "Vance McDonald (TE)": 0,
-     "2021 Round 2nd Pick (originally from Smokers Haven) -> Resulted in drafting: Jaylen Waddle (WR)": 1133
+     "2021 Round 2nd Pick (originally from Smokers Haven) -> Resulted in drafting: Jaylen Waddle (WR)": 388
     },
     "tiers": {
      "2021 Round 2nd Pick (originally from Smokers Haven) -> Resulted in drafting: Jaylen Waddle (WR)": "Early"

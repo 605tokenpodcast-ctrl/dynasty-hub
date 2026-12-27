@@ -68,7 +68,8 @@ function leagueRules(leagueName) {
 }
 
 // Leagues marked history_only in leagues.json can't sync (Reality Sports Online has no data feed): their finished games
-// and standings count everywhere, but tabs about live weeks, rosters, lineups or trades have nothing to show for them
+// and standings count everywhere and their trades are listed with contracts instead of grades, but tabs about live weeks,
+// rosters or lineups have nothing to show for them
 function isHistoryOnly(leagueName) {
     return !!leagueRules(leagueName).history_only;
 }

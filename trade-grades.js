@@ -6,6 +6,7 @@
 //    rookies' first 3 seasons; a redraft trade's season), each side's share of points over replacement in weeks
 //    its new players STARTED, dynasty value still on the team at the end (or today), and team success
 //    (playoffs/title in seasons they started), blended by OUTCOME_WEIGHTS (OUTCOME_PRIORS cushion small stakes). Pending trades show it in progress.
+// Trades in the RSO leagues come with contracts instead (tradeContracts), and have no grades: neither one counts those.
 // Both read as a margin ("won by 18%") and a letter from GRADE_LETTER_STEPS. Settings live in config.js.
 // Classic script, loaded after hub-data.js and before tabs/*.js. Top-level code only declares functions/state;
 // the data functions run at render time (they use tabs/trades.js and hub-data.js helpers).
@@ -117,10 +118,12 @@ function tradesWonText({ w, l, t, open }, at = '') {
     return [`Won ${w || 'none'} of ${n} trades${at}`, t && `${t} even`, open && `${open} not graded yet`].filter(Boolean).join(', ');
 }
 
-// One line for text (chat, notes): "Deal: ✅ A won by 18% (A: A-, B: C) · Outcome so far: ⚖️ Even (A: B, B: B)"
+// One line for text (chat, notes): "Deal: ✅ A won by 18% (A: A-, B: C) · Outcome so far: ⚖️ Even (A: B, B: B)".
+// '' when contracts are part of the trade
 function tradeGradeText(grades) {
     const letters = g => g.sides.map(s => `${s.owner}: ${s.letter}`).join(', ');
     const o = grades.outcome, d = grades.deal;
+    if (d.reason === CONTRACT_REASON) return '';
     const parts = [d.status === 'graded' ? `Deal: ${gradeVerdictText(d.sides)} (${letters(d)})` : `Deal: n/a (${d.reason})`];
     if (o.status === 'pending') parts.push(`Outcome: waiting for the rookie draft`);
     else if (o.status === 'nodata' || o.status === 'na') parts.push(`Outcome: n/a (${o.reason})`);
@@ -155,6 +158,29 @@ function gradeSides(shares) {
         const margin = tradeMargin(sh, shares.length);
         return { share: sh, margin, letter: marginLetter(margin) };
     });
+}
+
+// --- Contracts, in the RSO leagues ---
+
+const CONTRACT_REASON = 'the grades don\'t count contracts yet';
+
+// What the players in a trade were paid that season and until when: { "Keaton Mitchell (RB)": { pay: 4174164, through: 2028 } }.
+// pay is null for an old rookie deal, which RSO doesn't show anymore. Other leagues have the trade's number in that column
+function tradeContracts(r) {
+    return Object.fromEntries([...String(r[5] || '').matchAll(/([^;]+?): (?:\$([\d,]+)|rookie contract) through (\d{4})(?:; |$)/g)]
+        .map(([, label, pay, through]) => [label, { pay: pay ? Number(pay.replace(/,/g, '')) : null, through: Number(through) }]));
+}
+
+// "$4.2M", "$147K"
+const payText = n => n >= 999500 ? `$${(n / 1e6).toFixed(1)}M` : `$${Math.round(n / 1000)}K`;
+
+// "$4.2M through 2028"
+const contractText = c => `${c.pay === null ? 'rookie deal' : payText(c.pay)} through ${c.through}`;
+
+// What one side got, in a few words each: "Keaton Mitchell (RB, $4.2M through 2028)", "2027 Rd 1 pick". items: from buildHubData
+function tradeItemTexts(items, row) {
+    const contracts = tradeContracts(row);
+    return items.map(({ label }) => contracts[label] ? shortTradeItem(label).replace(/\)$/, `, ${contractText(contracts[label])})`) : shortTradeItem(label));
 }
 
 // --- Data ---
@@ -295,6 +321,7 @@ function dealGrade(r, leagueName, ts) {
     const entry = tradeValuesAtGrade[tradeValueKey(leagueName, r)] || {};
     const sides = tradeSidesOf(r[4]);
     if (sides.length < 2) return { status: 'na', reason: 'only one side of it is known' };
+    if (isHistoryOnly(leagueName)) return { status: 'na', reason: CONTRACT_REASON };
     if (leagueRules(leagueName).type === 'redraft') return { status: 'na', reason: 'trade values are for dynasty leagues, and this is a redraft league' };
     const deal = entry.deal;
     if (!deal) return { status: 'na', reason: ts && ts < DEAL_HISTORY_START ? 'trade values only go back to April 2019' : 'the trade values for that day aren\'t in yet' };
@@ -313,6 +340,7 @@ function dealGrade(r, leagueName, ts) {
 function outcomeGrade(r, leagueName, ts, now = Date.now()) {
     const sides = tradeSidesOf(r[4]);
     if (sides.length < 2) return { status: 'na', reason: 'only one side of it is known' };
+    if (isHistoryOnly(leagueName)) return { status: 'na', reason: CONTRACT_REASON };
     const season = parseInt(r[0], 10) || 0;
     const redraft = leagueRules(leagueName).type === 'redraft';
     const pickYears = redraft ? null : pickOnlyYears(r[4]);

@@ -6,7 +6,7 @@
     "playoff_start_week: first playoff week, keyed by the first season it applies to (the latest key <= season wins).",
     "playoff_teams: teams that make the playoffs. third_place_game: false when the league's 3rd-place game doesn't count (or isn't played): it's a consolation game then, and nobody gets a 3rd place. Consolation games never count, in any league.",
     "exclude_from_records: true leaves the league out of Hall of Records, Playoff Odds and award tabs.",
-    "history_only: true for a league that can't sync (platform rso, Reality Sports Online): its seasons come from rso_history.json, built by scripts/build_rso.py from rso/. They count in records, head-to-head, trophies and awards; tabs about live weeks, rosters or trades skip the league. Its id is 'RSO <league number>'.",
+    "history_only: true for a league that can't sync (platform rso, Reality Sports Online): its seasons come from rso_history.json, built by scripts/build_rso.py from rso/. They count in records, head-to-head, trophies and awards, and its trades are listed with contracts but not graded; tabs about live weeks or rosters skip the league. Its id is 'RSO <league number>'.",
     "no_bench: true for a league with no bench (every rostered player starts): it is left out of Coach of the Year and the other lineup awards.",
     "score_corrections: commissioner score changes that Sleeper's game scores don't show (e.g. an illegal lineup penalty), as { season, week, team (manager username), points, note }. The site uses these points for that game everywhere.",
     "playoff_ties: who moved on after a tied playoff game, as { season, week, moved_on (manager username), note }. Only needed where the better seed didn't, and for every tie in a Reality Sports Online league.",

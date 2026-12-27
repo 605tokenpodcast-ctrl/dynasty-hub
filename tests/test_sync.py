@@ -754,6 +754,15 @@ class TradeValuesAtGrade(unittest.TestCase):
         self.assertEqual(old['final']['values']["Star Guy (WR)"], 10000)
         self.assertNotIn('final', new)
 
+    def test_todays_files_are_fetched_once(self):
+        # Every pending trade asks for them, and GitHub turns away a run that fetches them hundreds of times
+        today = sync_trade_values.dt.date(2026, 10, 26)
+        with mock.patch.object(sync_trade_values, 'fetch_text', side_effect=lambda url: url.rsplit('/', 1)[-1]) as fetch:
+            history = sync_trade_values.History()
+            got = [history.raw(today, today), history.raw(today - sync_trade_values.dt.timedelta(days=3), today)]
+        self.assertEqual(got, [(today, 'values-players.csv', 'values-picks.csv')] * 2)
+        self.assertEqual(fetch.call_count, 2)
+
     def rso_values(self, date, pick, raw, saved=None):
         """trade_values.json after a run with one RSO trade on that date: Star Guy for the pick"""
         import json, pathlib, tempfile

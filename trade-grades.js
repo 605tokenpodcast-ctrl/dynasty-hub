@@ -6,7 +6,8 @@
 //    rookies' first 3 seasons; a redraft trade's season), each side's share of points over replacement in weeks
 //    its new players STARTED, dynasty value still on the team at the end (or today), and team success
 //    (playoffs/title in seasons they started), blended by OUTCOME_WEIGHTS (OUTCOME_PRIORS cushion small stakes). Pending trades show it in progress.
-// Trades in the RSO leagues come with contracts instead (tradeContracts), and have no grades: neither one counts those.
+//  - In the RSO leagues players come with contracts, so there the deal grade counts what each one is worth beyond his pay
+//    (rsoDealGrade). They have no outcome grade: RSO has no lineups to copy.
 // Both read as a margin ("won by 18%") and a letter from GRADE_LETTER_STEPS. Settings live in config.js.
 // Classic script, loaded after hub-data.js and before tabs/*.js. Top-level code only declares functions/state;
 // the data functions run at render time (they use tabs/trades.js and hub-data.js helpers).
@@ -119,12 +120,12 @@ function tradesWonText({ w, l, t, open }, at = '') {
 }
 
 // One line for text (chat, notes): "Deal: ✅ A won by 18% (A: A-, B: C) · Outcome so far: ⚖️ Even (A: B, B: B)".
-// '' when contracts are part of the trade
+// Only the deal in an RSO league
 function tradeGradeText(grades) {
     const letters = g => g.sides.map(s => `${s.owner}: ${s.letter}`).join(', ');
     const o = grades.outcome, d = grades.deal;
-    if (d.reason === CONTRACT_REASON) return '';
     const parts = [d.status === 'graded' ? `Deal: ${gradeVerdictText(d.sides)} (${letters(d)})` : `Deal: n/a (${d.reason})`];
+    if (o.reason === NO_LINEUPS) return parts[0];
     if (o.status === 'pending') parts.push(`Outcome: waiting for the rookie draft`);
     else if (o.status === 'nodata' || o.status === 'na') parts.push(`Outcome: n/a (${o.reason})`);
     else if (o.empty) parts.push(`Outcome${o.status === 'progress' ? ' so far' : ''}: nothing earned on either side`);
@@ -162,20 +163,46 @@ function gradeSides(shares) {
 
 // --- Contracts, in the RSO leagues ---
 
-const CONTRACT_REASON = 'the grades don\'t count contracts yet';
+const NO_LINEUPS = 'the lineups of the RSO leagues aren\'t saved';
 
-// What the players in a trade were paid that season and until when: { "Keaton Mitchell (RB)": { pay: 4174164, through: 2028 } }.
-// pay is null for an old rookie deal, which RSO doesn't show anymore. Other leagues have the trade's number in that column
+// What the players in a trade are paid from that season on: { "Keaton Mitchell (RB)": { pay: [4174164, 4666667], through: 2027,
+// about: false } }. about: the pay is a guess. Other leagues have the trade's number in that column
 function tradeContracts(r) {
-    return Object.fromEntries([...String(r[5] || '').matchAll(/([^;]+?): (?:\$([\d,]+)|rookie contract) through (\d{4})(?:; |$)/g)]
-        .map(([, label, pay, through]) => [label, { pay: pay ? Number(pay.replace(/,/g, '')) : null, through: Number(through) }]));
+    return Object.fromEntries([...String(r[5] || '').matchAll(/([^;]+?): (about )?(\$[\d,]+(?: \/ \$[\d,]+)*) through (\d{4})(?:; |$)/g)]
+        .map(([, label, about, pay, through]) => [label, { pay: pay.split(' / ').map(p => Number(p.replace(/[$,]/g, ''))), through: Number(through), about: !!about }]));
 }
 
 // "$4.2M", "$147K"
 const payText = n => n >= 999500 ? `$${(n / 1e6).toFixed(1)}M` : `$${Math.round(n / 1000)}K`;
 
+// This season's pay: "$4.2M", "about $4.2M"
+const salaryText = c => `${c.about ? 'about ' : ''}${payText(c.pay[0])}`;
+
 // "$4.2M through 2028"
-const contractText = c => `${c.pay === null ? 'rookie deal' : payText(c.pay)} through ${c.through}`;
+const contractText = c => `${salaryText(c)} through ${c.through}`;
+
+// The entry of a year in a table by year, or the last one before it
+const latestYear = (table, year) => table[year] ?? table[Math.max(...Object.keys(table).map(Number).filter(y => y <= year), Math.min(...Object.keys(table).map(Number)))];
+
+// What a player with this trade value would cost at an RSO auction, per year, in millions
+function auctionPrice(value, pos, season) {
+    const { scale, power, less, notReceiver, min } = RSO_PRICE;
+    return Math.max(min, latestYear(RSO_CAP, season) * (scale * Math.pow(Math.max(0, value) / 1000, power) - less) * (pos === 'WR' ? 1 : notReceiver));
+}
+
+// What a contract is worth to the team that takes it over, in millions: the auction price less the pay, for every year left.
+// After week 1 this season counts for the weeks that are left of 17
+function contractWorth({ pay }, value, pos, season, week) {
+    const price = auctionPrice(value, pos, season), thisSeason = week > 1 ? Math.max(0, 18 - week) / 17 : 1;
+    return pay.reduce((a, p, i) => a + (i ? 1 : thisSeason) * (price - p / 1e6), 0);
+}
+
+// What a pick is worth, in millions: a rookie's 4 years at the price of the pick's trade value, less what a rookie picked there is
+// paid. tier: Early, Mid or Late, or null for the average of the three
+function pickWorth(value, year, round, tier, season) {
+    const shares = RSO_ROOKIE_PAY.share[Math.min(3, round)], share = shares[tier] || (shares.Early + shares.Mid + shares.Late) / 3;
+    return 4 * auctionPrice(value, 'WR', season) - share * latestYear(RSO_ROOKIE_PAY.first, year);
+}
 
 // What one side got, in a few words each: "Keaton Mitchell (RB, $4.2M through 2028)", "2027 Rd 1 pick". items: from buildHubData
 function tradeItemTexts(items, row) {
@@ -315,16 +342,36 @@ function tradeItemPlayer(label) {
 
 const DEAL_HISTORY_START = new Date(2019, 3, 6).getTime(); // first DynastyProcess snapshot
 
+// The deal grade in an RSO league, from the trade values of the day and the contracts. Each side got the worth of its items added
+// up, and a bad contract counts against the side that takes it on. The margin is the difference between the sides, as a share of
+// everything that changed hands
+function rsoDealGrade(r, sides, deal) {
+    const contracts = tradeContracts(r), season = parseInt(r[0], 10), week = weekNumber(r[2]);
+    const out = sides.map((sd, i) => ({ owner: sd.owner, items: sd.items.map(label => {
+        const value = tradeItemValue(deal.values, i, label), tier = tradeItemValue(deal.tiers, i, label) || null, pick = /^\d{4}\s+Round/i.test(label) && parsePickSlot(label);
+        if (pick) return { label, value, tier, worth: pickWorth(value, pick.yr, pick.rd, tier, season) };
+        const contract = contracts[label], { pos } = tradeItemPlayer(label);
+        return { label, value, tier, contract, price: auctionPrice(value, pos, season), worth: contract ? contractWorth(contract, value, pos, season, week) : null };
+    }) }));
+    const unknown = out.flatMap(sd => sd.items).find(x => x.worth === null);
+    if (unknown) return { status: 'na', reason: `${tradeItemPlayerName(unknown.label)}'s contract isn't known` };
+    out.forEach(sd => { sd.value = sd.items.reduce((a, x) => a + x.worth, 0); });
+    const all = out.flatMap(sd => sd.items).reduce((a, x) => a + Math.abs(x.worth), 0), margin = (out[0].value - out[1].value) / (all + 2 * RSO_PRIOR_WORTH);
+    gradeSides([(1 + margin) / 2, (1 - margin) / 2]).forEach((g, i) => Object.assign(out[i], g));
+    return { status: 'graded', asOf: deal.as_of, sides: out };
+}
+
 // { status: 'graded' | 'na', reason, asOf, sides: [{ owner, value, score, share, margin, letter,
-//   items: [{ label, value, tier }] }] }
+//   items: [{ label, value, tier }] }] }. In an RSO league an item also has its worth, a player his price and contract too, and a
+// side's value is the worth of what it got
 function dealGrade(r, leagueName, ts) {
     const entry = tradeValuesAtGrade[tradeValueKey(leagueName, r)] || {};
     const sides = tradeSidesOf(r[4]);
     if (sides.length < 2) return { status: 'na', reason: 'only one side of it is known' };
-    if (isHistoryOnly(leagueName)) return { status: 'na', reason: CONTRACT_REASON };
     if (leagueRules(leagueName).type === 'redraft') return { status: 'na', reason: 'trade values are for dynasty leagues, and this is a redraft league' };
     const deal = entry.deal;
     if (!deal) return { status: 'na', reason: ts && ts < DEAL_HISTORY_START ? 'trade values only go back to April 2019' : 'the trade values for that day aren\'t in yet' };
+    if (isHistoryOnly(leagueName)) return rsoDealGrade(r, sides, deal);
     const out = sides.map((sd, i) => {
         const items = sd.items.map(label => ({ label, value: tradeItemValue(deal.values, i, label), tier: tradeItemValue(deal.tiers, i, label) || null }));
         return { owner: sd.owner, items, value: items.reduce((a, i) => a + i.value, 0), score: studScore(items.map(i => i.value)) };
@@ -340,7 +387,7 @@ function dealGrade(r, leagueName, ts) {
 function outcomeGrade(r, leagueName, ts, now = Date.now()) {
     const sides = tradeSidesOf(r[4]);
     if (sides.length < 2) return { status: 'na', reason: 'only one side of it is known' };
-    if (isHistoryOnly(leagueName)) return { status: 'na', reason: CONTRACT_REASON };
+    if (isHistoryOnly(leagueName)) return { status: 'na', reason: NO_LINEUPS };
     const season = parseInt(r[0], 10) || 0;
     const redraft = leagueRules(leagueName).type === 'redraft';
     const pickYears = redraft ? null : pickOnlyYears(r[4]);

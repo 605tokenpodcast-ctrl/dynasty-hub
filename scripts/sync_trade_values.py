@@ -409,6 +409,7 @@ class History:
         self.repo = None
         self.commits = None
         self.cache = {}
+        self.current = None  # today's files
         self.reference = {}
 
     def _git(self, *args):
@@ -426,7 +427,9 @@ class History:
         """(as_of date, players csv, picks csv) for the latest snapshot on or before `date`. A date in the last
         CURRENT_WINDOW_DAYS uses today's files unless `exact` (deal values must not see later values)."""
         if date >= today or (not exact and (today - date).days <= CURRENT_WINDOW_DAYS):
-            return today, fetch_text(DP_RAW + 'values-players.csv'), fetch_text(DP_RAW + 'values-picks.csv')
+            if not self.current:
+                self.current = (today, fetch_text(DP_RAW + 'values-players.csv'), fetch_text(DP_RAW + 'values-picks.csv'))
+            return self.current
         self._ensure_repo()
         before = [c for c in self.commits if c[0] <= date]
         if not before:

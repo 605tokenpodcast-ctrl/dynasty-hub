@@ -91,11 +91,11 @@ try {
   // Annual Awards and the Trash Talk Bot say that bye weeks don't count
   const byeNotes = await page.evaluate(() => [document.getElementById('annual-awards-note').textContent, buildStaticSummary().split('\n')[0]]);
   if (!/Consolation games and bye weeks never count\./.test(byeNotes[0]) || !/A team's bye week doesn't count either\./.test(byeNotes[1])) failures.push(`the notes about bye weeks: ${byeNotes.join(' | ')}`);
-  // Trade Partners: a pair opens every trade between the two, each with both of its grades (or its contracts, in an RSO league), like the Trade Log
+  // Trade Partners: a pair opens every trade between the two, each with both of its grades (only the first in an RSO league), like the Trade Log
   await page.evaluate(() => { switchTab('synergy'); openTradeModal(0); });
   const modal = await page.evaluate(() => {
     const deals = [...document.querySelectorAll('#modal-body > div')];
-    return { count: Number(document.querySelector('#trade-pairs tbody .num').textContent), deals: deals.length, graded: deals.filter(d => /Deal grade.*Outcome grade|What each player costs|Only picks changed hands/s.test(d.textContent)).length };
+    return { count: Number(document.querySelector('#trade-pairs tbody .num').textContent), deals: deals.length, graded: deals.filter(d => /Deal grade.*(Outcome grade|Salary|Not graded)/s.test(d.textContent)).length };
   });
   if (!modal.count || modal.deals !== modal.count || modal.graded !== modal.count) failures.push(`the first pair has ${modal.count} trades, its panel shows ${modal.deals}, ${modal.graded} with grades`);
   await page.evaluate(() => closePanel());

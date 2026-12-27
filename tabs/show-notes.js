@@ -9,7 +9,7 @@ let showNotesToken = 0;    // a newer render cancels Gazette lookups from an old
 
 function podcastLeagues() {
     return Object.keys(globalMasterData).filter(k => Array.isArray(globalMasterData[k]))
-        .filter(l => !PODCAST_SKIP.test(l) && !leagueRules(l).exclude_from_podcast && !isAwardExcluded(l) && !isHistoryOnly(l))
+        .filter(l => !PODCAST_SKIP.test(l) && !leagueRules(l).exclude_from_podcast && !isAwardExcluded(l))
         .sort((a, b) => a.localeCompare(b));
 }
 
@@ -24,6 +24,13 @@ function showNotesWeeks(season) {
 }
 
 const notesPts = n => Number(n || 0).toFixed(2);
+
+// The leagues without notes for a week. RSO scores are added by hand on Tuesdays, so there a week can still be missing
+function notesQuiet(leagues, season, week) {
+    const late = leagues.filter(l => isHistoryOnly(l) && !buildHubData().games.some(g => g.league === l && g.season === season && g.weekNum >= week));
+    const none = leagues.filter(l => !week || !late.includes(l));
+    return [none.length && `nothing new: ${none.join(', ')}`, week && late.length && `Week ${week} scores not in yet: ${late.join(', ')}`].filter(Boolean).join('; ');
+}
 
 // Power rankings through a week, with the move from the week before (null when there's no week before)
 function notesPower(league, season, week, ctx) {
@@ -60,13 +67,16 @@ function leagueShowNotes(league, season, week, ctx) {
 
     if (games.length && inPlayoffs) {
         const st = seasonOf(league, season);
-        const seed = o => { const t = st && st.ranked.find(x => x.owner === o); return t ? `#${t.seed} ` : ''; };
+        const field = st ? st.bracket.field : [], seed = o => field.includes(o) ? `#${field.indexOf(o) + 1} ` : '';
         const po = games.filter(g => g.playoffCounts);
         const champ = st && st.champ && week === Math.max(...(st.playoffGames || []).map(g => g.weekNum));
         po.forEach(g => {
             const [w, l, sw, sl] = g.s1 >= g.s2 ? [g.t1, g.t2, g.s1, g.s2] : [g.t2, g.t1, g.s2, g.s1];
             const isFinalGame = champ && [w, l].includes(st.champ) && [w, l].includes(st.runner);
-            lines.push(`${isFinalGame ? '🏆 Championship' : '🎟️ Playoffs'}: ${seed(w)}${w} beat ${seed(l)}${l}, ${notesPts(sw)} to ${notesPts(sl)}.`);
+            const round = st && st.bracket.rounds.find(r => r.games.includes(g)); // none for a 3rd place game
+            lines.push(`${isFinalGame ? '🏆 Championship' : '🎟️ Playoffs'}: ${seed(w)}${w} ${sw === sl
+                ? `and ${seed(l)}${l} tied at ${notesPts(sw)}.${round ? ` ${round.out.includes(w) ? l : w} moved on.` : ''}`
+                : `beat ${seed(l)}${l}, ${notesPts(sw)} to ${notesPts(sl)}.`}`);
         });
         if (champ) lines.push(`👑 ${st.champ} wins the ${season} title. ${st.sacko ? `${st.sacko} takes the Sacko.` : ''}`.trim());
     }
@@ -86,7 +96,7 @@ function leagueShowNotes(league, season, week, ctx) {
         const close = byMargin[0];
         if (close && Math.abs(close.s1 - close.s2) < 10) {
             const [w, l, sw, sl] = winLose(close);
-            lines.push(`😬 Closest game: ${w} edged ${l} ${notesPts(sw)} to ${notesPts(sl)}, a ${(sw - sl).toFixed(2)}-point margin.`);
+            lines.push(`😬 Closest game: ${w} ${sw === sl ? `and ${l} tied at ${notesPts(sw)}.` : `edged ${l} ${notesPts(sw)} to ${notesPts(sl)}, a ${(sw - sl).toFixed(2)}-point margin.`}`);
         }
         const blow = byMargin[byMargin.length - 1];
         if (blow && blow !== close && Math.abs(blow.s1 - blow.s2) >= 30) {
@@ -147,6 +157,12 @@ function leagueShowNotes(league, season, week, ctx) {
 
     // Next week's game to watch (best combined power score) and a rivalry game, no consolation games
     const next = matchupGames.filter(g => g.league === league && g.season === String(season) && g.week === week + 1 && !isFinal(g) && g.o1 && g.o2 && matchupCounts(g));
+    // The next round isn't known: the teams that were left after this week
+    if (games.length && inPlayoffs && !next.length) {
+        const { field, rounds } = seasonOf(league, season).bracket, out = rounds.filter(r => r.week <= week).flatMap(r => r.out);
+        const alive = field.filter(o => !out.includes(o));
+        if (alive.length > 1) lines.push(`🎟️ Still alive: ${nameList(alive)}.`);
+    }
     if (next.length) {
         const score = o => rankOf[o] ? rankOf[o].score : 0;
         const marquee = [...next].sort((a, b) => (score(b.o1) + score(b.o2)) - (score(a.o1) + score(a.o2)))[0];
@@ -180,8 +196,8 @@ function hubShowNotes(leagues, season, week) {
     if (lo) lines.push(`🧊 Lowest score anywhere: ${lo.o}, ${notesPts(lo.s)} in ${lo.lg}.`);
     const close = games.filter(g => g.s1 >= 20 && g.s2 >= 20).sort((a, b) => Math.abs(a.s1 - a.s2) - Math.abs(b.s1 - b.s2))[0];
     if (close) {
-        const [w, l] = close.s1 >= close.s2 ? [close.t1, close.t2] : [close.t2, close.t1];
-        lines.push(`😬 Closest finish anywhere: ${w} over ${l} by ${Math.abs(close.s1 - close.s2).toFixed(2)} in ${close.league}.`);
+        const [w, l] = close.s1 >= close.s2 ? [close.t1, close.t2] : [close.t2, close.t1], gap = Math.abs(close.s1 - close.s2);
+        lines.push(`😬 Closest finish anywhere: ${w} ${gap ? `over ${l} by ${gap.toFixed(2)}` : `and ${l} tied at ${notesPts(close.s1)}`} in ${close.league}.`);
     }
     // Managers with games in two or more leagues this week
     const multi = {};
@@ -282,7 +298,7 @@ function renderShowNotes() {
         });
     }
     const header = week ? `Show notes: ${season} Week ${week}` : 'Show notes: offseason';
-    document.getElementById('notes-sub').innerText = `${leagues.length} leagues${quiet.length ? ` (nothing new: ${quiet.join(', ')})` : ''}. SFB16 is left out.`;
+    document.getElementById('notes-sub').innerText = `${leagues.length} leagues${quiet.length ? ` (${notesQuiet(quiet, season, week)})` : ''}. SFB16 is left out.`;
     showNotesStore = sections.map(s => ({ title: s.title, lines: [...s.lines] }));
     showNotesStore.header = header;
     body.innerHTML = sections.length

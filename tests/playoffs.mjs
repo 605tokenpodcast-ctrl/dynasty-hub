@@ -64,5 +64,25 @@ check('the matchup says so too', ctx.tieText({ g: { ...tie, week: tie.weekNum },
 vm.runInContext('matchupGames = []', ctx); // no games to come
 check('Season Review has the team that moved on on top', /(JayLeno|KillerCards)/.exec(ctx.reviewPlayoffsHtml(real))[1], 'JayLeno');
 
+// --- The podcast's show notes: a tie has no winner to read out, and a league without a schedule names who is left ---
+ctx.globalMasterData.Tied = [
+  ['--- PAST SEASONS STANDINGS & CHAMPIONS ---'], ['Season', 'Team / Manager', 'Record', 'Points For (PF)', 'Playoff Finish / Placement'],
+  ...['A', 'B', 'C', 'D'].map(o => ['2026', o, '0-0-1', '93.00', 'Regular Season']),
+  ['--- ALL-TIME MATCHUPS & SCHEDULE (ALL SEASONS) ---'], ['Season', 'Week', 'Matchup ID', 'Team 1', 'Team 1 Score', 'Team 2', 'Team 2 Score'],
+  ['2026', 'Week 1', '1', 'A', '93.00', 'B', '93.00'], ['2026', 'Week 1', '2', 'C', '99.00', 'D', '80.00']
+];
+vm.runInContext('allGamesCache = hubCache = null', ctx); // read the data again
+const notes = (league, week) => ctx.leagueShowNotes(league, 2026, week, { season: 2026, values: {} });
+check('show notes: the RSO leagues are in', ctx.podcastLeagues(), ['Tied', 'Winner_take_all']);
+check('show notes: the playoffs', notes('Winner_take_all', 15), [
+  '🎟️ Playoffs: #5 KillerCards and #6 JayLeno tied at 93.00. JayLeno moved on.',
+  '🎟️ Playoffs: #3 Smokers Haven beat #4 Burntcooks, 94.00 to 67.00.',
+  '🎟️ Still alive: DerrickFish, StahTee, Smokers Haven and JayLeno.'
+]);
+check('show notes: a tie in the regular season', notes('Tied', 1).find(l => l.startsWith('😬')), '😬 Closest game: A and B tied at 93.00.');
+check('show notes: a tie across the leagues', ctx.hubShowNotes(['Winner_take_all'], 2026, 15).find(l => l.startsWith('😬')), '😬 Closest finish anywhere: KillerCards and JayLeno tied at 93.00 in Winner_take_all.');
+check('show notes: RSO scores that aren\'t in yet', ctx.notesQuiet(['Winner_take_all', 'Roundhouse'], 2026, 18), 'nothing new: Roundhouse; Week 18 scores not in yet: Winner_take_all');
+check('show notes: a week every league has', ctx.notesQuiet([], 2026, 15), '');
+
 if (failures.length) { console.error('playoff bracket math FAILED:\n - ' + failures.join('\n - ')); process.exit(1); }
 console.log('playoff bracket math passed');

@@ -296,12 +296,19 @@ function chatEscape(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+// "2024 Round 3rd Pick -> Drafted one of: X (WR) or Y (TE) or Z (QB)" -> "X, Y or Z". '' for any other item
+function pickedOneOf(label) {
+    const names = (String(label).match(/-> Drafted one of:\s*(.+)$/) || ['', ''])[1].split(' or ').map(x => x.replace(/\s*\([^()]*\)$/, ''));
+    return names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}` : names[0];
+}
+
 // "2027 Round 3rd Pick (originally from Team (user)) -> Resulted in drafting: X (WR)" -> "2027 Rd 3 pick (used on X, WR)"
 function shortTradeItem(label) {
     return String(label || '')
         .replace(/\s*\(originally from (?:[^()]|\([^()]*\))*\)/, '')
         .replace(/ Round (\d+)\w* Pick/i, ' Rd $1 pick')
         .replace(/\s*-> Resulted in drafting:\s*(.+?)(?: \(([^()]*)\))?$/, (_, name, pos) => ` (used on ${name}${pos ? `, ${pos}` : ''})`)
+        .replace(/\s*-> Drafted one of:.*$/, () => ` (used on ${pickedOneOf(label)})`)
         .replace(/\s*-> pick removed\s*(?:\([^)]*\))?/i, ' (removed)')
         .replace(/\s*-> pick unused\s*/i, ' (never used)');
 }

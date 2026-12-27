@@ -261,22 +261,21 @@ function goToReviewAwards(league, season, week) {
 
 // --- The trades, the most one-sided first ---
 function reviewTradesHtml(st) {
-    const contracts = isHistoryOnly(st.league); // no grades there
     const gap = t => t.headline ? Math.max(...t.headline.g.sides.map(s => s.margin)) : -1;
     const trades = buildHubData().trades.map((t, idx) => ({ ...t, idx })).filter(t => t.league === st.league && t.season === st.season)
         .map(t => ({ ...t, headline: tradeHeadlineGrade(hubTradeGrades(buildHubData().trades[t.idx])) }))
         .sort((a, b) => gap(b) - gap(a) || b.ts - a.ts);
     const trade = t => `
         <div class="space-y-1.5 px-4 py-4 text-sm sm:px-5">
-            <p class="flex items-baseline justify-between gap-3"><span class="font-semibold text-white">${contracts ? shortDate(t.date) : t.headline ? escHtml(gradeSentence(t.headline)) : 'Not graded'}</span>${tradeLink(t.idx, 'Details', { cls: 'link text-[0.8125rem]' })}</p>
+            <p class="flex items-baseline justify-between gap-3"><span class="font-semibold text-white">${t.headline ? escHtml(gradeSentence(t.headline)) : 'Not graded'}</span>${tradeLink(t.idx, 'Details', { cls: 'link text-[0.8125rem]' })}</p>
             ${tradeLinesHtml(t.sides)}
-            ${contracts ? '' : `<p class="note">${shortDate(t.date)}</p>`}
+            <p class="note">${shortDate(t.date)}</p>
         </div>`;
     return `
         <section id="review-trades" class="scroll-mt-4 space-y-4">
             <div>
                 <h2 class="section-title">Trades</h2>
-                ${contracts && trades.length ? '<p class="section-sub">The newest first, without grades. Details has the contracts.</p>' : trades.length > 1 ? '<p class="section-sub">The most one-sided first.</p>' : ''}
+                ${trades.length > 1 ? '<p class="section-sub">The most one-sided first.</p>' : ''}
             </div>
             ${trades.length ? moreList('review-trades', trades, trade, { first: 3, noun: 'trades', cls: 'card divided' }) : emptyNote('No trades this season.')}
         </section>`;

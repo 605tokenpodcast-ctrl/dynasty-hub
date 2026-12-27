@@ -1,6 +1,7 @@
 # Contracts of the players in trades.txt, read from RSO's auction and draft boards, signings and rookie options.
-# league|first season|player|years|total pay   (a+b+c = pay of each year; no pay = rookie deal RSO no longer shows the pay of)
+# league|first season|player|years|total pay   (a+b+c = pay of each year; ~ = a guess: an old rookie deal by the pick it came from, or a pickup at the minimum salary)
 3466|2026|Adonai Mitchell|1|470588
+3466|2026|Darius Cooper|1|~294118
 3466|2026|Keaton Mitchell|3|4174164+4666667+4946667
 3466|2026|Kirk Cousins|1|500000
 3466|2026|Zachariah Branch|4|10843663
@@ -20,58 +21,64 @@
 3466|2023|Mike White|3|3500000
 3466|2023|Noah Fant|1|11724881
 3466|2023|Tucker Kraft|4|5893730
-3466|2023|Tyjae Spears|4|
+3466|2023|Tyjae Spears|4|9951772
 3466|2023|Zach Charbonnet|4|9882116
 3466|2022|Austin Hooper|1|11500000
 3466|2022|Cole Kmet|4|56000000
 3466|2022|Dak Prescott|4|151000000
-3466|2022|George Pickens|4|
+3466|2022|George Pickens|4|~8900000
 3466|2022|Hunter Henry|4|51500000
-3466|2022|Jameson Williams|4|
+3466|2022|Jameson Williams|4|~23030000
 3466|2022|KJ Hamler|3|11000000
-3466|2022|Pierre Strong Jr.|4|
+3466|2022|Pierre Strong Jr.|4|~5460000
 3466|2021|Allen Robinson II|3|58000000
 3466|2021|Amari Cooper|4|55500000
-3466|2021|DeVonta Smith|4|
+3466|2021|DeVonta Smith|4|~19400000
 3466|2021|Derek Carr|3|32000000
-3466|2021|Jaylen Waddle|4|
-3466|2021|Justin Fields|4|
+3466|2021|Jaylen Waddle|4|~9010000
+3466|2021|Justin Fields|4|~20720000
 3466|2021|Logan Thomas|3|37500000
 3466|2021|Matt Ryan|4|38000000
 3466|2021|Zach Ertz|2|12000000
-3466|2021|Zach Wilson|4|
+3466|2021|Zach Wilson|4|~21720000
 3466|2020|Alvin Kamara|3|77500000
-3466|2020|CeeDee Lamb|4|
+3466|2020|CeeDee Lamb|4|~19540000
 3466|2020|Deshaun Watson|4|120500000
 3466|2020|Ian Thomas|4|18500000
+3466|2020|Jake Luton|1|~250000
 3466|2020|Jameis Winston|4|43000000
 3466|2020|Jared Goff|4|62000000
-3466|2020|Tee Higgins|4|
-3466|2020|Tua Tagovailoa|4|
+3466|2020|Tee Higgins|4|~7800000
+3466|2020|Tua Tagovailoa|4|~20490000
 3466|2020|Tyler Higbee|3|29500000
 3466|2019|Chris Thompson|1|3000000
 3466|2019|Christopher Herndon IV|4|28500000
-3466|2019|Daniel Jones|4|
+3466|2019|Daniel Jones|4|~4650000
+3466|2019|Darren Fells|1|~343750
+3466|2019|Darren Sproles|1|~468750
 3466|2019|Dawson Knox|4|21000000
-3466|2019|Drew Lock|4|
-3466|2019|Jace Sternberger|4|
+3466|2019|Drew Lock|4|~4650000
+3466|2019|JJ Arcega-Whiteside|4|~7120000
+3466|2019|Jace Sternberger|4|~19180000
+3466|2019|Jacoby Brissett|1|~500000
+3466|2019|JuJu Smith-Schuster|4|84500000
 3466|2019|Keelan Cole|4|14000000
 3466|2019|Kenyan Drake|3|21500000
-3466|2019|Miles Sanders|4|
+3466|2019|Miles Sanders|4|~30220000
 3466|2019|Vance McDonald|4|20500000
 3466|2018|AJ McCarron|2|5000000
 3466|2018|Albert Wilson|2|2000000
 3466|2018|Austin Ekeler|2|6000000
-3466|2018|Baker Mayfield|4|
-3466|2018|Chase Edmonds|4|
-3466|2018|Courtland Sutton|4|
-3466|2018|Dallas Goedert|4|
+3466|2018|Baker Mayfield|4|~7700000
+3466|2018|Chase Edmonds|4|~4370000
+3466|2018|Courtland Sutton|4|~4400000
+3466|2018|Dallas Goedert|4|~18240000
 3466|2018|George Kittle|4|18500000
-3466|2018|Hayden Hurst|4|
-3466|2018|Lamar Jackson|4|
+3466|2018|Hayden Hurst|4|~6940000
+3466|2018|Lamar Jackson|4|~7440000
 3466|2018|Mark Andrews|3|5000000
-3466|2018|Michael Gallup|4|
-3466|2018|Royce Freeman|4|
+3466|2018|Michael Gallup|4|~7270000
+3466|2018|Royce Freeman|4|~20840000
 3466|2018|Spencer Ware|1|3000000
 3466|2017|Aaron Rodgers|4|131500000
 3466|2017|Adrian Peterson|2|18500000
@@ -91,20 +98,23 @@
 3466|2017|Jake Butt|2|4500000
 3466|2017|Jimmy Garoppolo|4|25000000
 3466|2017|Jordan Reed|3|66500000
+3466|2017|Josh McCown|1|~500000
 3466|2017|Julius Thomas|3|15500000
 3466|2017|Marcus Mariota|4|96500000
 3466|2017|Robert Woods|2|2000000
 5149|2026|Kenneth Walker III|1|43712333
 5149|2025|Javonte Williams|2|22000000
+5149|2025|Joe Flacco|1|~500000
 5149|2025|Nick Chubb|2|13000000
-5149|2025|RJ Harvey|4|
+5149|2025|RJ Harvey|4|31485155
 5149|2024|A.J. Brown|4|207000000
 5149|2024|Alvin Kamara|2|42000000
 5149|2024|Christian McCaffrey|2|190000000
 5149|2024|Daniel Jones|2|17000000
 5149|2024|Jayden Daniels|4|41971679
 5149|2024|Joe Mixon|3|98000000
-5149|2024|Ricky Pearsall|4|
+5149|2024|Jordan Whittington|1|~441176
+5149|2024|Ricky Pearsall|4|10484923
 5149|2024|Rome Odunze|4|25895694
 5149|2024|Sam Darnold|4|35000000
 5149|2024|Xavier Worthy|4|29591313
@@ -112,20 +122,24 @@
 5149|2023|Brandon Aiyuk|4|61000000
 5149|2023|C.J. Stroud|4|24232710
 5149|2023|Jaxon Smith-Njigba|4|31373193
-5149|2023|Marvin Mims Jr.|4|
+5149|2023|Marvin Mims Jr.|4|10125918
+5149|2023|Matt Breida|1|~441176
 5149|2023|Puka Nacua|1|500000
 5149|2023|Trey Palmer|1|500000
 5149|2023|Zack Moss|1|500000
-5149|2023|Zay Flowers|4|
+5149|2023|Zay Flowers|4|9429294
 5149|2022|Albert Okwuegbunam|1|5500000
 5149|2022|Carson Wentz|2|8500000
 5149|2022|Chris Evans|2|3500000
 5149|2022|Cole Kmet|4|20000000
-5149|2022|Drake London|4|
+5149|2022|Demarcus Robinson|1|~176471
+5149|2022|Drake London|4|~38470000
+5149|2022|Geno Smith|1|~500000
 5149|2022|Tony Pollard|4|22000000
-5149|2022|Tyler Allgeier|4|
-5149|2022|Tyquan Thornton|4|
-5149|2021|Amon-Ra St. Brown|4|
+5149|2022|Tyler Allgeier|4|~5410000
+5149|2022|Tyler Huntley|1|~117647
+5149|2022|Tyquan Thornton|4|~8360000
+5149|2021|Amon-Ra St. Brown|4|~5230000
 5149|2021|Chris Godwin|4|15000000
 5149|2021|Christian Kirk|3|2000000
 5149|2021|Cooper Kupp|4|10000000
@@ -135,7 +149,7 @@
 5149|2021|James Conner|3|8500000
 5149|2021|James Robinson|4|18500000
 5149|2021|Matthew Stafford|4|9000000
-5149|2021|Najee Harris|4|
+5149|2021|Najee Harris|4|~35210000
 5149|2020|A.J. Brown|4|123500000
 5149|2020|Calvin Ridley|4|101000000
 5149|2020|D'Andre Swift|3|47000000

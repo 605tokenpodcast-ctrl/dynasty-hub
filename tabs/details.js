@@ -187,7 +187,7 @@ function tradeText(idx) {
     const t = buildHubData().trades[idx];
     return [`Trade in ${t.league}, ${shortDate(t.date)}`,
         ...t.sides.map(sd => `${sd.owner} got ${nameList(tradeItemTexts(sd.items, t.row)) || 'nothing'}`),
-        !isHistoryOnly(t.league) && tradeVerdict(hubTradeGrades(t))].filter(Boolean).join('\n');
+        tradeVerdict(hubTradeGrades(t))].join('\n');
 }
 
 function openTrade(idx) {

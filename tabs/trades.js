@@ -21,8 +21,11 @@ function tradePlayerHtml(label, link = false) {
     return `${link ? playerLink(p.name) : `<span class="text-slate-100">${escHtml(p.name)}</span>`}${p.pos ? ` <span class="text-slate-400">${escHtml(p.pos)}</span>` : ''}`;
 }
 
-// Why a pick never became a player: ", never used" or ", removed (league moved to 3 rounds)"
+// Why a pick never became a player: ", never used" or ", removed (league moved to 3 rounds)". Or the players it may have become:
+// ", used on Elijah Sarratt or Skyler Bell"
 function tradePickEnd(label) {
+    const oneOf = pickedOneOf(label);
+    if (oneOf) return `<span class="text-slate-400">, used on</span> ${escHtml(oneOf)}`;
     const m = label.match(/->\s*pick (unused|removed)\s*(\([^)]*\))?/i);
     return !m ? '' : `<span class="text-slate-400">, ${/unused/i.test(m[1]) ? 'never used' : `removed${m[2] ? ` ${escHtml(m[2])}` : ''}`}</span>`;
 }
@@ -118,24 +121,34 @@ function outcomeGradeHtml(o) {
     return panelSection('Outcome grade', body, progress || o.status === 'pending' ? 'How is it turning out?' : 'How did it turn out?');
 }
 
-// What the players cost, and for how long, without the picks. In place of the grades in an RSO league
-function tradeContractsHtml(r) {
-    const contracts = tradeContracts(r), br = '<br class="sm:hidden">', pay = x => !x.contract ? '–' : x.contract.pay === null ? 'rookie deal' : payText(x.contract.pay);
-    const sides = tradeSidesOf(r[4]).map(sd => ({ ...sd, items: sd.items.filter(tradeItemPlayer).map(label => ({ label, contract: contracts[label] })) })).filter(sd => sd.items.length);
-    return panelSection('Contracts', `
+// "+$45.7M", "-$6.1M": worth is in millions
+const worthText = n => { const text = payText(Math.abs(n) * 1e6); return text === '$0K' ? '$0' : `${n > 0 ? '+' : '-'}${text}`; };
+
+// The deal grade in an RSO league, with the contracts behind it. Without a grade: what the players cost and for how long
+function rsoGradeHtml(d, r) {
+    const graded = d.status === 'graded', contracts = tradeContracts(r), br = '<br class="sm:hidden">';
+    const name = (x, giver, getter) => !x.contract ? `${tradePickHtml(x.label, giver, getter)}${x.tier ? ` <span class="text-slate-400">(${escHtml(x.tier.toLowerCase())})</span>` : ''}`
+        : `${tradePlayerHtml(x.label, true)}<p class="note">Auction price ${payText(x.price * 1e6)}, salary ${contractText(x.contract)}</p>`;
+    const players = graded ? [] : tradeSidesOf(r[4]).map(sd => ({ ...sd, items: sd.items.filter(x => !parsePickSlot(x)).map(label => ({ label, contract: contracts[label] })) })).filter(sd => sd.items.length);
+    return panelSection('Deal grade', graded ? `
         <div class="space-y-3">
-            ${!sides.length ? gradeText('Only picks changed hands, so there are no contracts.') : gradeTableHtml(sides, x => tradePlayerHtml(x.label, true), [
-                { label: `Salary${br} in ${escHtml(r[0])}`, side: () => '', item: pay },
+            ${gradeText(gradeLine({ kind: 'deal', g: d }))}
+            ${gradeTableHtml(d.sides, name, [{ label: 'Worth', side: sd => worthText(sd.value), item: x => worthText(x.worth) }])}
+            <p class="note">Worth: the auction price less the salary, for every year left on the contract.${weekNumber(r[2]) > 1 ? ` In ${escHtml(r[0])} only the weeks after the trade count.` : ''} A minus is a bad contract. The auction price comes from the trade values as of ${shortDate(d.asOf)}, and the salary is for ${escHtml(r[0])}.</p>
+        </div>` : `
+        <div class="space-y-3">
+            ${gradeText(`Not graded: ${escHtml(d.reason)}.`)}
+            ${players.length ? gradeTableHtml(players, x => tradePlayerHtml(x.label, true), [
+                { label: `Salary${br} in ${escHtml(r[0])}`, side: () => '', item: x => x.contract ? salaryText(x.contract) : '–' },
                 { label: `Signed${br} through`, side: () => '', item: x => x.contract ? x.contract.through : '–' }
-            ])}
-            <p class="note">Trades in the RSO leagues have no grades yet. What a player is worth there depends on the contract, and the grades don't count that.</p>
-        </div>`, 'What each player costs their new team');
+            ]) : ''}
+        </div>`, 'Was it fair on the day?');
 }
 
-// Both, next to each other where there's room for it
+// Both, next to each other where there's room for it. An RSO league has only the first
 function tradeGradeCell(r, leagueName, ts) {
-    if (isHistoryOnly(leagueName)) return tradeContractsHtml(r);
     const g = hubTradeGrades({ row: r, league: leagueName, ts });
+    if (isHistoryOnly(leagueName)) return rsoGradeHtml(g.deal, r);
     return `<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))] gap-6">${dealGradeHtml(g.deal)}${outcomeGradeHtml(g.outcome)}</div>`;
 }
 
@@ -158,7 +171,7 @@ function tradeGradesHelp() {
             <tbody>${steps.map(([from, up, down]) => `<tr><td>${from ? `${pct(from)} or more` : `Less than ${pct(steps[steps.length - 2][0])}: even`}</td><td>${gradeBadge(up)}</td><td>${gradeBadge(down)}</td></tr>`).join('')}</tbody>
         </table></div>
         ${text('The letters on a trade', 'show the outcome grade as soon as there is something to count, and the deal grade until then.')}
-        ${text('RSO leagues', 'have no trade grades yet, because their players come with contracts. Those trades show each player\'s salary for that season and the last year of the contract instead.')}
+        ${text('RSO leagues', `have only the deal grade, and it counts the contracts. A player is worth the auction price less the salary, for every year left on the contract: a cheap star is worth the most, and a bad contract counts against the team that takes it on. The auction price is what players with that trade value have cost at the leagues' own auctions. A pick is worth what a rookie taken there would cost at an auction for 4 years, less a rookie's pay. There's no outcome grade, because RSO's lineups aren't saved.`)}
         ${text('Picks', 'come with the player they were used on in parentheses. "via Kronik" means it was Kronik\'s pick to begin with.')}`;
 }
 
@@ -228,7 +241,7 @@ let filteredTrades = []; // the ones the filters let through
 let tradesShown = 0;
 
 function renderTrades() {
-    allTrades = everyTrade().map(t => ({ ...t, drafted: t.row[4].includes('Resulted in drafting:'), search: tradeSearchText(t) }));
+    allTrades = everyTrade().map(t => ({ ...t, drafted: /(Resulted in drafting|Drafted one of):/.test(t.row[4]), search: tradeSearchText(t) }));
     fillLeagueList('trades-league', new Set(allTrades.map(t => t.league)));
     document.getElementById('trades-help').innerHTML = expander('How trade grades work', tradeGradesHelp());
     filterTrades();

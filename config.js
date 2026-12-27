@@ -209,3 +209,19 @@ const SUCCESS_TITLE = 2;      // won the title (on top of the playoff point)
 // for more), so +0.18 = "won by 18%". Near-even trades are a B for both sides; A+ and F need about an 85/15 split.
 // Thresholds on the size of the margin: [size, winner's letter, loser's letter]; under the smallest = B (even).
 const GRADE_LETTER_STEPS = [[0.7, 'A+', 'F'], [0.45, 'A', 'D'], [0.25, 'A-', 'C'], [0.1, 'B+', 'B-']];
+
+// --- The deal grade in the RSO leagues, where players come with contracts (rsoDealGrade in trade-grades.js) ---
+// What a player with a trade value would cost at an auction, per year: (scale * (value / 1000) ^ power - less) of the salary cap,
+// and 1.4 times that for anyone but a receiver. Fitted on about 1,000 players bought at the auctions of the two older leagues
+// from 2019 to 2026, with their superflex trade values that August. Money is in millions of dollars here.
+const RSO_PRICE = { scale: 0.055, power: 0.44, less: 0.0063, notReceiver: 1.4, min: 0.5 };
+// RSO takes over the NFL's salary cap. A year that isn't listed yet takes the last one
+const RSO_CAP = { 2019: 188.2, 2020: 198.2, 2021: 182.5, 2022: 208.2, 2023: 224.8, 2024: 255.4, 2025: 279.2, 2026: 301.2 };
+// What a rookie gets over his 4 years goes by his pick. first: the first pick's pay by draft year (before 2023 and after 2026 a
+// guess, 6% a year). share: what picks 1-4, 5-8 and 9-12 of each round get of that
+const RSO_ROOKIE_PAY = {
+    first: { 2019: 33.9, 2020: 36, 2021: 38.1, 2022: 40.3, 2023: 42.7, 2024: 45.3, 2025: 48.2, 2026: 52.2, 2027: 55.4, 2028: 58.7, 2029: 62.2 },
+    share: { 1: { Early: 0.944, Mid: 0.699, Late: 0.521 }, 2: { Early: 0.238, Mid: 0.226, Late: 0.212 }, 3: { Early: 0.138, Mid: 0.136, Late: 0.134 } }
+};
+// Small-stakes cushion, like DEAL_PRIOR_VALUE: this much is added to each side
+const RSO_PRIOR_WORTH = 20;

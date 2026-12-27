@@ -229,10 +229,11 @@ function hubShowNotes(leagues, season, week) {
     return lines;
 }
 
-// One trade line with its deal and outcome grades (n/a when the deal has no history or is redraft), or its contracts
+// One trade line with its deal and outcome grades (n/a when the deal has no history or is redraft). In an RSO league only the deal,
+// with the players' contracts
 function showNotesTradeLine(t) {
     const sides = t.sides.map(sd => `${sd.owner} gets ${tradeItemTexts(sd.items, t.row).join(', ') || 'nothing'}`);
-    return `🔁 Trade${t.date ? ` (${t.date})` : ''}: ${sides.join('; ')}. ${tradeGradeText(hubTradeGrades(t))}`.trim();
+    return `🔁 Trade${t.date ? ` (${t.date})` : ''}: ${sides.join('; ')}. ${tradeGradeText(hubTradeGrades(t))}`;
 }
 
 // No games yet this season: last season's finish and recent trades

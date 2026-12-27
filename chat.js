@@ -170,12 +170,12 @@ function buildStaticSummary() {
             if (section === 'trades' && r[3] && r[4]) trades.push(r);
         });
         lines.push(`## ${p.name}`);
-        if (isHistoryOnly(p.name)) lines.push(`Reality Sports Online league: only scores, standings and trades here, with scores through ${leagueProfile(p.name)['Results Through']}. No rosters or live scores. Players have contracts: a trade lists each player's salary that season and the last year of the contract, and isn't graded.`);
+        if (isHistoryOnly(p.name)) lines.push(`Reality Sports Online league: only scores, standings and trades here, with scores through ${leagueProfile(p.name)['Results Through']}. No rosters or live scores. Players have contracts: a trade lists each player's salary that season and the last year of the contract.`);
         if (current.length) lines.push('Current records: ' + current.join('; '));
         // The JSON is not in date order, so sort before picking the newest
         const recent = trades.sort((a, b) => tradeTimestamp(b) - tradeTimestamp(a)).slice(0, 8)
             .map(r => `${r[1]}: ${chatTradeText(r, p.name)}`);
-        if (recent.length) lines.push(`Recent trades (newest first${isHistoryOnly(p.name) ? '' : '; drafted picks show the player taken; Deal = fair on the trade date, Outcome = how it played out, "so far" while its window is open, letters per side as in the Trade Log'}):\n${recent.join('\n')}`);
+        if (recent.length) lines.push(`Recent trades (newest first; drafted picks show the player taken; Deal = fair on the trade date${isHistoryOnly(p.name) ? ', counting the contracts (a cheap star is worth the most, a bad contract counts against you)' : ', Outcome = how it played out, "so far" while its window is open'}, letters per side as in the Trade Log):\n${recent.join('\n')}`);
     });
 
     lines.push(...chatPickValueLines());
@@ -348,8 +348,7 @@ function chatTradeText(r, leagueName) {
     if (!sides.length) return String(r[4] || '');
     const items = sides.map(sd => `${sd.owner} got ${tradeItemTexts(sd.items, r).join(', ') || 'nothing'}`).join(' / ');
     const ts = tradeTimestamp(r);
-    const grades = tradeGradeText({ deal: dealGrade(r, leagueName, ts), outcome: outcomeGrade(r, leagueName, ts) });
-    return grades ? `${items} — ${grades}` : items;
+    return `${items} — ${tradeGradeText({ deal: dealGrade(r, leagueName, ts), outcome: outcomeGrade(r, leagueName, ts) })}`;
 }
 
 // Future draft pick values per value format, by year, round and early/mid/late slot

@@ -26,6 +26,9 @@ finished trades get "final": {"v", "mark", "as_of", "values", "tiers"} on the gr
 trades get "now": {"as_of", "values", "tiers"}, today's values, refreshed every run. Both use the same rules
 except that a used pick counts as the player it became (an unused one stays a pick until Sept 1).
 
+The trades of the RSO leagues (rso_history.json) only get "deal": their grade weighs these values against the
+players' contracts (rsoWorth in trade-grades.js), and RSO has no lineups for an outcome grade.
+
 Output: {"source", "trades": {key: {"trade_day": {"as_of", "values"}, "grade": {"mark", "as_of", "values"},
 "deal": {...}, "final": {...}, "now": {...}}}} with values = {item key: value}, as_of = the snapshot date and
 mark = the grading date. The item key is the label, or "side index|label" when the same label is on more
@@ -48,6 +51,7 @@ import league_config  # noqa: E402
 
 OUTPUT = 'trade_values.json'
 MASTER = 'sleeper_leagues_master.json'
+RSO = 'rso_history.json'  # all superflex leagues
 KTC = 'ktc_values.json'
 GRADE_YEARS = 3
 DP_REPO = 'https://github.com/dynastyprocess/data.git'
@@ -57,6 +61,7 @@ EARLIEST_SNAPSHOT = dt.date(2019, 4, 6)  # first DynastyProcess snapshot
 REFERENCE_SNAPSHOT = dt.date(2020, 6, 1)  # an early snapshot with both rankings and values
 ROUND_SUFFIX = {1: '1st', 2: '2nd', 3: '3rd'}
 DEAL_VERSION = 2  # bump to recompute every saved deal value after changing the deal item rules
+FLAT_PICKS = 0.1  # a 3rd-round pick is worth 2 to 5% of a 1st. In February the source's picks say 30 to 40%, which nobody pays
 DP_IDS = DP_RAW + 'db_playerids.csv'
 META = 'player_meta.json'
 LEAGUES_FILE = 'leagues.json'
@@ -211,6 +216,12 @@ class Snapshot:
             return 0
         vals = self.picks[(years[0], rnd)]
         return sum(vals) / len(vals)
+
+
+    def flat_picks(self):
+        """True when this snapshot's pick values can't be used: 3rd-round picks close to 1sts, or no picks at all"""
+        last = max((y for y, _ in self.picks), default=0)
+        return self.pick(last, 3) >= FLAT_PICKS * self.pick(last, 1)
 
 
 def number(v):
@@ -398,6 +409,7 @@ class History:
         self.repo = None
         self.commits = None
         self.cache = {}
+        self.current = None  # today's files
         self.reference = {}
 
     def _git(self, *args):
@@ -415,7 +427,9 @@ class History:
         """(as_of date, players csv, picks csv) for the latest snapshot on or before `date`. A date in the last
         CURRENT_WINDOW_DAYS uses today's files unless `exact` (deal values must not see later values)."""
         if date >= today or (not exact and (today - date).days <= CURRENT_WINDOW_DAYS):
-            return today, fetch_text(DP_RAW + 'values-players.csv'), fetch_text(DP_RAW + 'values-picks.csv')
+            if not self.current:
+                self.current = (today, fetch_text(DP_RAW + 'values-players.csv'), fetch_text(DP_RAW + 'values-picks.csv'))
+            return self.current
         self._ensure_repo()
         before = [c for c in self.commits if c[0] <= date]
         if not before:
@@ -486,20 +500,35 @@ def main(today=None):
     except (OSError, ValueError):
         frozen = {}
 
+    try:
+        with open(RSO, encoding='utf-8') as f:
+            rso = json.load(f)
+    except (OSError, ValueError):
+        rso = {}
+
     history, snapshots = History(), {}
+
+    def snapshot(raw, superflex):
+        key = (raw[0], superflex)
+        if key not in snapshots:
+            ref = history.reference_curve(superflex, today) if raw[0] < REFERENCE_SNAPSHOT else None
+            snapshots[key] = Snapshot(raw[1], raw[2], superflex, ref)
+        return snapshots[key]
+
+    def with_normal_picks(raw, superflex):
+        """The latest snapshot up to this one whose pick values can be used (this one if none can)"""
+        found = raw
+        while found and snapshot(found, superflex).flat_picks():
+            found = history.raw(found[0] - dt.timedelta(days=1), today, exact=True)
+        return snapshot(found or raw, superflex)
 
     def values_on(date, league, r):
         """{'as_of', 'values'} from the latest snapshot on or before `date`, or None before the history starts."""
         raw = history.raw(date, today) if date >= EARLIEST_SNAPSHOT else None
         if not raw:
             return None
-        superflex = '_sf_' in formats.get(league, '')
-        snap_key = (raw[0], superflex)
-        if snap_key not in snapshots:
-            ref = history.reference_curve(superflex, today) if raw[0] < REFERENCE_SNAPSHOT else None
-            snapshots[snap_key] = Snapshot(raw[1], raw[2], superflex, ref)
-        return {'as_of': raw[0].isoformat(),
-                'values': {lbl: round(item_value(lbl, snapshots[snap_key], raw[0])) for lbl in trade_items(r[4])}}
+        snap = snapshot(raw, '_sf_' in formats.get(league, ''))
+        return {'as_of': raw[0].isoformat(), 'values': {lbl: round(item_value(lbl, snap, raw[0])) for lbl in trade_items(r[4])}}
 
     aliases, games, cfgs = load_aliases(today), {}, {lg['name']: lg for lg in league_config.leagues()}
     owner_aliases = league_config.manager_aliases()
@@ -510,15 +539,12 @@ def main(today=None):
         raw = history.raw(date, today, exact=at_trade) if date >= EARLIEST_SNAPSHOT else None
         if not raw:
             return None
-        superflex = '_sf_' in formats.get(league, '')
-        snap_key = (raw[0], superflex)
-        if snap_key not in snapshots:
-            ref = history.reference_curve(superflex, today) if raw[0] < REFERENCE_SNAPSHOT else None
-            snapshots[snap_key] = Snapshot(raw[1], raw[2], superflex, ref)
-        snap = snapshots[snap_key]
+        superflex = league in rso or '_sf_' in formats.get(league, '')
+        snap = snapshot(raw, superflex)
         snap.aliases = aliases
+        pick_snap = with_normal_picks(raw, superflex) if league in rso else snap
         if league not in games:
-            games[league] = league_games(master.get(league) or [], owner_aliases)
+            games[league] = league_games(master.get(league) or rso.get(league) or [], owner_aliases)
         sides = trade_sides(r[4])
         keys = side_item_keys(sides)
         values, tiers = {}, {}
@@ -531,7 +557,7 @@ def main(today=None):
                     tier = tier_at(games[league], cfgs.get(league), owner, int(pick[1]), date) if owner else None
                     if tier:
                         tiers[keys[(i, lbl)]] = tier
-                values[keys[(i, lbl)]] = round(deal_item_value(lbl, snap, raw[0], tier, at_trade, cfgs.get(league)))
+                values[keys[(i, lbl)]] = round(deal_item_value(lbl, pick_snap if pick else snap, raw[0], tier, at_trade, cfgs.get(league)))
         return {'as_of': raw[0].isoformat(), 'values': values, 'tiers': tiers}
 
     out, counts = {}, {'trade_day': 0, 'grade': 0, 'deal': 0, 'final': 0, 'now': 0}
@@ -571,6 +597,15 @@ def main(today=None):
         entry = {k: v for k, v in entry.items() if v}
         if entry:
             out[key] = entry
+
+    for key, league, r, traded, _ in dynasty_trades(rso):
+        deal = (frozen.get(key) or {}).get('deal') or {}
+        if deal.get('v') != DEAL_VERSION:
+            got = deal_values_on(traded, league, r, True)
+            deal = {'v': DEAL_VERSION, **got} if got else None
+            counts['deal'] += bool(got)
+        if deal:
+            out[key] = {'deal': deal}
 
     with open(OUTPUT, 'w', encoding='utf-8') as f:
         json.dump({'source': 'DynastyProcess', 'trades': dict(sorted(out.items()))}, f, indent=1, ensure_ascii=False)

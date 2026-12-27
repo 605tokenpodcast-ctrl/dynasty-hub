@@ -184,13 +184,13 @@ async function checkShare() {
     await page.evaluate(() => closePanel());
     await page.evaluate(() => openTrade(buildHubData().trades.length - 1));
     await compare('#panel', 1);
-    // A trade as text: the league, the day, what each side got, and who is ahead. RSO trades have contracts and no grade
+    // A trade as text: the league, the day, what each side got, and who is ahead
     const texts = await page.evaluate(() => [false, true].map(rso => {
       const { trades } = buildHubData(), idx = trades.findLastIndex(t => isHistoryOnly(t.league) === rso), t = trades[idx];
-      return { rso, lines: typeof tradeText === 'function' ? tradeText(idx).split('\n') : [], league: t.league, owners: t.sides.map(s => s.owner) };
+      return { lines: typeof tradeText === 'function' ? tradeText(idx).split('\n') : [], league: t.league, owners: t.sides.map(s => s.owner) };
     }));
-    for (const { rso, lines, league, owners } of texts) {
-      if (lines.length !== owners.length + (rso ? 1 : 2) || !lines[0].includes(league) || owners.some((o, i) => !lines[i + 1].startsWith(`${o} got `))) failures.push(`a trade as text reads ${JSON.stringify(lines)}`);
+    for (const { lines, league, owners } of texts) {
+      if (lines.length !== owners.length + 2 || !lines[0].includes(league) || owners.some((o, i) => !lines[i + 1].startsWith(`${o} got `))) failures.push(`a trade as text reads ${JSON.stringify(lines)}`);
     }
     await page.evaluate(() => closePanel());
     await open('review');

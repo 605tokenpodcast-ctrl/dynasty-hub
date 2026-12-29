@@ -4,7 +4,7 @@ Claude writes the week's articles on Tuesday morning, in the project thread "Wri
 
 ## Every Tuesday
 
-1. Start the thread's branch from the latest `main`.
+1. Start the thread's branch from the latest `main`, after the daily data update (8:00am Central; `https://dynasty-league-bot.605tokenpodcast.workers.dev/sync-status` shows it). Until then the week counts as still being played, and `tests/smoke.mjs` says the new RSO games don't add up.
 2. Copy the week's scores of the three Reality Sports Online (RSO) leagues: see below. Without them, carry on with the other seven and do these three later.
 3. `python3 scripts/gazette.py` shows how each league stands. Leagues marked "to write" need an article. "Not final" means NFL games of the week aren't over, or a league game is still 0-0: look again later that day, before 5pm Central, and don't guess a score.
 4. For each league, one after the other: `python3 scripts/gazette.py brief "<league>"`, write the article from exactly what it prints, and `python3 scripts/gazette.py save "<league>" <file>`. The brief is the bot's own instructions, and it includes the articles saved before it, so no joke is used twice. It only lists the league's *own* old columns, though, and the angles rotate: last week's column with the same angle ran in another league. So read every league's last two weeks first, at `https://dynasty-league-bot.605tokenpodcast.workers.dev/gazette?league=<name>&season=<yyyy>`.

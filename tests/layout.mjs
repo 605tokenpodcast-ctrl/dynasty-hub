@@ -33,6 +33,8 @@ const PANELS = {
   'two trade partners': () => { switchTab('synergy'); openTradeModal(0); }
 };
 const only = process.argv.slice(2), failures = [];
+// Two size variants that both look for large text can ask for <html> inside <html>: a rule that never applies
+if (/html\.text-large[^,{}]*\s:?[\w-]*\(?html\.text-large\)?[\s.]/.test(readFileSync(join(ROOT, 'styles.css'), 'utf8'))) failures.push('styles.css has a rule for <html> inside <html>, which never applies (see the variants in tailwind.config.js)');
 
 const server = createServer((req, res) => {
   const path = decodeURIComponent(req.url.split('?')[0]), file = join(ROOT, path === '/' ? 'index.html' : path);

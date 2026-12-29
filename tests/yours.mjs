@@ -96,11 +96,12 @@ async function checkMarks() {
   const tabs = await page.evaluate(() => [...document.querySelectorAll('[id^="tab-"]')].map(e => e.id.slice(4)));
   const report = async (me, when) => { const { bad, right } = await page.evaluate(m => marks(m), me); bad.slice(0, 5).forEach(text => failures.push(`${when}: ${text}`)); return right; };
   // Every page drawn without a name, then the name picked: nothing is drawn again, only marked
-  for (const tab of tabs) { await page.evaluate(t => switchTab(t), tab); await page.waitForTimeout(150); }
-  await report('', 'without a name');
-  await page.evaluate(() => { switchTab('home'); document.querySelectorAll('[data-rows][aria-expanded="false"]').forEach(b => b.click()); });
   for (const me of [long, short]) {
     await page.evaluate(() => switchTab('home'));
+    await page.selectOption('#home-who', ''); // the pages drawn for the first name fold others away
+    for (const tab of tabs) { await page.evaluate(t => { renderedTabs.delete(t); switchTab(t); }, tab); await page.waitForTimeout(150); }
+    await report('', 'without a name');
+    await page.evaluate(() => { switchTab('home'); document.querySelectorAll('[data-rows][aria-expanded="false"]').forEach(b => b.click()); });
     await page.selectOption('#home-who', me);
     if (await report(me, `after picking ${me}`) < 5) failures.push(`${me} is marked in few places`);
     for (const tab of tabs) { // and drawn anew

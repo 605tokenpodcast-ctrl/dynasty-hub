@@ -84,7 +84,7 @@ function openLeague(league) {
     const champs = seasons.filter(x => x.champ);
     openPanel({
         title: league,
-        sub: `${rules.type === 'redraft' ? 'Redraft' : 'Dynasty'} league, ${st.ranked.length} teams, since ${seasons[seasons.length - 1].season}${history ? '. Played on Reality Sports Online: scores and standings only' : ''}`,
+        sub: `${rules.type === 'redraft' ? 'Redraft' : 'Dynasty'} league, ${st.ranked.length} teams, since ${seasons[seasons.length - 1].season}${history ? '. Played on Reality Sports Online: scores, standings and trades only' : ''}`,
         body: `
             ${panelSection(`${st.season} standings`, `<div class="card overflow-hidden">${dataTable({
                 id: `panel-standings-${league}`, rank: true, rows: st.ranked, cols: [
@@ -175,7 +175,7 @@ function openGame(league, season, week, owner) {
                     ${left(s) ? `<p class="stat-note">${left(s)}</p>` : ''}
                 </div>`).join('')}</div>
             ${a.lineup || b.lineup ? panelSection('Lineups', `<div class="grid grid-cols-2 gap-4 tight:gap-2.5">${sides.map(s => `<div class="min-w-0"><p class="eyebrow break-words">${escHtml(s.owner)}</p>${column(s)}</div>`).join('')}</div>`, 'Pick a player to see every team they have been on.')
-                : `<p class="note">${isHistoryOnly(league) ? 'This league\'s history has scores and standings only, so there are no lineups to show.' : 'No lineups were saved for this game.'}</p>`}
+                : `<p class="note">${isHistoryOnly(league) ? 'The lineups of this league aren\'t saved.' : 'No lineups were saved for this game.'}</p>`}
             <p class="text-sm text-slate-300">${series.n > 1 ? `${detailHtml(seriesLead(a.owner, b.owner, series))} in ${series.n} games all time.` : counted ? 'The only time they have played.' : `${escHtml(rivalryHeadline(a.owner, b.owner, series))}.`}</p>
             ${panelLinks({ a: a.owner, b: b.owner }, [['Their full rivalry', 'goToRivalry(this.dataset.a, this.dataset.b)']])}`
     });
@@ -186,7 +186,7 @@ function openGame(league, season, week, owner) {
 function tradeText(idx) {
     const t = buildHubData().trades[idx];
     return [`Trade in ${t.league}, ${shortDate(t.date)}`,
-        ...t.sides.map(sd => `${sd.owner} got ${nameList(sd.items.map(x => shortTradeItem(x.label))) || 'nothing'}`),
+        ...t.sides.map(sd => `${sd.owner} got ${nameList(tradeItemTexts(sd.items, t.row)) || 'nothing'}`),
         tradeVerdict(hubTradeGrades(t))].join('\n');
 }
 
@@ -200,7 +200,7 @@ function openTrade(idx) {
         sub: `${leagueLink(t.league, { cls: 'link' })} · ${shortDate(t.date)}${week ? ` · ${escHtml(week)}` : ''}`,
         body: `
             <div class="space-y-3">
-                ${formatTradeBreakdown(t.row[4], h ? h.g.sides.map(sd => sd.letter) : [])}
+                ${formatTradeBreakdown(t.row, h ? h.g.sides.map(sd => sd.letter) : [])}
                 <p class="text-sm font-medium text-slate-100">${escHtml(tradeVerdict(grades))}</p>
                 <div class="hide-on-broadcast flex gap-2">
                     <button type="button" onclick="copyText(this, tradeText(Number(this.dataset.idx)))" data-idx="${escHtml(idx)}" class="btn btn-sm">${icon('copy')}<span>Copy</span></button>

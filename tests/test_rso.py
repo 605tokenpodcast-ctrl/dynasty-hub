@@ -110,6 +110,111 @@ class SiteRows(unittest.TestCase):
             self.assertEqual([r[0] for r in section(rows, 'MATCHUPS')], ['2025'] * 14 + ['2024'] * 14)
 
 
+TRADES = """# a note
+9|2025|2|2025-09-18|Ants: Al Able (QB), 2026 R3, 2027 R1|Bears: Bo Best Jr. (RB)
+9|2025|1|2025-05-06|Cats: 2025 R2|Ants: 2025 R1, Cy Cole (TE), Di Dean (WR)
+"""
+CONTRACTS = """# a note
+9|2024|Al Able|4|100000000
+9|2025|Bo Best Jr.|1|500000
+9|2023|Cy Cole|3|30000000
+9|2022|Di Dean|4|~10000000
+"""
+DRAFTS = """# a note
+9|2025|1.01|Cats|Ed Eel (TE)
+9|2025|1.02|Dogs|nobody
+9|2025|2.01|Bears|Flo Fox (RB) or Gus Gnu (WR)
+9|2025|2.02|Bears|Flo Fox (RB) or Gus Gnu (WR)
+9|2025|2.03|Ants|Hal Hare (WR)
+"""
+
+
+def trade_rows(trades=TRADES, contracts=CONTRACTS, text=FINISHED, drafts=DRAFTS):
+    return section(build_rso.league_rows(LEAGUE, build_rso.parse(text), OWNERS, build_rso.parse_trades(trades),
+                                         build_rso.parse_contracts(contracts), build_rso.parse_drafts(drafts)), 'TRADE HISTORY')
+
+
+class Trades(unittest.TestCase):
+    """rso/trades.txt and rso/contracts.txt, as the site's Trade Log reads them"""
+
+    def test_a_trade_reads_like_the_synced_ones(self):
+        self.assertEqual(trade_rows()[0][:5], ['2025', '9/18/2025', 'Week 2', 'Ants (ants_owner) & Bears (bears_owner)',
+            'Ants (ants_owner) received: [Al Able (QB), 2026 Round 3rd Pick, 2027 Round 1st Pick] <---> Bears (bears_owner) received: [Bo Best Jr. (RB)]'])
+
+    def test_players_come_before_picks_and_the_next_picks_first(self):
+        self.assertIn('Ants (ants_owner) received: [Cy Cole (TE), Al Able (QB), 2026 Round 2nd Pick, 2027 Round 1st Pick, 2027 Round 3rd Pick]',
+                      trade_rows('9|2025|1|2025-05-06|Cats: 2025 R2|Ants: 2027 R3, 2027 R1, Cy Cole (TE), 2026 R2, Al Able (QB)')[0][4])
+
+    def test_a_team_that_got_nothing(self):
+        self.assertEqual(trade_rows('9|2025|1|2025-08-31|Ants: 2027 R2|Bears: nothing')[0][4],
+                         'Ants (ants_owner) received: [2027 Round 2nd Pick] <---> Bears (bears_owner) received: [Nothing]')
+
+    def test_newest_trade_first(self):
+        lines = TRADES.splitlines()
+        self.assertEqual([r[1] for r in trade_rows('\n'.join([lines[2], lines[1]]))], ['9/18/2025', '5/6/2025'])
+
+    def test_contracts_as_they_stood_on_the_day(self):
+        # Four years pay 22, 24, 26 and 28 percent: 2025 is Able's second year, and the pay of every year left is listed
+        self.assertEqual([r[5] for r in trade_rows()], [
+            'Al Able (QB): $24,000,000 / $26,000,000 / $28,000,000 through 2027; Bo Best Jr. (RB): $500,000 through 2025',
+            'Cy Cole (TE): $10,600,000 through 2025; Di Dean (WR): about $2,800,000 through 2025'])
+
+    def test_a_player_without_a_known_contract_is_left_out_of_that_column(self):
+        self.assertEqual(trade_rows(contracts='9|2020|Al Able|4|100000000\n')[0][5], '')
+
+    def test_a_new_contract_takes_over_from_the_old_one(self):
+        extended = CONTRACTS + '9|2025|Al Able|1|60000000\n'
+        self.assertIn('Al Able (QB): $60,000,000 through 2025', trade_rows(contracts=extended)[0][5])
+
+    def test_a_contract_signed_during_the_season_lists_its_salaries(self):
+        # RSO pays only the rest of the first season, so the usual shares are off
+        signed = CONTRACTS + '9|2025|Al Able|3|4174164+4666667+4946667\n'
+        self.assertIn('Al Able (QB): $4,174,164 / $4,666,667 / $4,946,667 through 2027', trade_rows(contracts=signed)[0][5])
+
+    def test_a_used_pick_says_who_was_drafted(self):
+        got = lambda items: trade_rows(f'9|2025|1|2025-05-06|Cats: {items}|Ants: Al Able (QB)')[0][4].split(' <---> ')[0]  # noqa: E731
+        self.assertEqual(got('2025 R1 #1'), 'Cats (cats_owner) received: [2025 Round 1st Pick -> Resulted in drafting: Ed Eel (TE)]')
+        self.assertEqual(got('2025 R1 #2'), 'Cats (cats_owner) received: [2025 Round 1st Pick -> pick unused]')
+        self.assertEqual(got('2025 R1'), 'Cats (cats_owner) received: [2025 Round 1st Pick]')   # the draft is still to come
+        # A pick that was traded before names the team it came from, by its name in the season of this trade
+        self.assertEqual(got('2025 R2 #3 via Dogs'),
+                         'Cats (cats_owner) received: [2025 Round 2nd Pick (originally from Dogs (dogs_owner)) -> Resulted in drafting: Hal Hare (WR)]')
+
+    def test_a_pick_that_could_be_one_of_several_names_them_all(self):
+        got = lambda items: trade_rows(f'9|2025|1|2025-05-06|Cats: {items}|Ants: Al Able (QB)')[0][4].split(' <---> ')[0]  # noqa: E731
+        self.assertEqual(got('2025 R2 #1'), 'Cats (cats_owner) received: [2025 Round 2nd Pick -> Drafted one of: Flo Fox (RB) or Gus Gnu (WR)]')
+        # Each of them once
+        self.assertEqual(got('2025 R2 #1/2/3'),
+                         'Cats (cats_owner) received: [2025 Round 2nd Pick -> Drafted one of: Flo Fox (RB) or Gus Gnu (WR) or Hal Hare (WR)]')
+
+    def test_a_pick_without_its_draft_stops_the_build(self):
+        for message, item in (('2025 R1 #3', '2025 R1 #3'), ('Zebras', '2025 R1 #1 via Zebras')):
+            with self.subTest(item), self.assertRaises(ValueError) as e:
+                trade_rows(f'9|2025|1|2025-05-06|Cats: {item}|Ants: Al Able (QB)')
+            self.assertIn(message, str(e.exception))
+
+    def test_a_draft_line_it_cannot_read_is_an_error(self):
+        for bad in ('9|2025|1.1|Cats|Ed Eel (TE)', '9|2025|1.01|Cats|Ed Eel', '9|2025|1.01|Cats|', DRAFTS + '9|2025|1.01|Dogs|Ed Eel (TE)'):
+            with self.subTest(bad[-30:]), self.assertRaises(ValueError):
+                build_rso.parse_drafts(bad)
+
+    def test_no_trades_no_section(self):
+        self.assertFalse([r for r in build(FINISHED) if 'TRADE' in r[0]])
+
+    def test_a_trade_that_does_not_add_up_stops_the_build(self):
+        for message, bad in (('Zebras', TRADES.replace('Bears:', 'Zebras:')), ('two teams', TRADES.replace('Bears:', 'Ants:')),
+                             ('2025-13-18', TRADES.replace('2025-09-18', '2025-13-18')), ('Al Able', TRADES.replace('Al Able (QB)', 'Al Able')),
+                             ('line 2', TRADES.replace('|Bears: Bo Best Jr. (RB)', '')), ('2019', TRADES.replace('9|2025|1', '9|2019|1'))):
+            with self.subTest(message), self.assertRaises(ValueError) as e:
+                trade_rows(bad)
+            self.assertIn(message, str(e.exception))
+
+    def test_a_contract_it_cannot_read_is_an_error(self):
+        for bad in ('9|2025|Al Able|6|100', '9|2025|Al Able|4', '9|2025|Al Able|4|', '9|2025|Al Able|4|$100', '9|2025|Al Able|3|1+2'):
+            with self.subTest(bad), self.assertRaises(ValueError):
+                build_rso.parse_contracts(bad)
+
+
 class Checks(unittest.TestCase):
     """Anything that doesn't add up stops the build instead of reaching the site"""
 
@@ -208,6 +313,29 @@ class SavedHistory(unittest.TestCase):
                     self.assertEqual((rec(regular[n]), rec(playoffs[n])), (reg, po))
                     if vs:
                         self.assertEqual(rec(against[n]), vs)
+
+    def test_a_traded_pick_was_used_by_the_last_team_that_got_it(self):
+        # RSO's list of trades has none for these three, so their last known team isn't the one that drafted
+        unlisted = {('5149', 2026, 1, 9), ('5149', 2026, 2, 6), ('5149', 2026, 3, 3)}
+        with open(build_rso.DRAFTS_FILE, encoding='utf-8') as f:
+            lines = [build_rso.DRAFT_LINE.fullmatch(line).groups() for _, line in build_rso.data_lines(f.read())]
+        used_by = {(lg, int(year), int(rnd), int(slot)): team for lg, year, rnd, slot, team, _ in lines}
+        with open(build_rso.OWNERS_FILE, encoding='utf-8') as f:
+            owners = json.load(f)
+        # A team's place in the list stays when it changes hands (but 2026 has another order), its manager when it gets a new name
+        ids = {(s['league'], s['season'], team): {i, owners[s['league']][team]} for s in self.seasons for i, team in enumerate(s['teams'])}
+        last = {}
+        for trade in sorted(build_rso.load(build_rso.TRADES_FILE, build_rso.parse_trades), key=lambda t: t['date']):
+            for team, items in trade['sides']:
+                for pick in filter(None, map(build_rso.PICK.fullmatch, items)):
+                    slots = pick[3].split('/') if pick[3] else []
+                    for slot in slots:   # nobody knows where one of several went
+                        last[trade['league'], int(pick[1]), int(pick[2]), int(slot)] = (trade['season'], team) if len(slots) == 1 else None
+        self.assertGreater(len(last), 100)
+        for key, got in last.items():
+            if got and key not in unlisted:
+                with self.subTest(key):
+                    self.assertTrue(ids[key[0], key[1], used_by[key]] & ids[key[0], got[0], got[1]], (used_by[key], got))
 
     def test_no_email_addresses(self):
         # RSO's owner pages show members' emails; this repo is public

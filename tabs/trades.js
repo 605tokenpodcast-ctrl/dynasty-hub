@@ -21,31 +21,36 @@ function tradePlayerHtml(label, link = false) {
     return `${link ? playerLink(p.name) : `<span class="text-slate-100">${escHtml(p.name)}</span>`}${p.pos ? ` <span class="text-slate-400">${escHtml(p.pos)}</span>` : ''}`;
 }
 
-// Why a pick never became a player: ", never used" or ", removed (league moved to 3 rounds)"
+// Why a pick never became a player: ", never used" or ", removed (league moved to 3 rounds)". Or the players it may have become:
+// ", used on Elijah Sarratt or Skyler Bell"
 function tradePickEnd(label) {
+    const oneOf = pickedOneOf(label);
+    if (oneOf) return `<span class="text-slate-400">, used on</span> ${escHtml(oneOf)}`;
     const m = label.match(/->\s*pick (unused|removed)\s*(\([^)]*\))?/i);
     return !m ? '' : `<span class="text-slate-400">, ${/unused/i.test(m[1]) ? 'never used' : `removed${m[2] ? ` ${escHtml(m[2])}` : ''}`}</span>`;
 }
 
-// "2026 round 1 pick (Makai Lemon WR)". end: a comma, which stays with the last word
-function tradeItemHtml(label, giver, getter, end) {
+// "2026 round 1 pick (Makai Lemon WR)", "Keaton Mitchell RB ($4.2M through 2028)". end: a comma, which stays with the last
+// word. contract: from tradeContracts, if the player has one
+function tradeItemHtml(label, giver, getter, end, contract) {
     const pick = tradePickHtml(label, giver, getter), player = tradePlayerHtml(label);
+    if (contract) return `${player} <span class="inline-block text-slate-400">(${contractText(contract)})${end}</span>`;
     return !pick ? player + end : player ? `${pick} <span class="inline-block">(${player})${end}</span>` : pick + tradePickEnd(label) + end;
 }
 
 // The other side of a two-sided trade, whose own picks go without a name
 const tradeGiver = (sides, i) => sides.length === 2 ? sides[1 - i].owner : null;
 
-// What each side got, next to each other where there's room for it. letters: a grade per side, if there is one
-function formatTradeBreakdown(text, letters = []) {
-    const sides = tradeSidesOf(text);
-    if (!sides.length) return escHtml(text);
+// What each side of a trade got, next to each other where there's room for it. letters: a grade per side, if there is one
+function formatTradeBreakdown(r, letters = []) {
+    const sides = tradeSidesOf(r[4]), contracts = tradeContracts(r);
+    if (!sides.length) return escHtml(r[4]);
     return `<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-x-6 gap-y-2 text-sm">${sides.map((sd, i) => `
         <div class="flex items-start gap-2">
             ${letters[i] ? gradeBadge(letters[i]) : ''}
             <div class="min-w-0 break-words">
                 <p>${managerLink(sd.owner)} <span class="text-slate-400">got</span></p>
-                <p class="mt-0.5 text-slate-300">${sd.items.map((x, n) => `<span class="inline-block">${tradeItemHtml(x, tradeGiver(sides, i), sd.owner, n < sd.items.length - 1 ? ',' : '')}</span>`).join(' ') || 'nothing'}</p>
+                <p class="mt-0.5 text-slate-300">${sd.items.map((x, n) => `<span class="inline-block">${tradeItemHtml(x, tradeGiver(sides, i), sd.owner, n < sd.items.length - 1 ? ',' : '', contracts[x])}</span>`).join(' ') || 'nothing'}</p>
             </div>
         </div>`).join('')}</div>`;
 }
@@ -62,7 +67,7 @@ function gradeBadge(letter) {
     return `<span class="tag ${tag} mr-1 min-w-[2.25rem] shrink-0 justify-center px-1 py-1 text-sm font-semibold">${letter}</span>`;
 }
 
-// The numbers behind one grade: every side with its total, then what it got.
+// The numbers behind one grade, or the contracts: every side with its total, then what it got.
 // name: (item, giver, getter) => its name. cols: [{ label, side: sd => total, item: x => number }]
 function gradeTableHtml(sides, name, cols) {
     const cells = (key, x, cls) => cols.map(c => `<td class="num ${cls}">${c[key](x)}</td>`).join('');
@@ -70,7 +75,7 @@ function gradeTableHtml(sides, name, cols) {
         <thead><tr><th scope="col"><span class="sr-only">What each side got</span></th>${cols.map(c => `<th scope="col" class="num align-bottom">${c.label}</th>`).join('')}</tr></thead>
         <tbody>${sides.map((sd, i) => `
             <tr class="bg-raised/40">
-                <td><div class="flex items-center gap-1">${gradeBadge(sd.letter)}<div class="min-w-0"><p class="font-semibold text-white [overflow-wrap:anywhere]">${escHtml(sd.owner)}</p>${(sd.seasons || []).length ? `<p class="note">${sd.seasons.join(', ')}</p>` : ''}</div></div></td>
+                <td><div class="flex items-center gap-1">${sd.letter ? gradeBadge(sd.letter) : ''}<div class="min-w-0"><p class="font-semibold text-white [overflow-wrap:anywhere]">${escHtml(sd.owner)}</p>${(sd.seasons || []).length ? `<p class="note">${sd.seasons.join(', ')}</p>` : ''}</div></div></td>
                 ${cells('side', sd, 'font-semibold text-white')}
             </tr>
             ${sd.items.map(x => `<tr><td class="first-letter:uppercase">${name(x, tradeGiver(sides, i), sd.owner)}</td>${cells('item', x, '')}</tr>`).join('')}`).join('')}
@@ -116,9 +121,34 @@ function outcomeGradeHtml(o) {
     return panelSection('Outcome grade', body, progress || o.status === 'pending' ? 'How is it turning out?' : 'How did it turn out?');
 }
 
-// Both, next to each other where there's room for it
+// "+$45.7M", "-$6.1M": worth is in millions
+const worthText = n => { const text = payText(Math.abs(n) * 1e6); return text === '$0K' ? '$0' : `${n > 0 ? '+' : '-'}${text}`; };
+
+// The deal grade in an RSO league, with the contracts behind it. Without a grade: what the players cost and for how long
+function rsoGradeHtml(d, r) {
+    const graded = d.status === 'graded', contracts = tradeContracts(r), br = '<br class="sm:hidden">';
+    const name = (x, giver, getter) => !x.contract ? `${tradePickHtml(x.label, giver, getter)}${x.tier ? ` <span class="text-slate-400">(${escHtml(x.tier.toLowerCase())})</span>` : ''}`
+        : `${tradePlayerHtml(x.label, true)}<p class="note">Auction price ${payText(x.price * 1e6)}, salary ${contractText(x.contract)}</p>`;
+    const players = graded ? [] : tradeSidesOf(r[4]).map(sd => ({ ...sd, items: sd.items.filter(x => !parsePickSlot(x)).map(label => ({ label, contract: contracts[label] })) })).filter(sd => sd.items.length);
+    return panelSection('Deal grade', graded ? `
+        <div class="space-y-3">
+            ${gradeText(gradeLine({ kind: 'deal', g: d }))}
+            ${gradeTableHtml(d.sides, name, [{ label: 'Worth', side: sd => worthText(sd.value), item: x => worthText(x.worth) }])}
+            <p class="note">Worth: the auction price less the salary, for every year left on the contract.${weekNumber(r[2]) > 1 ? ` In ${escHtml(r[0])} only the weeks after the trade count.` : ''} A minus is a bad contract. The auction price comes from the trade values as of ${shortDate(d.asOf)}, and the salary is for ${escHtml(r[0])}.</p>
+        </div>` : `
+        <div class="space-y-3">
+            ${gradeText(`Not graded: ${escHtml(d.reason)}.`)}
+            ${players.length ? gradeTableHtml(players, x => tradePlayerHtml(x.label, true), [
+                { label: `Salary${br} in ${escHtml(r[0])}`, side: () => '', item: x => x.contract ? salaryText(x.contract) : '–' },
+                { label: `Signed${br} through`, side: () => '', item: x => x.contract ? x.contract.through : '–' }
+            ]) : ''}
+        </div>`, 'Was it fair on the day?');
+}
+
+// Both, next to each other where there's room for it. An RSO league has only the first
 function tradeGradeCell(r, leagueName, ts) {
     const g = hubTradeGrades({ row: r, league: leagueName, ts });
+    if (isHistoryOnly(leagueName)) return rsoGradeHtml(g.deal, r);
     return `<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))] gap-6">${dealGradeHtml(g.deal)}${outcomeGradeHtml(g.outcome)}</div>`;
 }
 
@@ -141,6 +171,7 @@ function tradeGradesHelp() {
             <tbody>${steps.map(([from, up, down]) => `<tr><td>${from ? `${pct(from)} or more` : `Less than ${pct(steps[steps.length - 2][0])}: even`}</td><td>${gradeBadge(up)}</td><td>${gradeBadge(down)}</td></tr>`).join('')}</tbody>
         </table></div>
         ${text('The letters on a trade', 'show the outcome grade as soon as there is something to count, and the deal grade until then.')}
+        ${text('RSO leagues', `have only the deal grade, and it counts the contracts. A player is worth the auction price less the salary, for every year left on the contract: a cheap star is worth the most, and a bad contract counts against the team that takes it on. The auction price is what players with that trade value have cost at the leagues' own auctions. A pick is worth what a rookie taken there would cost at an auction for 4 years, less a rookie's pay. There's no outcome grade, because RSO's lineups aren't saved.`)}
         ${text('Picks', 'come with the player they were used on in parentheses. "via Kronik" means it was Kronik\'s pick to begin with.')}`;
 }
 
@@ -167,7 +198,7 @@ function tradeCardHtml(r, leagueName, gradesHtml) {
                 <summary>
                     <div class="relative grid gap-x-6 gap-y-2 [@container(min-width:60rem)]:grid-cols-[9rem_1fr_14rem]">
                         <p class="note pr-8 [@container(min-width:60rem)]:pr-0">${leagueLink(leagueName)}<span class="[@container(min-width:60rem)]:hidden"> · </span><span class="[@container(min-width:60rem)]:block">${shortDate(r[1])}</span></p>
-                        ${formatTradeBreakdown(r[4], h ? h.g.sides.map(sd => sd.letter) : [])}
+                        ${formatTradeBreakdown(r, h ? h.g.sides.map(sd => sd.letter) : [])}
                         <p class="text-sm font-medium text-slate-100 [@container(min-width:60rem)]:pr-8">${escHtml(tradeVerdict(grades)).replace(/by \d+%.*/, '<span class="whitespace-nowrap">$&</span>')}</p>
                         <span class="absolute right-0 top-0 text-slate-400 transition-transform group-open:rotate-180 group-hover:text-white">${icon('down')}</span>
                     </div>
@@ -210,7 +241,7 @@ let filteredTrades = []; // the ones the filters let through
 let tradesShown = 0;
 
 function renderTrades() {
-    allTrades = everyTrade().map(t => ({ ...t, drafted: t.row[4].includes('Resulted in drafting:'), search: tradeSearchText(t) }));
+    allTrades = everyTrade().map(t => ({ ...t, drafted: /(Resulted in drafting|Drafted one of):/.test(t.row[4]), search: tradeSearchText(t) }));
     fillLeagueList('trades-league', new Set(allTrades.map(t => t.league)));
     document.getElementById('trades-help').innerHTML = expander('How trade grades work', tradeGradesHelp());
     filterTrades();

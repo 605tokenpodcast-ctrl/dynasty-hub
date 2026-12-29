@@ -214,13 +214,13 @@ async function whatAPageCannotShow() {
   await page.evaluate(() => goToPage('weeklyawards', 'sleeper-posts')); await drawn();
   if (!await page.locator('#sleeper-posts').isVisible()) problem(`with ${RSO} picked, the way to "Post the awards to Sleeper" leads nowhere`);
   await page.selectOption('#weeklyawards-league', OTHER);
-  // An RSO league has no rosters, lineups or odds
+  // An RSO league has its trades, but no rosters, lineups or odds
   await open('luck');
   await page.selectOption('#luck-league-filter', RSO);
   await at('review', RSO, `after ${RSO}`);
   await at('records', RSO, `after ${RSO}`);
   await at('power', 'ALL', `after ${RSO}`);
-  await at('trades', 'ALL', `after ${RSO}`);
+  await at('trades', RSO, `after ${RSO}`);
   await at('playoffs', OTHER, `after ${RSO}`); // the one it showed before
   await page.context().close();
 }

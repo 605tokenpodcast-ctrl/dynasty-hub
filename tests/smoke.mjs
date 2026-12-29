@@ -91,11 +91,11 @@ try {
   // Annual Awards and the Trash Talk Bot say that bye weeks don't count
   const byeNotes = await page.evaluate(() => [document.getElementById('annual-awards-note').textContent, buildStaticSummary().split('\n')[0]]);
   if (!/Consolation games and bye weeks never count\./.test(byeNotes[0]) || !/A team's bye week doesn't count either\./.test(byeNotes[1])) failures.push(`the notes about bye weeks: ${byeNotes.join(' | ')}`);
-  // Trade Partners: a pair opens every trade between the two, each with both of its grades, like the Trade Log
+  // Trade Partners: a pair opens every trade between the two, each with both of its grades (only the first in an RSO league), like the Trade Log
   await page.evaluate(() => { switchTab('synergy'); openTradeModal(0); });
   const modal = await page.evaluate(() => {
     const deals = [...document.querySelectorAll('#modal-body > div')];
-    return { count: Number(document.querySelector('#trade-pairs tbody .num').textContent), deals: deals.length, graded: deals.filter(d => /Deal grade.*Outcome grade/s.test(d.textContent)).length };
+    return { count: Number(document.querySelector('#trade-pairs tbody .num').textContent), deals: deals.length, graded: deals.filter(d => /Deal grade.*(Outcome grade|Worth:|Not graded)/s.test(d.textContent)).length };
   });
   if (!modal.count || modal.deals !== modal.count || modal.graded !== modal.count) failures.push(`the first pair has ${modal.count} trades, its panel shows ${modal.deals}, ${modal.graded} with grades`);
   await page.evaluate(() => closePanel());
@@ -526,7 +526,7 @@ try {
   });
   if (rso.names.length !== 3 || rso.seasons < 18 || rso.finished < 15) failures.push(`RSO history: ${rso.names.length} leagues, ${rso.seasons} seasons, ${rso.finished} finished`);
   if (rso.off.length) failures.push(`RSO history doesn't add up: ${rso.off.slice(0, 5).join('; ')} (${rso.off.length} in all)`);
-  // They have no live data, rosters, lineups or trades, so they stay off the tabs about those and say so on the rest
+  // They have no live data, rosters or lineups, so they stay off the tabs about those and say so on the rest
   const historyOnly = await page.evaluate(async () => {
     const names = Object.keys(globalMasterData).filter(isHistoryOnly), lg = names[0], bad = [];
     const listed = id => names.filter(n => [...document.getElementById(id).options].some(o => o.value === n)).length;
@@ -535,7 +535,7 @@ try {
     ['power-league-selector', 'awards-league-filter', 'playoffs-league'].forEach(id => { if (listed(id)) bad.push(`listed in ${id}`); });
     ['league-selector', 'luck-league-filter', 'records-league-filter', 'review-league', 'awardcenter-league', 'weeklyawards-league', 'analytics-league']
       .forEach(id => { if (listed(id) !== names.length) bad.push(`missing from ${id}`); });
-    if (podcastLeagues().some(isHistoryOnly)) bad.push('in the podcast show notes');
+    if (podcastLeagues().filter(isHistoryOnly).length !== names.length) bad.push('missing from the podcast show notes');
     if (!/7 active leagues/i.test(text('sync-banner')) || !/3 RSO/.test(text('sync-banner'))) bad.push(`banner says "${text('sync-banner')}"`);
     document.getElementById('power-mode').value = 'weekly';
     switchTab('power'); onPowerModeChange(); await wait();
@@ -551,7 +551,8 @@ try {
     if (button(panel, 'Power Rankings') || button(panel, 'Playoff Odds')) bad.push('its details link to pages it is not on');
     button(panel, 'Season Review').click(); await wait();
     if (panel.open || currentActiveTab !== 'review' || document.getElementById('review-league').value !== lg) bad.push(`its Season Review button opened ${currentActiveTab} for ${document.getElementById('review-league').value}`);
-    if (/Coach of the Year|Season MVP|Trades \(/.test(text('review-content'))) bad.push('season review shows lineup or trade sections');
+    if (/Coach of the Year|Season MVP/.test(text('review-content'))) bad.push('season review shows lineup awards');
+    if (!document.querySelector('#review-trades [data-open="trade"]') || /Not graded/.test(text('review-trades'))) bad.push('season review does not show the trades');
     if (!/Champion|Still alive|Lost in/.test(text('review-content'))) bad.push('season review does not show who made the playoffs');
     if (!/last playoff spot goes to the most points/.test(text('review-content'))) bad.push('season review does not explain the last playoff spot');
     openSeasonReview('Sioux Falls Fantasy Addicts'); await wait(); // 2026: one team without a point all season

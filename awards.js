@@ -50,7 +50,7 @@ function awardListHtml(idx, all = false) {
 // awards: [{ emoji, title, blurb, rule, entries, why, about, link }]. A card for each one somebody has won or leads
 const awardCards = awards => awards.filter(a => a.entries.length).map(a => awardCard(a.emoji, a.title, a.blurb, a.entries, a));
 
-// Without the ones a league can't have. needs 'rosters': RSO leagues have no lineups, waivers or trades. needs 'bench': in a
+// Without the ones a league can't have. needs 'rosters': RSO leagues have no lineups or waivers. needs 'bench': in a
 // league where everyone starts, every lineup is perfect
 const awardsIn = (league, awards) => awards.filter(a => !a.needs || (!isHistoryOnly(league) && (a.needs !== 'bench' || !hasNoBench(league))));
 
@@ -355,7 +355,7 @@ function annualAwardCards(league, season) {
             { emoji: '🌟', title: 'Season MVP', blurb: 'The most points by one player for one team.', rule: 'Only the games they were started in count.', entries: A.mvp, why: 'Needs at least 6 weeks of lineups.', needs: 'rosters' },
             { emoji: '🎣', title: 'Waiver Wizard', blurb: 'The most points from waiver pickups.', rule: 'Everything their pickups scored for them after joining the team.', entries: A.wizard, why: 'No waiver pickup scored in a lineup.', needs: 'rosters' },
             { emoji: '💸', title: 'Big Spender', blurb: 'The most waiver budget spent.', entries: A.spender, why: 'No waiver budget was spent.', needs: 'rosters' },
-            { emoji: '🤝', title: 'Trade Baron', blurb: 'The most trades of the season.', rule: 'Good trades and bad ones all count. A tie goes to whoever did better in them.', entries: A.baron, why: 'No trades were made.', needs: 'rosters' }
+            { emoji: '🤝', title: 'Trade Baron', blurb: 'The most trades of the season.', rule: 'Good trades and bad ones all count. A tie goes to whoever did better in them.', entries: A.baron, why: 'No trades were made.' }
         ])
     }];
     if (league === 'ALL') groups.unshift(across); else groups.push(across); // a picked league comes first

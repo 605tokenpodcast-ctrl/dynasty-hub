@@ -733,7 +733,7 @@ class TradeValuesAtGrade(unittest.TestCase):
                 mock.patch.object(sync_trade_values.league_config, 'leagues', return_value=[]), \
                 mock.patch.object(sync_trade_values, 'load_aliases', return_value={}), \
                 mock.patch.multiple(sync_trade_values, MASTER=os.path.join(d, 'm.json'), KTC=os.path.join(d, 'k.json'),
-                                    OUTPUT=os.path.join(d, 'o.json')):
+                                    RSO=os.path.join(d, 'r.json'), OUTPUT=os.path.join(d, 'o.json')):
             json.dump(master, open(sync_trade_values.MASTER, 'w'))
             sync_trade_values.main(today=sync_trade_values.dt.date(2026, 10, 26))
             out = json.load(open(sync_trade_values.OUTPUT))['trades']
@@ -753,6 +753,59 @@ class TradeValuesAtGrade(unittest.TestCase):
         self.assertEqual(old['final']['mark'], "2026-10-01")
         self.assertEqual(old['final']['values']["Star Guy (WR)"], 10000)
         self.assertNotIn('final', new)
+
+    def test_todays_files_are_fetched_once(self):
+        # Every pending trade asks for them, and GitHub turns away a run that fetches them hundreds of times
+        today = sync_trade_values.dt.date(2026, 10, 26)
+        with mock.patch.object(sync_trade_values, 'fetch_text', side_effect=lambda url: url.rsplit('/', 1)[-1]) as fetch:
+            history = sync_trade_values.History()
+            got = [history.raw(today, today), history.raw(today - sync_trade_values.dt.timedelta(days=3), today)]
+        self.assertEqual(got, [(today, 'values-players.csv', 'values-picks.csv')] * 2)
+        self.assertEqual(fetch.call_count, 2)
+
+    def trade_values(self, date, pick, raw, saved=None, file='RSO'):
+        """What a run saves for one trade on that date, Star Guy for the pick, in a league of that file"""
+        import json, pathlib, tempfile
+        bd = f"A received: [Star Guy (WR)] <---> B received: [{pick}]"
+        league = {"R": [SEC("TRADE HISTORY"), ["Season"], ["2026", date, "Week 7", "A & B", bd, "Star Guy (WR): $9 through 2027", ""]]}
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(sync_trade_values.History, 'raw', raw), \
+                mock.patch.object(sync_trade_values.league_config, 'leagues', return_value=[]), \
+                mock.patch.object(sync_trade_values, 'load_aliases', return_value={}), \
+                mock.patch.multiple(sync_trade_values, MASTER=os.path.join(d, 'm.json'), KTC=os.path.join(d, 'k.json'),
+                                    RSO=os.path.join(d, 'r.json'), OUTPUT=os.path.join(d, 'o.json')):
+            key = f"R||2026||{date}||{bd}"
+            for name, data in (('MASTER', {}), ('RSO', {}), (file, league), ('OUTPUT', {'trades': {key: saved} if saved else {}})):
+                pathlib.Path(getattr(sync_trade_values, name)).write_text(json.dumps(data))
+            sync_trade_values.main(today=sync_trade_values.dt.date(2026, 10, 26))
+            return json.loads(pathlib.Path(sync_trade_values.OUTPUT).read_text(encoding='utf-8'))['trades'][key]
+
+    def test_rso_trades_get_superflex_values_for_the_deal_only(self):
+        # Their deal grade counts contracts, and RSO has no lineups for an outcome grade
+        raw = lambda self, date, today, exact=False: (date, TradeValuesAtGrade.PLAYERS, TradeValuesAtGrade.PICKS)  # noqa: E731
+        got = self.trade_values("10/20/2026", "2027 Round 1st Pick", raw)
+        self.assertEqual(list(got), ['deal'])
+        self.assertEqual(got['deal']['values']["Star Guy (WR)"], 9000)
+        # Saved values are kept
+        saved = {'deal': {**got['deal'], 'values': {"Star Guy (WR)": 1}}}
+        self.assertEqual(self.trade_values("10/20/2026", "2027 Round 1st Pick", raw, saved), saved)
+
+    def test_picks_skip_the_weeks_with_flat_pick_values(self):
+        # Every February the source has ranked 3rd-round picks nearly like 1sts: those weeks use the last normal pick values
+        date = sync_trade_values.dt.date
+        normal = '"player","pos","ecr_1qb","ecr_2qb"\n"2027 1st","PICK",10,10\n"2027 3rd","PICK",150,150\n'
+        flat = '"player","pos","ecr_1qb","ecr_2qb"\n"2027 1st","PICK",50,40\n"2027 3rd","PICK",60,50\n'
+        old = TradeValuesAtGrade.PLAYERS.replace('9000', '8000')
+
+        def raw(self, day, today, exact=False):
+            if day < date(2026, 1, 30):
+                return None
+            return (date(2026, 2, 13), TradeValuesAtGrade.PLAYERS, flat) if day >= date(2026, 2, 13) else \
+                (date(2026, 2, 6), old, flat) if day >= date(2026, 2, 6) else (date(2026, 1, 30), old, normal)
+        for file, star, third in (('RSO', 9000, 400), ('MASTER', 10000, 500)):   # superflex, one quarterback
+            with self.subTest(file):
+                got = self.trade_values("2/15/2026", "2027 Round 3rd Pick", raw, file=file)['deal']
+                self.assertEqual(got['values'], {"Star Guy (WR)": star, "2027 Round 3rd Pick": third})
+                self.assertEqual(got['as_of'], "2026-02-13")
 
 
 class DealValues(unittest.TestCase):

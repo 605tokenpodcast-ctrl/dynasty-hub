@@ -12,7 +12,7 @@ function awardFilters(tab) {
 }
 
 // For the note above the cards: what a league has no awards for. benchAward: the page's award that takes a bench
-const missingAwards = (league, benchAward) => isHistoryOnly(league) ? 'This league has scores and standings only, so there are no awards for lineups, waivers or trades.'
+const missingAwards = (league, benchAward) => isHistoryOnly(league) ? 'This league has no lineups or waivers saved, so there are no awards for those.'
     : hasNoBench(league) ? `This league has no bench, so it sits out ${benchAward}.` : '';
 
 const noAwardsYet = () => `<div class="col-span-full">${emptyNote('No finished games yet. The first awards come after Week 1.')}</div>`;

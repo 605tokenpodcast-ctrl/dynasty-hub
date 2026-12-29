@@ -261,7 +261,6 @@ function goToReviewAwards(league, season, week) {
 
 // --- The trades, the most one-sided first ---
 function reviewTradesHtml(st) {
-    if (isHistoryOnly(st.league)) return '';
     const gap = t => t.headline ? Math.max(...t.headline.g.sides.map(s => s.margin)) : -1;
     const trades = buildHubData().trades.map((t, idx) => ({ ...t, idx })).filter(t => t.league === st.league && t.season === st.season)
         .map(t => ({ ...t, headline: tradeHeadlineGrade(hubTradeGrades(buildHubData().trades[t.idx])) }))

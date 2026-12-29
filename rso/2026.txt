@@ -1,4 +1,4 @@
-# 2026 so far, read 2026-12-24 (weeks 1-15) from RSO's Schedule page, which rounds scores.
+# 2026 so far, read 2026-12-24 (weeks 1-15) and 2026-12-29 (week 16) from RSO's Schedule page, which rounds scores.
 # Team numbers here are the page's own order (names decide who is who); a@b = away@home.
 3466 2026 TEAMS|No Rings Just Bling|Smokers Haven|Russini's rumor mills|Fish|Straight trash|Burnt Cookies|DarkStar Dragons|Inside Insight|Jarvis|Leno|Bend over and Goff|Kronik
 1|1@2 160.7-127.5;3@4 127.8-155.1;5@6 152.4-130.2;7@8 66.9-126.5;9@10 124.9-43.7;11@12 120.2-137.2
@@ -16,6 +16,7 @@
 13|1@2 120.5-96.9;3@4 121.1-102.7;5@6 76.5-107.9;7@8 89.8-100.2;9@10 116.5-45.9;11@12 100.1-104.6
 14|4@2 134.4-108.5;5@1 145.3-136.7;6@3 126.3-115.1;10@8 51.4-100.2;11@7 84.7-130.8;12@9 82-139.6
 15|7@4 100.7-127.4;5@9 141.6-113.7
+16|5@1 92-104.5;8@4 132.4-97.1
 ST No Rings Just Bling,11,3,0,2086.9,0,Inside Insight,10,4,0,1700,0,Jarvis,10,4,0,1667.9,0,Fish,9,5,0,1717,0,Straight trash,9,5,0,1668.1,0,DarkStar Dragons,8,6,0,1704.8,0,Russini's rumor mills,8,6,0,1579.7,0,Kronik,7,7,0,1476.2,0,Bend over and Goff,4,10,0,1506.8,0,Burnt Cookies,4,10,0,1408.5,0,Smokers Haven,3,11,0,1275.7,0,Leno,1,13,0,936.6,0
 
 5149 2026 TEAMS|Inside insight|Commish|Smokers Haven|Green solutions Dynasty|The fighting rabbits|No Rings Just Bling!|equipo ocho|DarkStar Dragons|Smokey Wayland|Locked and loaded|Bend over and Goff|Burnt cookies
@@ -34,6 +35,7 @@ ST No Rings Just Bling,11,3,0,2086.9,0,Inside Insight,10,4,0,1700,0,Jarvis,10,4,
 13|1@2 64-125;3@4 84.5-90;5@6 103-111;7@8 56-102;9@10 131-124.5;11@12 0-129
 14|4@2 94.5-105.5;5@1 138-110.5;6@3 142.5-105.5;10@8 140-122.5;11@7 0-91.5;12@9 92-168
 15|10@2 121.5-105;9@4 143.5-52
+16|10@8 106.5-81;6@9 85.5-116.5
 ST DarkStar Dragons,10,4,0,1684.5,0,No Rings Just Bling!,10,4,0,1660.5,0,Commish,10,4,0,1616,0,Green solutions Dynasty,9,5,0,1566.5,0,Locked and loaded,9,5,0,1548,0,Smokey Wayland,8,6,0,1755.5,0,The fighting rabbits,8,6,0,1406,0,Inside insight,7,7,0,1491.5,0,Burnt cookies,7,7,0,1433.5,0,Smokers Haven,3,11,0,1395.5,0,equipo ocho,3,11,0,1230,0,Bend over and Goff,0,14,0,0,0
 
 6568 2026 TEAMS|Jew Jitsu Master|Commish|Njigba's in Paris|Kyler's Killstreak|Smokers Haven|Darkstar Dragons|Milehighmoney7|Woody skid marks|Double Deez|Burnt cooks
@@ -52,4 +54,5 @@ ST DarkStar Dragons,10,4,0,1684.5,0,No Rings Just Bling!,10,4,0,1660.5,0,Commish
 13|10@2 78-87;9@1 110-73;5@4 77-68;7@3 28-59;8@6 68-103
 14|8@2 119-73;5@1 84-82;7@4 100-108;9@3 110-71;10@6 64-89
 15|4@2 93-93;10@5 67-94
+16|2@5 75-55;6@9 51-83
 ST Double Deez,10,4,0,1568,0,Darkstar Dragons,9,5,0,1382,0,Smokers Haven,9,5,0,1284,0,Burnt cooks,9,5,0,1270,0,Kyler's Killstreak,9,5,0,1238,0,Woody skid marks,8,6,0,1254,0,Commish,6,8,0,1282,0,Jew Jitsu Master,5,9,0,1128,0,Njigba's in Paris,5,9,0,1097,0,Milehighmoney7,0,14,0,1095,0
